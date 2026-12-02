@@ -1,0 +1,482 @@
+{
+  "seed": "artduo-word-boundary-20261202",
+  "reviewer": "Astra image review",
+  "answerSha256": "cbe6da90512ea382a2ebf50795e6c662d03145dba1c0adae5a8356493cbe2872",
+  "method": "Same-request same-stage symmetric pool differences. Hash-ordered pairs and sides, six per target stratum, prioritizing distinct requests, repeated works per request excluded. Reviewer saw full untrimmed image-bound previews, request and museum medium before answers were locked. Key disclosed after answer hash recorded.",
+  "summary": {
+    "win": 6,
+    "unknown": 4,
+    "tie": 2
+  },
+  "unknownPairCount": 4,
+  "pairs": [
+    {
+      "pair": 1,
+      "case": "subject-03",
+      "stratum": "subject",
+      "A": "artic-238272",
+      "B": "smk-KMS3619",
+      "candidate": "A",
+      "images": {
+        "artic-238272": {
+          "sourceFingerprint": "sha256:86ee741162ada0afb2a54622dfdcfd6decbd38c237baf91c0f7afa87794a3bc2",
+          "previewSha256": "sha256:d1d8c1beb0dfd28eb44be77516412042553909bef6b6a3dda25de791b3a29ba6"
+        },
+        "smk-KMS3619": {
+          "sourceFingerprint": "sha256:2af9ac1a3b23477ac7b90ca011ceb721c4b1e0338e3c3b1d5ef6ab33ee5875ef",
+          "previewSha256": "sha256:424bd22ed78d5e736a113f58ad564f68f9a8154fcbffb71c376e7c0fa24a7277"
+        }
+      },
+      "request": "想看看风车怎样立在地面和天空之间，六幅。",
+      "A_medium": "Oil on panel",
+      "B_medium": "Oil on canvas",
+      "judgments": {
+        "pair": 1,
+        "A": {
+          "label": "positive",
+          "evidence": "右侧远岸可辨风车塔身与交叉叶片，背后是天空。"
+        },
+        "B": {
+          "label": "negative",
+          "evidence": "河堤、低桥和树群间未见带叶片的风车。"
+        }
+      },
+      "comparison": {
+        "pair": 1,
+        "stratum": "subject",
+        "candidateLabel": "positive",
+        "baselineLabel": "negative",
+        "result": "win"
+      }
+    },
+    {
+      "pair": 2,
+      "case": "detail-04",
+      "stratum": "visual-detail",
+      "A": "met-10239",
+      "B": "rijksmuseum-200117091",
+      "candidate": "A",
+      "images": {
+        "met-10239": {
+          "sourceFingerprint": "sha256:647f66439ba216a823834aaa7ad41d8b7c18db2b0b775f7df87a0d1d26677d66",
+          "previewSha256": "sha256:c739fdf172aca023b57c493670d89dc5c668c8d8683cc53835277342b6648fce"
+        },
+        "rijksmuseum-200117091": {
+          "sourceFingerprint": "sha256:0a66b39c4cddb76662b541d449ee3f852878b360d00e5fc98f5eb0ea590349be",
+          "previewSha256": "sha256:e5dfdf053a6aeb516a06c67f22095ba148aef6ad1d780c24f6c3186acd390aff"
+        }
+      },
+      "request": "想看六幅里头能辨认木桶或陶罐的画。",
+      "A_medium": "Oil on canvas",
+      "B_medium": "paper; ink; chalk",
+      "judgments": {
+        "pair": 2,
+        "A": {
+          "label": "positive",
+          "evidence": "女子右侧有箍圈木桶，后架还有圆腹带把罐。"
+        },
+        "B": {
+          "label": "negative",
+          "evidence": "马、骑手和犬占据空地，没有可辨的桶罐。"
+        }
+      },
+      "comparison": {
+        "pair": 2,
+        "stratum": "visual-detail",
+        "candidateLabel": "positive",
+        "baselineLabel": "negative",
+        "result": "win"
+      }
+    },
+    {
+      "pair": 3,
+      "case": "detail-05",
+      "stratum": "visual-detail",
+      "A": "rijksmuseum-200118584",
+      "B": "rijksmuseum-200116950",
+      "candidate": "B",
+      "images": {
+        "rijksmuseum-200118584": {
+          "sourceFingerprint": "sha256:6640c81f6ecbf4152d0e22b6f8718266886a1d06626fa8981564841fb18aecd5",
+          "previewSha256": "sha256:2a697dcabd636c9681e3deafd1d3466f386107e0f4ec29ff4e7b5f0c0367a8d3"
+        },
+        "rijksmuseum-200116950": {
+          "sourceFingerprint": "sha256:67c38b66c737eded9473ffd3d0959002932e5693d336f99a95e0831b625d7762",
+          "previewSha256": "sha256:6f84b39d48100138f8df331d297a9d631c99ec2673c6b17e63ff070c4b3f5fc8"
+        }
+      },
+      "request": "挑六件可以留意拱门、拱形门洞或拱窗的画。",
+      "A_medium": "cartridge paper; paint (coating); ink",
+      "B_medium": "paper; graphite (mineral)",
+      "judgments": {
+        "pair": 3,
+        "A": {
+          "label": "negative",
+          "evidence": "两幅壳形细部画在素纸上，没有建筑门窗。"
+        },
+        "B": {
+          "label": "positive",
+          "evidence": "建筑正面是可供人物穿行的深色圆拱门洞。"
+        }
+      },
+      "comparison": {
+        "pair": 3,
+        "stratum": "visual-detail",
+        "candidateLabel": "positive",
+        "baselineLabel": "negative",
+        "result": "win"
+      }
+    },
+    {
+      "pair": 4,
+      "case": "subject-01",
+      "stratum": "subject",
+      "A": "smithsonian_asian-fsg_F1904.137",
+      "B": "getty-10d29cd8-192d-4d4d-b2e9-3188b7f9ba50",
+      "candidate": "A",
+      "images": {
+        "smithsonian_asian-fsg_F1904.137": {
+          "sourceFingerprint": "sha256:1f72f7eb84be505474044d683eebf156f0c851df95a8494cd7fec5f5760a524f",
+          "previewSha256": "sha256:7712822f662d0c07c454d008be4c66473598f889a6194487e0ad12454777b66e"
+        },
+        "getty-10d29cd8-192d-4d4d-b2e9-3188b7f9ba50": {
+          "sourceFingerprint": "sha256:80c83e481d3a64f476f4ad11bda6a20630613975123c08f017e61993e12f5b2e",
+          "previewSha256": "sha256:65faa838b7c9f9a1de581802014daadce0144f59d5db4ccc114afa011a71d404"
+        }
+      },
+      "request": "想看有马车或牵马场景的画，两件。",
+      "A_medium": "Ink and color on paper",
+      "B_medium": "Pen and brown ink and brush and red and blue wash",
+      "judgments": {
+        "pair": 4,
+        "A": {
+          "label": "unknown",
+          "evidence": "队列、人物和载具很小，无法确认由马牵引或人在牵马。"
+        },
+        "B": {
+          "label": "unknown",
+          "evidence": "树间有忙碌的人物，远处路上轮廓太小，不能辨明马车或牵马。"
+        }
+      },
+      "comparison": {
+        "pair": 4,
+        "stratum": "subject",
+        "candidateLabel": "unknown",
+        "baselineLabel": "unknown",
+        "result": "unknown"
+      }
+    },
+    {
+      "pair": 5,
+      "case": "subject-04",
+      "stratum": "subject",
+      "A": "met-45070",
+      "B": "smk-KMS4220",
+      "candidate": "B",
+      "images": {
+        "met-45070": {
+          "sourceFingerprint": "sha256:5425551e914e25474c3475ea0565fd70b7cf4688441c965b888ef9d4eff4b572",
+          "previewSha256": "sha256:6892cc122f30ba603cb87ea79a95a471e4e0b5f36ec13edfa32733e38973d98a"
+        },
+        "smk-KMS4220": {
+          "sourceFingerprint": "sha256:32d33bfda952b0015af399b366b706f2dbb3e434f9f223dd83b6140d24da6c7a",
+          "previewSha256": "sha256:61782a247c5701e7c8e6ab09aeac288f0be272ad83ef500b3fd7ebd5ffdf8b62"
+        }
+      },
+      "request": "给我三幅有雪地或积雪的画，想看白色铺在哪里。",
+      "A_medium": "Hanging scroll; ink on paper",
+      "B_medium": "Oil on canvas; canvas",
+      "judgments": {
+        "pair": 5,
+        "A": {
+          "label": "unknown",
+          "evidence": "山和树下有大幅浅色留白，可能是雾，无法确认地面积雪。"
+        },
+        "B": {
+          "label": "negative",
+          "evidence": "金褐田地与成堆的草清楚可见，地面无积雪。"
+        }
+      },
+      "comparison": {
+        "pair": 5,
+        "stratum": "subject",
+        "candidateLabel": "negative",
+        "baselineLabel": "unknown",
+        "result": "unknown"
+      }
+    },
+    {
+      "pair": 6,
+      "case": "subject-01",
+      "stratum": "subject",
+      "A": "met-437865",
+      "B": "rijksmuseum-200117091",
+      "candidate": "A",
+      "images": {
+        "met-437865": {
+          "sourceFingerprint": "sha256:b597c7fc13add3df5cbdd41cbe48d2947c957622c9036873f9b4c5c0b73b680b",
+          "previewSha256": "sha256:5d4d809611c62628ebffb7c31b9fbb923dd3dcdeafbf1487f13c987134a3d836"
+        },
+        "rijksmuseum-200117091": {
+          "sourceFingerprint": "sha256:0a66b39c4cddb76662b541d449ee3f852878b360d00e5fc98f5eb0ea590349be",
+          "previewSha256": "sha256:e5dfdf053a6aeb516a06c67f22095ba148aef6ad1d780c24f6c3186acd390aff"
+        }
+      },
+      "request": "想看有马车或牵马场景的画，两件。",
+      "A_medium": "Oil on canvas",
+      "B_medium": "paper; ink; chalk",
+      "judgments": {
+        "pair": 6,
+        "A": {
+          "label": "unknown",
+          "evidence": "野餐人群背后可见带轮车厢，但马匹与车的连接看不清。"
+        },
+        "B": {
+          "label": "unknown",
+          "evidence": "前景是骑马者及犬，左侧人靠近马嘴，不能确认正在牵行。"
+        }
+      },
+      "comparison": {
+        "pair": 6,
+        "stratum": "subject",
+        "candidateLabel": "unknown",
+        "baselineLabel": "unknown",
+        "result": "unknown"
+      }
+    },
+    {
+      "pair": 7,
+      "case": "detail-02",
+      "stratum": "visual-detail",
+      "A": "rijksmuseum-200109287",
+      "B": "smk-KKSgb1403",
+      "candidate": "A",
+      "images": {
+        "rijksmuseum-200109287": {
+          "sourceFingerprint": "sha256:04280f72f7eeb5bb31f034fb3710a8728a0b1ab229bf6d4a36492e70f19fc0b7",
+          "previewSha256": "sha256:173fcb9441ab07b718a639b0096655689b0cbed2bfa547752ff9b27e09ea83de"
+        },
+        "smk-KKSgb1403": {
+          "sourceFingerprint": "sha256:04eb79da58f0bac64da3a3f78dd99ff8ceb79e300657ae104f2a9b5dafa24e2d",
+          "previewSha256": "sha256:e0fa9df28508252c81cf22c3c81acd926df3a41be564ff5b170518d234edbb7b"
+        }
+      },
+      "request": "想看看画里的楼梯和台阶，选六件。",
+      "A_medium": "canvas; oil paint (paint)",
+      "B_medium": "Copper engraving",
+      "judgments": {
+        "pair": 7,
+        "A": {
+          "label": "positive",
+          "evidence": "前景站立者脚后可辨数级横向梯级，不同人物踩在不同高度。"
+        },
+        "B": {
+          "label": "negative",
+          "evidence": "女子前方是乱石，身后是平直巷道与拱口，没有可辨梯级。"
+        }
+      },
+      "comparison": {
+        "pair": 7,
+        "stratum": "visual-detail",
+        "candidateLabel": "positive",
+        "baselineLabel": "negative",
+        "result": "win"
+      }
+    },
+    {
+      "pair": 8,
+      "case": "subject-03",
+      "stratum": "subject",
+      "A": "smk-KMS1023",
+      "B": "smk-KMSsp217",
+      "candidate": "A",
+      "images": {
+        "smk-KMS1023": {
+          "sourceFingerprint": "sha256:f1af19d4b9673de836e575617899cebfdba3712a95f1f6c504a71326199edf7a",
+          "previewSha256": "sha256:598478d3b57ab5ff536ac42362f56c801976f463cd14fdce42450d601fdb82e6"
+        },
+        "smk-KMSsp217": {
+          "sourceFingerprint": "sha256:a68e31856c2b9f61afdda2f1262c40937c3e08f5458ca6a4668d8e19b6d01b54",
+          "previewSha256": "sha256:738d7f910a12d5f42d4d689c053ded4592fe29610e77f81bc15df12195818a29"
+        }
+      },
+      "request": "想看看风车怎样立在地面和天空之间，六幅。",
+      "A_medium": "Oil on canvas; canvas",
+      "B_medium": "Oil on panel",
+      "judgments": {
+        "pair": 8,
+        "A": {
+          "label": "positive",
+          "evidence": "右岸风车的四支叶片映在亮天空上，塔身落在岸边。"
+        },
+        "B": {
+          "label": "unknown",
+          "evidence": "城市全景远岸建筑很细小，未能辨清风车叶片。"
+        }
+      },
+      "comparison": {
+        "pair": 8,
+        "stratum": "subject",
+        "candidateLabel": "positive",
+        "baselineLabel": "unknown",
+        "result": "unknown"
+      }
+    },
+    {
+      "pair": 9,
+      "case": "detail-03",
+      "stratum": "visual-detail",
+      "A": "rijksmuseum-200117824",
+      "B": "rijksmuseum-200107768",
+      "candidate": "B",
+      "images": {
+        "rijksmuseum-200117824": {
+          "sourceFingerprint": "sha256:50b245733030c866c4d523b9fe95ac65f25a82d55f7b135b012521bd418cf229",
+          "previewSha256": "sha256:80a58edc23521e3769b343b53f4882b0d0cd5f785e8d3b573d42c2e8c1161fb3"
+        },
+        "rijksmuseum-200107768": {
+          "sourceFingerprint": "sha256:e810303acdfe2a744a124ac469c5ca2f802a8a0646f52816f638892d09b9ccbf",
+          "previewSha256": "sha256:934844c869d44150a586e699ff7c372ed34dac16aa1224c9d60dcca4971ad746"
+        }
+      },
+      "request": "请选六幅能看到衣服褶纹的画，看看褶皱怎么转。",
+      "A_medium": "paper; ink",
+      "B_medium": "panel; oil paint (paint)",
+      "judgments": {
+        "pair": 9,
+        "A": {
+          "label": "positive",
+          "evidence": "中央两人的袖褶、膝上裤褶及裙摆的折转清晰。"
+        },
+        "B": {
+          "label": "positive",
+          "evidence": "黑袖借反光显出连续转折，近肘处尤其清楚。"
+        }
+      },
+      "comparison": {
+        "pair": 9,
+        "stratum": "visual-detail",
+        "candidateLabel": "positive",
+        "baselineLabel": "positive",
+        "result": "tie"
+      }
+    },
+    {
+      "pair": 10,
+      "case": "detail-01",
+      "stratum": "visual-detail",
+      "A": "smk-KMS497",
+      "B": "rijksmuseum-200105889",
+      "candidate": "B",
+      "images": {
+        "smk-KMS497": {
+          "sourceFingerprint": "sha256:63e2c62b3f5b3d7256f21eccbd59ccc06ff3995821dd399c2e19c1492ad4f74f",
+          "previewSha256": "sha256:8f7c676890709698c49f3f6328d78d6560b3d6d7231b340bd21dcbf9f6f77b57"
+        },
+        "rijksmuseum-200105889": {
+          "sourceFingerprint": "sha256:b5f9ab6f7ea500c192124c74f3331179b96c93a54246e7d367812f86e236f6de",
+          "previewSha256": "sha256:a84bee88a346c840b487f6e07d98d093a28159d4eb314549a6defd7346c86f61"
+        }
+      },
+      "request": "找六件看得见桅杆或船帆的画。",
+      "A_medium": "Oil on canvas",
+      "B_medium": "canvas; oil paint (paint)",
+      "judgments": {
+        "pair": 10,
+        "A": {
+          "label": "positive",
+          "evidence": "两艘较近的船上可明确看到桅杆及棕色帆布。"
+        },
+        "B": {
+          "label": "positive",
+          "evidence": "多艘渔船上可见直立桅杆、索具与展开的帆。"
+        }
+      },
+      "comparison": {
+        "pair": 10,
+        "stratum": "visual-detail",
+        "candidateLabel": "positive",
+        "baselineLabel": "positive",
+        "result": "tie"
+      }
+    },
+    {
+      "pair": 11,
+      "case": "detail-02",
+      "stratum": "visual-detail",
+      "A": "smk-KKSgb22228",
+      "B": "smk-KMS4408",
+      "candidate": "B",
+      "images": {
+        "smk-KKSgb22228": {
+          "sourceFingerprint": "sha256:4147bc697194e4f5e1ea455b0365a560ac534268af10610aebf0438806b1c334",
+          "previewSha256": "sha256:5c9e54d102752b5a4496baa7efa8034b147933da41a2e7f43c916208f3be8fcb"
+        },
+        "smk-KMS4408": {
+          "sourceFingerprint": "sha256:0df4dbcf7931e8554e35a514e33aee11987f4f498a984f389f47a930dafd4e02",
+          "previewSha256": "sha256:02a408c753708b90bc16fc8031a2b22daec66dd1d8129207e53843b0214fcad1"
+        }
+      },
+      "request": "想看看画里的楼梯和台阶，选六件。",
+      "A_medium": "Copper engraving",
+      "B_medium": "Oil on canvas; canvas",
+      "judgments": {
+        "pair": 11,
+        "A": {
+          "label": "negative",
+          "evidence": "人物围坐林间水边，地面岩岸没有可辨楼梯台阶。"
+        },
+        "B": {
+          "label": "positive",
+          "evidence": "树荫中央道路有一连串向后升高的横向踏步。"
+        }
+      },
+      "comparison": {
+        "pair": 11,
+        "stratum": "visual-detail",
+        "candidateLabel": "positive",
+        "baselineLabel": "negative",
+        "result": "win"
+      }
+    },
+    {
+      "pair": 12,
+      "case": "subject-02",
+      "stratum": "subject",
+      "A": "smk-KMSsp217",
+      "B": "rijksmuseum-200116933",
+      "candidate": "A",
+      "images": {
+        "smk-KMSsp217": {
+          "sourceFingerprint": "sha256:a68e31856c2b9f61afdda2f1262c40937c3e08f5458ca6a4668d8e19b6d01b54",
+          "previewSha256": "sha256:738d7f910a12d5f42d4d689c053ded4592fe29610e77f81bc15df12195818a29"
+        },
+        "rijksmuseum-200116933": {
+          "sourceFingerprint": "sha256:abeefefc54b9190da31c7c489d6e3aae472ec39dad3319a7f51908287538c40c",
+          "previewSha256": "sha256:12b2fa365fbc424ed5474586053113d1671ead2618c1597236e8f80b876a5938"
+        }
+      },
+      "request": "挑六幅画，留意石桥或拱桥。",
+      "A_medium": "Oil on panel",
+      "B_medium": "paper; ink; watercolor (paint); graphite (mineral); chalk",
+      "judgments": {
+        "pair": 12,
+        "A": {
+          "label": "positive",
+          "evidence": "近景红色桥身跨过水道，桥下的弧形开口完整可见。"
+        },
+        "B": {
+          "label": "negative",
+          "evidence": "跨越沟渠的是横梁和直立木撑，没有石桥桥体或弧形桥孔。"
+        }
+      },
+      "comparison": {
+        "pair": 12,
+        "stratum": "subject",
+        "candidateLabel": "positive",
+        "baselineLabel": "negative",
+        "result": "win"
+      }
+    }
+  ]
+}

@@ -1,0 +1,1315 @@
+{
+  "runs": {
+    "v25": {
+      "sourceSha256": "55e54dc7e8b7f8ff6cd32d37ed861fb82230036d7bd1c15786545c6ad834064e",
+      "referenceSha256": "1a721073024256539c6c8ffe6e0cf6633a5544485e4eb91ff1fe13182b91f9e3",
+      "observationChecksum": "c1d7f0e2a360b6ff29a318ac91e4b36abe7da870f1c30e420fdd1a20ea6c4017",
+      "overall": [
+        {
+          "k": 1,
+          "hits": 17,
+          "positives": 1133,
+          "eligiblePositives": 1121,
+          "cap": 69,
+          "negative": 0,
+          "judged": 17,
+          "unknown": 57,
+          "returned": 74
+        },
+        {
+          "k": 3,
+          "hits": 48,
+          "positives": 1133,
+          "eligiblePositives": 1121,
+          "cap": 191,
+          "negative": 2,
+          "judged": 50,
+          "unknown": 168,
+          "returned": 218
+        },
+        {
+          "k": 6,
+          "hits": 89,
+          "positives": 1133,
+          "eligiblePositives": 1121,
+          "cap": 338,
+          "negative": 6,
+          "judged": 95,
+          "unknown": 336,
+          "returned": 431
+        }
+      ],
+      "strata": {
+        "subject": [
+          {
+            "k": 1,
+            "hits": 3,
+            "positives": 88,
+            "eligiblePositives": 88,
+            "cap": 14,
+            "negative": 0,
+            "judged": 3,
+            "unknown": 11,
+            "returned": 14
+          },
+          {
+            "k": 3,
+            "hits": 8,
+            "positives": 88,
+            "eligiblePositives": 88,
+            "cap": 40,
+            "negative": 0,
+            "judged": 8,
+            "unknown": 34,
+            "returned": 42
+          },
+          {
+            "k": 6,
+            "hits": 15,
+            "positives": 88,
+            "eligiblePositives": 88,
+            "cap": 70,
+            "negative": 0,
+            "judged": 15,
+            "unknown": 69,
+            "returned": 84
+          }
+        ],
+        "medium-exclusion": [
+          {
+            "k": 1,
+            "hits": 5,
+            "positives": 166,
+            "eligiblePositives": 166,
+            "cap": 10,
+            "negative": 0,
+            "judged": 5,
+            "unknown": 4,
+            "returned": 9
+          },
+          {
+            "k": 3,
+            "hits": 10,
+            "positives": 166,
+            "eligiblePositives": 166,
+            "cap": 25,
+            "negative": 0,
+            "judged": 10,
+            "unknown": 13,
+            "returned": 23
+          },
+          {
+            "k": 6,
+            "hits": 20,
+            "positives": 166,
+            "eligiblePositives": 166,
+            "cap": 43,
+            "negative": 0,
+            "judged": 20,
+            "unknown": 21,
+            "returned": 41
+          }
+        ],
+        "visual-detail": [
+          {
+            "k": 1,
+            "hits": 1,
+            "positives": 195,
+            "eligiblePositives": 195,
+            "cap": 15,
+            "negative": 0,
+            "judged": 1,
+            "unknown": 14,
+            "returned": 15
+          },
+          {
+            "k": 3,
+            "hits": 6,
+            "positives": 195,
+            "eligiblePositives": 195,
+            "cap": 45,
+            "negative": 0,
+            "judged": 6,
+            "unknown": 39,
+            "returned": 45
+          },
+          {
+            "k": 6,
+            "hits": 9,
+            "positives": 195,
+            "eligiblePositives": 195,
+            "cap": 87,
+            "negative": 0,
+            "judged": 9,
+            "unknown": 81,
+            "returned": 90
+          }
+        ],
+        "arousal": [
+          {
+            "k": 1,
+            "hits": 4,
+            "positives": 501,
+            "eligiblePositives": 489,
+            "cap": 15,
+            "negative": 0,
+            "judged": 4,
+            "unknown": 11,
+            "returned": 15
+          },
+          {
+            "k": 3,
+            "hits": 11,
+            "positives": 501,
+            "eligiblePositives": 489,
+            "cap": 45,
+            "negative": 1,
+            "judged": 12,
+            "unknown": 33,
+            "returned": 45
+          },
+          {
+            "k": 6,
+            "hits": 20,
+            "positives": 501,
+            "eligiblePositives": 489,
+            "cap": 84,
+            "negative": 3,
+            "judged": 23,
+            "unknown": 67,
+            "returned": 90
+          }
+        ],
+        "mixed": [
+          {
+            "k": 1,
+            "hits": 4,
+            "positives": 183,
+            "eligiblePositives": 183,
+            "cap": 15,
+            "negative": 0,
+            "judged": 4,
+            "unknown": 14,
+            "returned": 18
+          },
+          {
+            "k": 3,
+            "hits": 13,
+            "positives": 183,
+            "eligiblePositives": 183,
+            "cap": 36,
+            "negative": 1,
+            "judged": 14,
+            "unknown": 40,
+            "returned": 54
+          },
+          {
+            "k": 6,
+            "hits": 25,
+            "positives": 183,
+            "eligiblePositives": 183,
+            "cap": 54,
+            "negative": 3,
+            "judged": 28,
+            "unknown": 80,
+            "returned": 108
+          }
+        ],
+        "boundary": [
+          {
+            "k": 1,
+            "hits": 0,
+            "positives": 0,
+            "eligiblePositives": 0,
+            "cap": 0,
+            "negative": 0,
+            "judged": 0,
+            "unknown": 3,
+            "returned": 3
+          },
+          {
+            "k": 3,
+            "hits": 0,
+            "positives": 0,
+            "eligiblePositives": 0,
+            "cap": 0,
+            "negative": 0,
+            "judged": 0,
+            "unknown": 9,
+            "returned": 9
+          },
+          {
+            "k": 6,
+            "hits": 0,
+            "positives": 0,
+            "eligiblePositives": 0,
+            "cap": 0,
+            "negative": 0,
+            "judged": 0,
+            "unknown": 18,
+            "returned": 18
+          }
+        ]
+      },
+      "safeguards": {
+        "hardViolations": [],
+        "duplicateAssignments": [],
+        "shortRoutes": 5,
+        "requestedWorks": 165,
+        "assignedWorks": 137,
+        "logicalConflictRegressions": []
+      }
+    },
+    "characterTrial": {
+      "sourceSha256": "593b24da241f00178319cf062571bceaea0698935f9e51e9b6f24c9b387466bb",
+      "referenceSha256": "1a721073024256539c6c8ffe6e0cf6633a5544485e4eb91ff1fe13182b91f9e3",
+      "observationChecksum": "c1d7f0e2a360b6ff29a318ac91e4b36abe7da870f1c30e420fdd1a20ea6c4017",
+      "overall": [
+        {
+          "k": 1,
+          "hits": 29,
+          "positives": 1133,
+          "eligiblePositives": 1121,
+          "cap": 69,
+          "negative": 1,
+          "judged": 30,
+          "unknown": 44,
+          "returned": 74
+        },
+        {
+          "k": 3,
+          "hits": 84,
+          "positives": 1133,
+          "eligiblePositives": 1121,
+          "cap": 191,
+          "negative": 5,
+          "judged": 89,
+          "unknown": 129,
+          "returned": 218
+        },
+        {
+          "k": 6,
+          "hits": 173,
+          "positives": 1133,
+          "eligiblePositives": 1121,
+          "cap": 338,
+          "negative": 11,
+          "judged": 184,
+          "unknown": 247,
+          "returned": 431
+        }
+      ],
+      "strata": {
+        "subject": [
+          {
+            "k": 1,
+            "hits": 6,
+            "positives": 88,
+            "eligiblePositives": 88,
+            "cap": 14,
+            "negative": 0,
+            "judged": 6,
+            "unknown": 8,
+            "returned": 14
+          },
+          {
+            "k": 3,
+            "hits": 15,
+            "positives": 88,
+            "eligiblePositives": 88,
+            "cap": 40,
+            "negative": 0,
+            "judged": 15,
+            "unknown": 27,
+            "returned": 42
+          },
+          {
+            "k": 6,
+            "hits": 31,
+            "positives": 88,
+            "eligiblePositives": 88,
+            "cap": 70,
+            "negative": 0,
+            "judged": 31,
+            "unknown": 53,
+            "returned": 84
+          }
+        ],
+        "medium-exclusion": [
+          {
+            "k": 1,
+            "hits": 5,
+            "positives": 166,
+            "eligiblePositives": 166,
+            "cap": 10,
+            "negative": 0,
+            "judged": 5,
+            "unknown": 4,
+            "returned": 9
+          },
+          {
+            "k": 3,
+            "hits": 10,
+            "positives": 166,
+            "eligiblePositives": 166,
+            "cap": 25,
+            "negative": 0,
+            "judged": 10,
+            "unknown": 13,
+            "returned": 23
+          },
+          {
+            "k": 6,
+            "hits": 20,
+            "positives": 166,
+            "eligiblePositives": 166,
+            "cap": 43,
+            "negative": 0,
+            "judged": 20,
+            "unknown": 21,
+            "returned": 41
+          }
+        ],
+        "visual-detail": [
+          {
+            "k": 1,
+            "hits": 9,
+            "positives": 195,
+            "eligiblePositives": 195,
+            "cap": 15,
+            "negative": 0,
+            "judged": 9,
+            "unknown": 6,
+            "returned": 15
+          },
+          {
+            "k": 3,
+            "hits": 28,
+            "positives": 195,
+            "eligiblePositives": 195,
+            "cap": 45,
+            "negative": 0,
+            "judged": 28,
+            "unknown": 17,
+            "returned": 45
+          },
+          {
+            "k": 6,
+            "hits": 55,
+            "positives": 195,
+            "eligiblePositives": 195,
+            "cap": 87,
+            "negative": 0,
+            "judged": 55,
+            "unknown": 35,
+            "returned": 90
+          }
+        ],
+        "arousal": [
+          {
+            "k": 1,
+            "hits": 6,
+            "positives": 501,
+            "eligiblePositives": 489,
+            "cap": 15,
+            "negative": 1,
+            "judged": 7,
+            "unknown": 8,
+            "returned": 15
+          },
+          {
+            "k": 3,
+            "hits": 20,
+            "positives": 501,
+            "eligiblePositives": 489,
+            "cap": 45,
+            "negative": 4,
+            "judged": 24,
+            "unknown": 21,
+            "returned": 45
+          },
+          {
+            "k": 6,
+            "hits": 44,
+            "positives": 501,
+            "eligiblePositives": 489,
+            "cap": 84,
+            "negative": 8,
+            "judged": 52,
+            "unknown": 38,
+            "returned": 90
+          }
+        ],
+        "mixed": [
+          {
+            "k": 1,
+            "hits": 3,
+            "positives": 183,
+            "eligiblePositives": 183,
+            "cap": 15,
+            "negative": 0,
+            "judged": 3,
+            "unknown": 15,
+            "returned": 18
+          },
+          {
+            "k": 3,
+            "hits": 11,
+            "positives": 183,
+            "eligiblePositives": 183,
+            "cap": 36,
+            "negative": 1,
+            "judged": 12,
+            "unknown": 42,
+            "returned": 54
+          },
+          {
+            "k": 6,
+            "hits": 23,
+            "positives": 183,
+            "eligiblePositives": 183,
+            "cap": 54,
+            "negative": 3,
+            "judged": 26,
+            "unknown": 82,
+            "returned": 108
+          }
+        ],
+        "boundary": [
+          {
+            "k": 1,
+            "hits": 0,
+            "positives": 0,
+            "eligiblePositives": 0,
+            "cap": 0,
+            "negative": 0,
+            "judged": 0,
+            "unknown": 3,
+            "returned": 3
+          },
+          {
+            "k": 3,
+            "hits": 0,
+            "positives": 0,
+            "eligiblePositives": 0,
+            "cap": 0,
+            "negative": 0,
+            "judged": 0,
+            "unknown": 9,
+            "returned": 9
+          },
+          {
+            "k": 6,
+            "hits": 0,
+            "positives": 0,
+            "eligiblePositives": 0,
+            "cap": 0,
+            "negative": 0,
+            "judged": 0,
+            "unknown": 18,
+            "returned": 18
+          }
+        ]
+      },
+      "safeguards": {
+        "hardViolations": [],
+        "duplicateAssignments": [],
+        "shortRoutes": 5,
+        "requestedWorks": 165,
+        "assignedWorks": 137,
+        "logicalConflictRegressions": []
+      }
+    },
+    "wholeRouteTrial": {
+      "sourceSha256": "343b869afc53ad31a34e07bd56d23f7d537c878ebaea093e573e109132f553ef",
+      "referenceSha256": "1a721073024256539c6c8ffe6e0cf6633a5544485e4eb91ff1fe13182b91f9e3",
+      "observationChecksum": "c1d7f0e2a360b6ff29a318ac91e4b36abe7da870f1c30e420fdd1a20ea6c4017",
+      "overall": [
+        {
+          "k": 1,
+          "hits": 34,
+          "positives": 1133,
+          "eligiblePositives": 1121,
+          "cap": 69,
+          "negative": 0,
+          "judged": 34,
+          "unknown": 40,
+          "returned": 74
+        },
+        {
+          "k": 3,
+          "hits": 97,
+          "positives": 1133,
+          "eligiblePositives": 1121,
+          "cap": 191,
+          "negative": 2,
+          "judged": 99,
+          "unknown": 119,
+          "returned": 218
+        },
+        {
+          "k": 6,
+          "hits": 196,
+          "positives": 1133,
+          "eligiblePositives": 1121,
+          "cap": 338,
+          "negative": 6,
+          "judged": 202,
+          "unknown": 229,
+          "returned": 431
+        }
+      ],
+      "strata": {
+        "subject": [
+          {
+            "k": 1,
+            "hits": 7,
+            "positives": 88,
+            "eligiblePositives": 88,
+            "cap": 14,
+            "negative": 0,
+            "judged": 7,
+            "unknown": 7,
+            "returned": 14
+          },
+          {
+            "k": 3,
+            "hits": 21,
+            "positives": 88,
+            "eligiblePositives": 88,
+            "cap": 40,
+            "negative": 0,
+            "judged": 21,
+            "unknown": 21,
+            "returned": 42
+          },
+          {
+            "k": 6,
+            "hits": 40,
+            "positives": 88,
+            "eligiblePositives": 88,
+            "cap": 70,
+            "negative": 0,
+            "judged": 40,
+            "unknown": 44,
+            "returned": 84
+          }
+        ],
+        "medium-exclusion": [
+          {
+            "k": 1,
+            "hits": 5,
+            "positives": 166,
+            "eligiblePositives": 166,
+            "cap": 10,
+            "negative": 0,
+            "judged": 5,
+            "unknown": 4,
+            "returned": 9
+          },
+          {
+            "k": 3,
+            "hits": 10,
+            "positives": 166,
+            "eligiblePositives": 166,
+            "cap": 25,
+            "negative": 0,
+            "judged": 10,
+            "unknown": 13,
+            "returned": 23
+          },
+          {
+            "k": 6,
+            "hits": 20,
+            "positives": 166,
+            "eligiblePositives": 166,
+            "cap": 43,
+            "negative": 0,
+            "judged": 20,
+            "unknown": 21,
+            "returned": 41
+          }
+        ],
+        "visual-detail": [
+          {
+            "k": 1,
+            "hits": 11,
+            "positives": 195,
+            "eligiblePositives": 195,
+            "cap": 15,
+            "negative": 0,
+            "judged": 11,
+            "unknown": 4,
+            "returned": 15
+          },
+          {
+            "k": 3,
+            "hits": 34,
+            "positives": 195,
+            "eligiblePositives": 195,
+            "cap": 45,
+            "negative": 0,
+            "judged": 34,
+            "unknown": 11,
+            "returned": 45
+          },
+          {
+            "k": 6,
+            "hits": 69,
+            "positives": 195,
+            "eligiblePositives": 195,
+            "cap": 87,
+            "negative": 0,
+            "judged": 69,
+            "unknown": 21,
+            "returned": 90
+          }
+        ],
+        "arousal": [
+          {
+            "k": 1,
+            "hits": 7,
+            "positives": 501,
+            "eligiblePositives": 489,
+            "cap": 15,
+            "negative": 0,
+            "judged": 7,
+            "unknown": 8,
+            "returned": 15
+          },
+          {
+            "k": 3,
+            "hits": 19,
+            "positives": 501,
+            "eligiblePositives": 489,
+            "cap": 45,
+            "negative": 1,
+            "judged": 20,
+            "unknown": 25,
+            "returned": 45
+          },
+          {
+            "k": 6,
+            "hits": 42,
+            "positives": 501,
+            "eligiblePositives": 489,
+            "cap": 84,
+            "negative": 3,
+            "judged": 45,
+            "unknown": 45,
+            "returned": 90
+          }
+        ],
+        "mixed": [
+          {
+            "k": 1,
+            "hits": 4,
+            "positives": 183,
+            "eligiblePositives": 183,
+            "cap": 15,
+            "negative": 0,
+            "judged": 4,
+            "unknown": 14,
+            "returned": 18
+          },
+          {
+            "k": 3,
+            "hits": 13,
+            "positives": 183,
+            "eligiblePositives": 183,
+            "cap": 36,
+            "negative": 1,
+            "judged": 14,
+            "unknown": 40,
+            "returned": 54
+          },
+          {
+            "k": 6,
+            "hits": 25,
+            "positives": 183,
+            "eligiblePositives": 183,
+            "cap": 54,
+            "negative": 3,
+            "judged": 28,
+            "unknown": 80,
+            "returned": 108
+          }
+        ],
+        "boundary": [
+          {
+            "k": 1,
+            "hits": 0,
+            "positives": 0,
+            "eligiblePositives": 0,
+            "cap": 0,
+            "negative": 0,
+            "judged": 0,
+            "unknown": 3,
+            "returned": 3
+          },
+          {
+            "k": 3,
+            "hits": 0,
+            "positives": 0,
+            "eligiblePositives": 0,
+            "cap": 0,
+            "negative": 0,
+            "judged": 0,
+            "unknown": 9,
+            "returned": 9
+          },
+          {
+            "k": 6,
+            "hits": 0,
+            "positives": 0,
+            "eligiblePositives": 0,
+            "cap": 0,
+            "negative": 0,
+            "judged": 0,
+            "unknown": 18,
+            "returned": 18
+          }
+        ]
+      },
+      "safeguards": {
+        "hardViolations": [],
+        "duplicateAssignments": [],
+        "shortRoutes": 5,
+        "requestedWorks": 165,
+        "assignedWorks": 137,
+        "logicalConflictRegressions": []
+      }
+    },
+    "wordBoundaryPools": {
+      "sourceSha256": "c9a8f7211da9f695364cbd26699039408e9447edf6aec72332a84500d29c4636",
+      "referenceSha256": "1a721073024256539c6c8ffe6e0cf6633a5544485e4eb91ff1fe13182b91f9e3",
+      "observationChecksum": "c1d7f0e2a360b6ff29a318ac91e4b36abe7da870f1c30e420fdd1a20ea6c4017",
+      "overall": [
+        {
+          "k": 1,
+          "hits": 17,
+          "positives": 1133,
+          "eligiblePositives": 1121,
+          "cap": 69,
+          "negative": 0,
+          "judged": 17,
+          "unknown": 57,
+          "returned": 74
+        },
+        {
+          "k": 3,
+          "hits": 65,
+          "positives": 1133,
+          "eligiblePositives": 1121,
+          "cap": 191,
+          "negative": 2,
+          "judged": 67,
+          "unknown": 151,
+          "returned": 218
+        },
+        {
+          "k": 6,
+          "hits": 169,
+          "positives": 1133,
+          "eligiblePositives": 1121,
+          "cap": 338,
+          "negative": 6,
+          "judged": 175,
+          "unknown": 256,
+          "returned": 431
+        }
+      ],
+      "strata": {
+        "subject": [
+          {
+            "k": 1,
+            "hits": 3,
+            "positives": 88,
+            "eligiblePositives": 88,
+            "cap": 14,
+            "negative": 0,
+            "judged": 3,
+            "unknown": 11,
+            "returned": 14
+          },
+          {
+            "k": 3,
+            "hits": 15,
+            "positives": 88,
+            "eligiblePositives": 88,
+            "cap": 40,
+            "negative": 0,
+            "judged": 15,
+            "unknown": 27,
+            "returned": 42
+          },
+          {
+            "k": 6,
+            "hits": 37,
+            "positives": 88,
+            "eligiblePositives": 88,
+            "cap": 70,
+            "negative": 0,
+            "judged": 37,
+            "unknown": 47,
+            "returned": 84
+          }
+        ],
+        "medium-exclusion": [
+          {
+            "k": 1,
+            "hits": 5,
+            "positives": 166,
+            "eligiblePositives": 166,
+            "cap": 10,
+            "negative": 0,
+            "judged": 5,
+            "unknown": 4,
+            "returned": 9
+          },
+          {
+            "k": 3,
+            "hits": 10,
+            "positives": 166,
+            "eligiblePositives": 166,
+            "cap": 25,
+            "negative": 0,
+            "judged": 10,
+            "unknown": 13,
+            "returned": 23
+          },
+          {
+            "k": 6,
+            "hits": 20,
+            "positives": 166,
+            "eligiblePositives": 166,
+            "cap": 43,
+            "negative": 0,
+            "judged": 20,
+            "unknown": 21,
+            "returned": 41
+          }
+        ],
+        "visual-detail": [
+          {
+            "k": 1,
+            "hits": 1,
+            "positives": 195,
+            "eligiblePositives": 195,
+            "cap": 15,
+            "negative": 0,
+            "judged": 1,
+            "unknown": 14,
+            "returned": 15
+          },
+          {
+            "k": 3,
+            "hits": 15,
+            "positives": 195,
+            "eligiblePositives": 195,
+            "cap": 45,
+            "negative": 0,
+            "judged": 15,
+            "unknown": 30,
+            "returned": 45
+          },
+          {
+            "k": 6,
+            "hits": 52,
+            "positives": 195,
+            "eligiblePositives": 195,
+            "cap": 87,
+            "negative": 0,
+            "judged": 52,
+            "unknown": 38,
+            "returned": 90
+          }
+        ],
+        "arousal": [
+          {
+            "k": 1,
+            "hits": 4,
+            "positives": 501,
+            "eligiblePositives": 489,
+            "cap": 15,
+            "negative": 0,
+            "judged": 4,
+            "unknown": 11,
+            "returned": 15
+          },
+          {
+            "k": 3,
+            "hits": 12,
+            "positives": 501,
+            "eligiblePositives": 489,
+            "cap": 45,
+            "negative": 1,
+            "judged": 13,
+            "unknown": 32,
+            "returned": 45
+          },
+          {
+            "k": 6,
+            "hits": 35,
+            "positives": 501,
+            "eligiblePositives": 489,
+            "cap": 84,
+            "negative": 3,
+            "judged": 38,
+            "unknown": 52,
+            "returned": 90
+          }
+        ],
+        "mixed": [
+          {
+            "k": 1,
+            "hits": 4,
+            "positives": 183,
+            "eligiblePositives": 183,
+            "cap": 15,
+            "negative": 0,
+            "judged": 4,
+            "unknown": 14,
+            "returned": 18
+          },
+          {
+            "k": 3,
+            "hits": 13,
+            "positives": 183,
+            "eligiblePositives": 183,
+            "cap": 36,
+            "negative": 1,
+            "judged": 14,
+            "unknown": 40,
+            "returned": 54
+          },
+          {
+            "k": 6,
+            "hits": 25,
+            "positives": 183,
+            "eligiblePositives": 183,
+            "cap": 54,
+            "negative": 3,
+            "judged": 28,
+            "unknown": 80,
+            "returned": 108
+          }
+        ],
+        "boundary": [
+          {
+            "k": 1,
+            "hits": 0,
+            "positives": 0,
+            "eligiblePositives": 0,
+            "cap": 0,
+            "negative": 0,
+            "judged": 0,
+            "unknown": 3,
+            "returned": 3
+          },
+          {
+            "k": 3,
+            "hits": 0,
+            "positives": 0,
+            "eligiblePositives": 0,
+            "cap": 0,
+            "negative": 0,
+            "judged": 0,
+            "unknown": 9,
+            "returned": 9
+          },
+          {
+            "k": 6,
+            "hits": 0,
+            "positives": 0,
+            "eligiblePositives": 0,
+            "cap": 0,
+            "negative": 0,
+            "judged": 0,
+            "unknown": 18,
+            "returned": 18
+          }
+        ]
+      },
+      "safeguards": {
+        "hardViolations": [],
+        "duplicateAssignments": [],
+        "shortRoutes": 5,
+        "requestedWorks": 165,
+        "assignedWorks": 137,
+        "logicalConflictRegressions": []
+      }
+    }
+  },
+  "rulesReplay": {
+    "shows": 25,
+    "identicalSlotsAndStages": true,
+    "resultsSha256": "a7d778c65c109fde4d19ffb4eb07894cd54b8bd525f3b2ddc2e99b9d7c28af31",
+    "summary": {
+      "exhibitions": 25,
+      "requestedWorks": 97,
+      "slots": 91,
+      "distinctWorks": 70,
+      "shortExhibitions": 3,
+      "arousalFlash": {
+        "errors": {
+          "availableSlots": 91,
+          "missingSlots": 0,
+          "mae": 0.082088,
+          "centeredRmse": 0.075798,
+          "shapeSlots": 91,
+          "shapeExhibitions": 23,
+          "endingEligible": 23,
+          "endingValid": 23,
+          "endingMissing": 0,
+          "endingMae": 0.097826,
+          "endingSignedError": 0.00913
+        },
+        "adjacency": {
+          "all": {
+            "pairs": 68,
+            "valid": 68,
+            "missing": 0,
+            "absoluteDelta": {
+              "min": 0,
+              "median": 0.07,
+              "p90": 0.2,
+              "max": 0.42,
+              "maxAt": {
+                "exhibition": "20",
+                "from": 5,
+                "to": 6,
+                "fromArtworkId": "met-436927",
+                "toArtworkId": "smk-KMS3827",
+                "fromStage": 3,
+                "toStage": 3
+              }
+            },
+            "directions": {
+              "eligible": 16,
+              "valid": 16,
+              "missing": 0,
+              "same": 10,
+              "opposite": 2,
+              "flat": 4
+            }
+          },
+          "withinStage": {
+            "pairs": 14,
+            "valid": 14,
+            "missing": 0,
+            "absoluteDelta": {
+              "min": 0,
+              "median": 0.05,
+              "p90": 0.17,
+              "max": 0.42,
+              "maxAt": {
+                "exhibition": "20",
+                "from": 5,
+                "to": 6,
+                "fromArtworkId": "met-436927",
+                "toArtworkId": "smk-KMS3827",
+                "fromStage": 3,
+                "toStage": 3
+              }
+            },
+            "directions": {
+              "eligible": 0,
+              "valid": 0,
+              "missing": 0,
+              "same": 0,
+              "opposite": 0,
+              "flat": 0
+            }
+          },
+          "acrossStage": {
+            "pairs": 54,
+            "valid": 54,
+            "missing": 0,
+            "absoluteDelta": {
+              "min": 0,
+              "median": 0.1,
+              "p90": 0.2,
+              "max": 0.42,
+              "maxAt": {
+                "exhibition": "20",
+                "from": 4,
+                "to": 5,
+                "fromArtworkId": "smk-KKS1960-741",
+                "toArtworkId": "met-436927",
+                "fromStage": 2,
+                "toStage": 3
+              }
+            },
+            "directions": {
+              "eligible": 16,
+              "valid": 16,
+              "missing": 0,
+              "same": 10,
+              "opposite": 2,
+              "flat": 4
+            }
+          }
+        }
+      },
+      "axisErrors": {
+        "valence": {
+          "availableSlots": 91,
+          "missingSlots": 0,
+          "mae": 0.087802,
+          "centeredRmse": 0.066054,
+          "shapeSlots": 91,
+          "shapeExhibitions": 23,
+          "endingEligible": 23,
+          "endingValid": 23,
+          "endingMissing": 0,
+          "endingMae": 0.086957,
+          "endingSignedError": -0.033043
+        },
+        "arousal": {
+          "availableSlots": 91,
+          "missingSlots": 0,
+          "mae": 0.082088,
+          "centeredRmse": 0.075798,
+          "shapeSlots": 91,
+          "shapeExhibitions": 23,
+          "endingEligible": 23,
+          "endingValid": 23,
+          "endingMissing": 0,
+          "endingMae": 0.097826,
+          "endingSignedError": 0.00913
+        },
+        "tension": {
+          "availableSlots": 91,
+          "missingSlots": 0,
+          "mae": 0.087692,
+          "centeredRmse": 0.070998,
+          "shapeSlots": 91,
+          "shapeExhibitions": 23,
+          "endingEligible": 23,
+          "endingValid": 23,
+          "endingMissing": 0,
+          "endingMae": 0.095652,
+          "endingSignedError": 0.083478
+        },
+        "wonder": {
+          "availableSlots": 91,
+          "missingSlots": 0,
+          "mae": 0.095055,
+          "centeredRmse": 0.092987,
+          "shapeSlots": 91,
+          "shapeExhibitions": 23,
+          "endingEligible": 23,
+          "endingValid": 23,
+          "endingMissing": 0,
+          "endingMae": 0.101739,
+          "endingSignedError": -0.001739
+        },
+        "intimacy": {
+          "availableSlots": 91,
+          "missingSlots": 0,
+          "mae": 0.115495,
+          "centeredRmse": 0.100521,
+          "shapeSlots": 91,
+          "shapeExhibitions": 23,
+          "endingEligible": 23,
+          "endingValid": 23,
+          "endingMissing": 0,
+          "endingMae": 0.094783,
+          "endingSignedError": 0.016522
+        }
+      }
+    }
+  },
+  "tokenizer": {
+    "locale": "zh-Hans",
+    "granularity": "word",
+    "node": "22.22.0",
+    "icu": "77.1",
+    "source": "NFKC full token sequences on query and image-bound observation, no character substrings"
+  },
+  "historicalFalseMatches": {
+    "flowerConjunction": {
+      "artworkId": "met-829412",
+      "oldBoost": 0.16,
+      "newBoost": 0
+    },
+    "canvasPhrase": {
+      "artworkId": "smk-KMS7385",
+      "oldBoost": 0.16,
+      "newBoost": 0
+    }
+  },
+  "performance": {
+    "method": "Same process, same prepared query vectors, alternating variants over three rounds. Times cover thirty requests and exclude encoding. Host load varied.",
+    "trials": [
+      {
+        "cases": 30,
+        "node": "22.22.0",
+        "icu": "77.1",
+        "coldTokenIndexMs": 109.72541600000022,
+        "baselineMs": [
+          1683.6443749999999,
+          831.6214580000014,
+          1016.9340000000011
+        ],
+        "candidateMs": [
+          1370.6283330000006,
+          935.7571250000001,
+          1193.767708000003
+        ],
+        "baselineMedianMs": 1016.9340000000011,
+        "candidateMedianMs": 1193.767708000003,
+        "candidateIncrease": 0.17388907048048519
+      },
+      {
+        "cases": 30,
+        "node": "22.22.0",
+        "icu": "77.1",
+        "coldTokenIndexMs": 1253.5952089999992,
+        "baselineMs": [
+          3471.095125,
+          1986.4544999999998,
+          5643.382417000001
+        ],
+        "candidateMs": [
+          3055.201250000002,
+          4945.707000000002,
+          6072.978000000003
+        ],
+        "baselineMedianMs": 3471.095125,
+        "candidateMedianMs": 4945.707000000002,
+        "candidateIncrease": 0.42482612025794086
+      }
+    ]
+  },
+  "validation": {
+    "implementationCommit": "024a758ea6a9643e60ef3430dd477d24d052052d",
+    "typecheck": "passed",
+    "fullTests": {
+      "passed": 679,
+      "failed": 0
+    },
+    "formalWebBuild": "passed",
+    "buildId": "gQeN1mRwyHmZOxR0aBuLm",
+    "runtimeDirectedTests": 14,
+    "astraIndependentDirectedTests": 8,
+    "localReleaseMode": "local-only",
+    "observation": {
+      "releaseVersion": "2026-11-19-open-gap-739",
+      "indexStatus": "loaded",
+      "fileSha256": "29138b3ddd6e4f78b4dbe6505aef28c28a5403b7c316c087c330ea731ebad578",
+      "contentChecksum": "c1d7f0e2a360b6ff29a318ac91e4b36abe7da870f1c30e420fdd1a20ea6c4017",
+      "ok": true,
+      "actualSelectionVersion": 26,
+      "retrieval": "observation",
+      "reason": "verified"
+    },
+    "unavailableSegmenterReleaseCheck": {
+      "actualSelectionVersion": 25,
+      "reason": "selection-version-mismatch",
+      "exitCode": 1
+    },
+    "deployment": "pending"
+  }
+}

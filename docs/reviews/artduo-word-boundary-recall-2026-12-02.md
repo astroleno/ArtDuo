@@ -41,3 +41,42 @@
 - 从真实发送给重排的候选顺序计算 K1/3/6，包含胜者补位及所有资格校验。沿用上述 30 项逐层门槛和分母。25 场规则回放逐画逐席等于 v25；实际曲线、独特作品数与末画均随之相同。不得靠补写评测数据满足门槛。
 - 通过正常重排入口以受控合成响应选择一个原池之外的新备选，记录实际发送与最终入选，走完 afterglow；核实一次调用、无模型／超时／非法回退、旧存展、显式指名和顺序保护。重排通过仍须遵守真实硬资格。
 - 自动门全部通过后仍按上一节匿名配对核图。能证明的收益限于可供选择的作品匹配程度；实际模型选画与观众体验需其他证据。
+
+## 第二方案的阶段验收
+
+按 87 个请求段逐行复算，模型候选池 K6 命中从 v25 的 89/338 升至 169/338。431 个返回项中有 6 个已判负，六层分别守住原定门槛。题材 K3/K6 为 15/37，视觉细节为 15/52。25 场规则回放的完整结果和曲线统计与 v25 逐项相同；Flash 的 16 个有效边界仍为 10 同向、2 反向、4 持平。
+
+独立 Codex 视觉核验覆盖 12 对、24 张匿名预览。审者逐侧依据请求与画中可见内容落判，答卷锁定后解盲，SHA-256 为 `cbe6da90512ea382a2ebf50795e6c662d03145dba1c0adae5a8356493cbe2872`。8 对双方可判，涵盖题材与细节两层；候选 6 胜、2 平、0 负。另 4 对至少一侧未知，均未计入胜负。第 5 对的候选画里可见金黄色田地与草堆，明确不合积雪题旨；基线一侧只能看到浅色留白，积雪无法确认。该题旨错选保留在记录中。现有严格资格不含雪地要求，本组核图没有查到既有硬约束违规。
+
+本阶段准予开发 v26 运行时接线。待接线后再独立核验新备选的实际模型入参及受控选中结果、后置收尾与失败回退、版本和旧保存路径。以上数据衡量固定样本的备选覆盖；实际观众体验仍待验证。
+
+## v26 运行时接线验收
+
+本地工程验收通过。独立复跑 semantic-observation-runtime、visual-phrase-recall、afterglow-selection 三组测试共 8/8。一次受控模型响应能从正式重排入口选中旧池外的新备选；缺模型、超时和越界选择走各自回退，后置收尾读取原池。旧 v25 保存 ID 能按原序恢复；同请求即使已有 v25 成功查询记录，v26 仍按新身份选画。新身份包含观察索引内容摘要和 ICU 分词标识。模型选择由合成响应驱动。
+
+在 739 件发布库的本地发布检查中，真实 E5 编码的新展返回实际版本 26、observation、verified。独立在 Node 子进程禁用 Intl.Segmenter，以相同发布和双摘要再次运行检查，索引仍可加载，实际回退为 v25；预期 v26 的检查以 selection-version-mismatch、退出码 1 结束。此验收覆盖本地运行时和发布前检查。线上启用、实际观众选画和情绪感受尚未实测。
+
+## 复跑与交付证据
+
+在仓库根目录运行。原始请求、全馆判据和观察索引均固定，默认对照保留 v25 的候选；只有带第二个开关的命令使用新候选池。
+
+```sh
+sidecar="$PWD/data/releases/2026-11-19-open-gap-739/semantic-observation-index-v1.json"
+pnpm --filter @artduo/web exec tsx scripts/stage-holdout-eval.ts --universe \
+  --ranking=observation --observation-index="$sidecar" --recall-diagnostics > /tmp/word-boundary-v25.json
+pnpm --filter @artduo/web exec tsx scripts/stage-holdout-eval.ts --universe \
+  --ranking=observation --observation-index="$sidecar" --word-boundary-pools --recall-diagnostics > /tmp/word-boundary-v26.json
+pnpm --filter @artduo/web exec tsx scripts/stage-fit-eval.ts word-boundary-v25 \
+  --recent --no-judge --ranking=observation --observation-index="$sidecar"
+pnpm --filter @artduo/web exec tsx scripts/stage-fit-eval.ts word-boundary-v26 \
+  --recent --no-judge --ranking=observation --observation-index="$sidecar" \
+  --word-boundary-pools --direction-diagnostics --compare-from=word-boundary-v25
+```
+
+[逐层评测与输入指纹](../verification/artduo-word-boundary-2026-12-02/metrics.json)记录三次实验和 v25 的 K1、3、6 计数、资格检查及规则路线摘要。[锁定盲核及解盲结果](../verification/artduo-word-boundary-2026-12-02/blind-review.json)保留全部 12 对的请求、馆方媒材、作品 ID、源图和预览摘要、两侧判断与可见依据，包含未判定样本和雪地错配。
+
+实现对已加载且保持同一身份的馆藏数组缓存观察分词索引，每条请求只分自己的词，返回独立分数表。性能测试排除了编码时间，在同一 Node 进程中交替测 30 请求三轮。两次三轮测试中，30 请求的中位耗时分别为 1017→1194ms、3471→4946ms。后一次两组自身波动明显增大；本机结果显示额外排序成本，不能据此推算公网 P90。此轮本地环境为 Node 22.22.0、ICU 77.1；新查询身份记录 ICU 标识。部署检查要求实际 v26，分词器不可用时普通查询回退 v25 并记录原因，部署检查退出失败。
+
+## 提交前最终检查
+
+实现提交 `024a758`。全仓类型检查通过，六个包的完整回归为 679/679 通过，Web 正式构建通过。发布校验使用 `--local` 验证已安装 E5、观察索引身份和一次新策展实际版本 26；源站素材、真实模型选画及公网验证需要在后续部署时完成。
