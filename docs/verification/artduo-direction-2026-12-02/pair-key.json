@@ -1,0 +1,140 @@
+[
+  {
+    "page": 1,
+    "A": "artic-27992",
+    "B": "artic-57191",
+    "edge": {
+      "exhibition": "14",
+      "from": 5,
+      "to": 6,
+      "fromArtworkId": "artic-57191",
+      "toArtworkId": "artic-27992",
+      "fromStage": 3,
+      "toStage": 4,
+      "targetDelta": -0.1,
+      "rules": {
+        "delta": 0.309,
+        "direction": "opposite"
+      },
+      "flash": {
+        "delta": 0.07,
+        "direction": "opposite"
+      }
+    }
+  },
+  {
+    "page": 2,
+    "A": "met-436927",
+    "B": "smk-KKS1960-741",
+    "edge": {
+      "exhibition": "20",
+      "from": 4,
+      "to": 5,
+      "fromArtworkId": "smk-KKS1960-741",
+      "toArtworkId": "met-436927",
+      "fromStage": 2,
+      "toStage": 3,
+      "targetDelta": -0.15,
+      "rules": {
+        "delta": 0.02,
+        "direction": "opposite"
+      },
+      "flash": {
+        "delta": 0.42,
+        "direction": "opposite"
+      }
+    }
+  },
+  {
+    "page": 3,
+    "A": "artic-64818",
+    "B": "smk-KMS1685",
+    "edge": {
+      "exhibition": "8",
+      "from": 5,
+      "to": 6,
+      "fromArtworkId": "artic-64818",
+      "toArtworkId": "smk-KMS1685",
+      "fromStage": 3,
+      "toStage": 4,
+      "targetDelta": -0.15,
+      "rules": {
+        "delta": -0.078,
+        "direction": "same"
+      },
+      "flash": {
+        "delta": 0,
+        "direction": "flat"
+      }
+    }
+  },
+  {
+    "page": 4,
+    "A": "rijksmuseum-200116893",
+    "B": "artic-79037",
+    "edge": {
+      "exhibition": "14",
+      "from": 2,
+      "to": 3,
+      "fromArtworkId": "rijksmuseum-200116893",
+      "toArtworkId": "artic-79037",
+      "fromStage": 1,
+      "toStage": 2,
+      "targetDelta": 0.1,
+      "rules": {
+        "delta": 0.212,
+        "direction": "same"
+      },
+      "flash": {
+        "delta": 0,
+        "direction": "flat"
+      }
+    }
+  },
+  {
+    "page": 5,
+    "A": "artic-7688",
+    "B": "met-438417",
+    "edge": {
+      "exhibition": "12",
+      "from": 4,
+      "to": 5,
+      "fromArtworkId": "met-438417",
+      "toArtworkId": "artic-7688",
+      "fromStage": 2,
+      "toStage": 3,
+      "targetDelta": -0.1,
+      "rules": {
+        "delta": -0.039,
+        "direction": "same"
+      },
+      "flash": {
+        "delta": 0,
+        "direction": "flat"
+      }
+    }
+  },
+  {
+    "page": 6,
+    "A": "smk-KMS3998",
+    "B": "artic-64715",
+    "edge": {
+      "exhibition": "16",
+      "from": 5,
+      "to": 6,
+      "fromArtworkId": "smk-KMS3998",
+      "toArtworkId": "artic-64715",
+      "fromStage": 3,
+      "toStage": 4,
+      "targetDelta": -0.2,
+      "rules": {
+        "delta": -0.082,
+        "direction": "same"
+      },
+      "flash": {
+        "delta": 0,
+        "direction": "flat"
+      }
+    }
+  }
+]
