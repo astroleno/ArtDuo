@@ -22,6 +22,7 @@ import { readTrackedCurveFixture, sha256, TRACKED_REPLAY_LABEL } from "./stage-f
 import { STAGE_VECTOR_PARAMETERS } from "../lib/stage-vector-experiment";
 import { rankingExperiment, type VectorEvaluationName } from "./stage-vector-evaluation";
 import { tryStageOrder } from "./stage-order-experiment";
+import { visualPhraseRecall } from "./visual-phrase-recall";
 
 const rootDir = path.resolve(__dirname, "../../..");
 const label = process.argv[2] ?? "current";
@@ -35,6 +36,7 @@ const rerankEnabled = process.argv.includes("--rerank");
 const recentEnabled = process.argv.includes("--recent");
 const requestedRanking = option("ranking");
 const observationIndex = option("observation-index");
+const phraseRecall = process.argv.includes("--visual-phrase-recall");
 const orderExperiment = process.argv.includes("--stage-order-experiment");
 const compareFrom = option("compare-from");
 const outDir = path.join(rootDir, ".cache", "stage-fit-eval");
@@ -136,6 +138,7 @@ async function replay(catalog: ReturnType<typeof loadWebReleaseCatalog>, plans: 
   if (rerankEnabled && !config) throw new Error("Rerank provider unavailable");
   const stream = config && createCurationChatStream({ ...config, rootDir: undefined });
   const ranking = requestedRanking ? rankingExperiment(requestedRanking as VectorEvaluationName, observationIndex, rawCatalog, index) : undefined;
+  if (phraseRecall && ranking?.experiment?.variant !== "observation") throw new Error("Visual phrase recall requires a verified observation index");
   const encoder = createLocalSemanticEncoder({ rootDir, allowDownload: false });
   const results: ExhibitionResult[] = [];
   try {
@@ -144,7 +147,8 @@ async function replay(catalog: ReturnType<typeof loadWebReleaseCatalog>, plans: 
       const queries = await encoder.embedQueries(plan.stages.map((stage) => stage.query));
       const recentExposure = new Map<string, number>();
       if (recentEnabled) for (const earlier of results.slice(-40)) for (const work of earlier.works) recentExposure.set(work.artworkId, (recentExposure.get(work.artworkId) ?? 0) + 1);
-      const selection = selectForCurationStages({ catalog, query, plan, semantic: { index, queries }, recentExposure, rankingExperiment: ranking?.experiment });
+      const selection = selectForCurationStages({ catalog, query, plan, semantic: { index, queries }, recentExposure, rankingExperiment: ranking?.experiment,
+        visualPhraseScores: phraseRecall ? visualPhraseRecall(query, catalog.artworks) : undefined });
       let assignments = selection.assignments;
       let rerank: RerankRun | undefined;
       if (stream && selection.stagePools?.some((pool, stage) => pool.length > assignments.filter((item) => item.stageIndex === stage).length)) {
@@ -170,13 +174,16 @@ async function replay(catalog: ReturnType<typeof loadWebReleaseCatalog>, plans: 
         selectionMode: rerank?.status === "accepted" ? "model" : "rules", works: order ? toWorks(order.assignments) : ending ? toWorks(ending) : seedWorks, ordering });
     }
     return { results, ranking: requestedRanking ? { requested: requestedRanking, effective: ranking?.experiment?.variant ?? "baseline",
-      fallback: ranking?.fallback, observation: ranking?.observation, parameters: STAGE_VECTOR_PARAMETERS } : undefined };
+      fallback: ranking?.fallback, observation: ranking?.observation, parameters: STAGE_VECTOR_PARAMETERS, visualPhraseRecall: phraseRecall || undefined } : undefined };
   } finally {
     await encoder.dispose();
   }
 }
 
 async function main(): Promise<void> {
+  if (phraseRecall && (judgeEnabled || judgeFrom || rerankEnabled || requestedRanking !== "observation" || !observationIndex)) {
+    throw new Error("--visual-phrase-recall requires an offline observation replay with --no-judge and --observation-index");
+  }
   if (requestedRanking && (!["baseline", "bounded", "observation"].includes(requestedRanking) || judgeEnabled || judgeFrom || rerankEnabled)) {
     throw new Error("--ranking=baseline|bounded|observation is an offline live replay option and requires --no-judge without --rerank or --judge-from");
   }

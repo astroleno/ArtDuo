@@ -6,13 +6,14 @@ import { sameSemanticSpace, semanticArtworkText } from "@artduo/corpus/src/seman
 import { loadSemanticIndex } from "@artduo/corpus/src/semantic-loader";
 import { loadWebReleaseCatalog } from "../lib/release-catalog";
 import { withCurationVisualCorrections } from "../lib/curation-visual-corrections";
-import { eligibleCurationArtworks, selectForCurationStages } from "../lib/semantic-selection";
+import { eligibleCurationArtworks, selectForCurationStages, type RankedStages } from "../lib/semantic-selection";
 import { hash, HOLDOUT_FIXTURE, readHoldoutFixture } from "./stage-holdout-fixture";
 import { measureStageHoldout, type HoldoutStage } from "./stage-holdout-metrics";
 import type { Clause } from "./stage-holdout-design";
-import { createBlindPackets, freezeUniverse, measureUniverse, scoreBlindPackets } from "./stage-holdout-universe";
+import { createBlindPackets, freezeUniverse, measureUniverse, scoreBlindPackets, summarizeRecallMisses } from "./stage-holdout-universe";
 import { STAGE_VECTOR_PARAMETERS } from "../lib/stage-vector-experiment";
 import { prepareStageVectors, rankingExperiment, timeStageVariants, type VectorEvaluationName } from "./stage-vector-evaluation";
+import { visualPhraseRecall } from "./visual-phrase-recall";
 
 const rootDir = path.resolve(__dirname, "../../..");
 
@@ -36,11 +37,15 @@ async function main() {
   const blindAnswers = args[0] === "--score-blind";
   const ranking = args.find(arg => arg.startsWith("--ranking="))?.slice("--ranking=".length);
   const sidecar = args.find(arg => arg.startsWith("--observation-index="))?.slice("--observation-index=".length);
+  const phraseRecall = args.includes("--visual-phrase-recall");
+  const recallDiagnostics = args.includes("--recall-diagnostics");
   const rankings = ["baseline", "bounded", "observation"] as const;
-  if (args.length && !(universeReport && args.slice(1).every(arg => arg.startsWith("--ranking=") || arg.startsWith("--observation-index="))
+  if (args.length && !(universeReport && args.slice(1).every(arg => arg.startsWith("--ranking=") || arg.startsWith("--observation-index=")
+    || arg === "--visual-phrase-recall" || arg === "--recall-diagnostics")
     && (!ranking || [...rankings, "compare"].includes(ranking as VectorEvaluationName | "compare"))
+    && (!phraseRecall || ranking === "observation" && Boolean(sidecar))
     || blind && args.length === 1 || blindAnswers && [2, 3].includes(args.length))) {
-    throw new Error("Usage: stage-holdout-eval.ts [--universe [--ranking=baseline|bounded|observation|compare] [--observation-index=FILE] | --blind-packets | --score-blind answers.json [universe-report.json]]");
+    throw new Error("Usage: stage-holdout-eval.ts [--universe [--ranking=baseline|bounded|observation|compare] [--observation-index=FILE] [--visual-phrase-recall] [--recall-diagnostics] | --blind-packets | --score-blind answers.json [universe-report.json]]");
   }
   const fixtureDirectory = path.join(__dirname, "../test/fixtures");
   const fixture = readHoldoutFixture(readFileSync(path.join(fixtureDirectory, HOLDOUT_FIXTURE)));
@@ -83,10 +88,19 @@ async function main() {
   } finally { await encoder.dispose(); }
   const sortedNames = ranking === "compare" ? rankings : [ranking as VectorEvaluationName | undefined ?? "baseline"];
   const variants = new Map(sortedNames.map(name => [name, rankingExperiment(name, sidecar, rawCatalog, index)]));
-  const selections = (name: VectorEvaluationName) => prepared.map(({ entry: { query, plan }, queries }) =>
-    selectForCurationStages({ catalog, query, plan, semantic: { index, queries }, rankingExperiment: variants.get(name)?.experiment }));
+  if (phraseRecall && variants.get("observation")?.experiment?.variant !== "observation") throw new Error("Visual phrase recall requires a verified observation index");
+  const diagnostics = new Map<VectorEvaluationName, Map<string, RankedStages>>();
+  const selections = (name: VectorEvaluationName, collect = false) => {
+    const byCase = collect && recallDiagnostics ? new Map<string, RankedStages>() : undefined;
+    if (byCase) diagnostics.set(name, byCase);
+    return prepared.map(({ entry: { id, query, plan }, queries }) =>
+      selectForCurationStages({ catalog, query, plan, semantic: { index, queries }, rankingExperiment: variants.get(name)?.experiment,
+        visualPhraseScores: phraseRecall ? visualPhraseRecall(query, catalog.artworks) : undefined,
+        onRankedStages: byCase && (stages => byCase.set(id, stages)) }));
+  };
   const runs = ranking ? timeStageVariants(sortedNames, selections)
     : new Map([["baseline", { result: selections("baseline"), warmMs: undefined, medianMs: undefined }]] as const);
+  if (recallDiagnostics) for (const name of sortedNames) selections(name, true);
   const reports = [...runs].map(([name, run]) => {
     const { result, warmMs, medianMs } = run;
     const stages: HoldoutStage[] = [];
@@ -124,18 +138,22 @@ async function main() {
   if (universe) {
     const { samplingUnit: _, ...input } = report.input;
     const chosen = variants.get(name);
+    const rankedStages = diagnostics.get(name);
     return [name, {
       schemaVersion: 1,
       input: { ...input, referenceVersion: "full-catalog-evidence-v1", referenceSha256: universe.sha256, universeSize: universe.artworks.length,
         samplingUnit: "same image-bound evidence judgments across stages of each synthetic request; unknown is neither positive nor negative; no human judgments included",
         ranking: ranking ? { requested: name, effective: chosen?.experiment?.variant ?? "baseline", fallback: chosen?.fallback,
-          parameters: STAGE_VECTOR_PARAMETERS, observation: chosen?.observation, warmMs, medianMs } : undefined },
+          parameters: STAGE_VECTOR_PARAMETERS, observation: chosen?.observation, warmMs, medianMs,
+          visualPhraseRecall: phraseRecall || undefined } : undefined },
       routes,
       safeguards: { hardViolations, duplicateAssignments, shortRoutes: routes.filter(row => row.assignedWorks < row.requestedWorks).length,
         requestedWorks: routes.reduce((sum, row) => sum + row.requestedWorks, 0),
         assignedWorks: routes.reduce((sum, row) => sum + row.assignedWorks, 0),
         logicalConflictRegressions: routes.filter(row => row.expectedLogicalConflict && (row.eligibleWorks || row.assignedWorks)) },
       ...measureUniverse(stages, universe.labels),
+      recallMisses: rankedStages && summarizeRecallMisses(stages, universe.labels, rankedStages),
+      rankedStages: rankedStages && Object.fromEntries(rankedStages),
     }] as const;
   }
   return [name, { ...report, ...measureStageHoldout(stages) }] as const;

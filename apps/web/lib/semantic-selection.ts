@@ -13,6 +13,7 @@ import { MUSEUM_VECTOR_WEIGHT, stageVectorContributions, type StageVectorExperim
 import { requestedArtworkCount } from "../../api/src/services/curation/intent-planner";
 
 export interface StageAssignment { artworkId: string; stageIndex: number; vectorScore: number; score: number; evidence: string[] }
+export type RankedStages = ReadonlyArray<ReadonlyArray<Pick<StageAssignment, "artworkId" | "score">>>;
 export interface SemanticSelection { search: WebSearchResult; growthForm: GrowthForm; assignments: StageAssignment[];
   /** Fresh selections only: the strongest admitted works per stage, for an optional model choice. */
   stagePools?: StageCandidate[][] }
@@ -104,6 +105,9 @@ export function selectForCurationStages(input: {
   /** How many recent exhibitions showed each work; fresh but equally fitting works come first. */
   recentExposure?: ReadonlyMap<string, number>;
   rankingExperiment?: StageVectorExperiment;
+  /** Explicitly injected by offline evaluation. Production selection leaves this unset. */
+  visualPhraseScores?: ReadonlyMap<string, number>;
+  onRankedStages?: (stages: RankedStages) => void;
 }): SemanticSelection {
   const { query, plan } = input;
   const catalog = withCurationVisualCorrections(input.catalog);
@@ -119,6 +123,8 @@ export function selectForCurationStages(input: {
   if (queries.length !== plan.stages.length || queries.some((vector) => vector.length !== dimensions || vector.some((value) => !Number.isFinite(value)))) throw new TypeError("Stage query vectors do not match their index");
   if (!input.semantic && catalog.embeddingRecords.some((record) => record.model !== "local-hash-embedding-v1")) throw new TypeError("Hash fallback requires a separate hash index");
   const intent = parseViewingIntent(query, catalog.artworks.flatMap(artwork => artwork.artistDisplayName ? [artwork.artistDisplayName] : []), options);
+  const phraseScores = input.visualPhraseScores && experiment?.variant === "observation" && !intent.artists.length && !intent.artworkTitles?.length
+    && !eligible.some(artwork => exactName(artwork, query)) ? input.visualPhraseScores : undefined;
   const casual = !intent.allowIntense && !intent.rest && !intent.bright && !intent.spacious
     && !intent.subjects.length && !intent.artists.length && !intent.media?.length && !intent.focuses?.length
     && !intent.artworkTitles?.length && !eligible.some(artwork => exactName(artwork, query));
@@ -180,7 +186,7 @@ export function selectForCurationStages(input: {
     const named = exactName(artwork, query) || intent.artists.length > 0 || Boolean(intent.artworkTitles?.length);
     const shown = named ? 0 : input.recentExposure?.get(artwork.id) ?? 0;
     const exposurePenalty = Math.min(RECENT_PENALTY_CAP, shown * RECENT_PENALTY_STEP);
-    const score = vectorContribution + affectFit * AFFECT_WEIGHT + Math.min(2, matched.length) * 0.04 + architectureFocus - (enclosedConflict ? 0.12 : 0)
+    const score = (phraseScores?.get(artwork.id) ?? 0) + vectorContribution + affectFit * AFFECT_WEIGHT + Math.min(2, matched.length) * 0.04 + architectureFocus - (enclosedConflict ? 0.12 : 0)
       + Math.min(0.16, detailedFocus.length * 0.1) + subjectFit * 0.12 + (openFit ? 0.12 : 0) + (warmFit ? .24 : 0)
       + brightFit + (forestFit ? .10 : 0) + (evening ? -.12 : riverFit ? .24 : 0) - nightPenalty - heavyPenalty - exposurePenalty + (exactName(artwork, query) ? 2 : 0);
     return { artwork, vectorScore, score, affectFit, evidence: [...evidence, ...(architectureFocus ? ["focus:architecture"] : []), ...detailedFocus.map(focus => `focus:${focus.topic}`),
@@ -191,6 +197,7 @@ export function selectForCurationStages(input: {
     }).filter((row) => !moodRequested || row.affectFit >= MIN_STAGE_FIT || exactName(row.artwork, query) || intent.artworkTitles?.includes(row.artwork.title))
       .sort((a, b) => b.score - a.score || a.artwork.id.localeCompare(b.artwork.id));
   });
+  input.onRankedStages?.(ranked.map(rows => rows.map(row => ({ artworkId: row.artwork.id, score: row.score }))));
   const quotas = quotasFor(Math.min(plan.artworkCount, eligible.length), plan.stages.length);
   const selected = new Set<string>();
   const assignments: StageAssignment[] = [];
