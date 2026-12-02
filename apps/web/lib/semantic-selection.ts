@@ -16,7 +16,9 @@ export interface StageAssignment { artworkId: string; stageIndex: number; vector
 export type RankedStages = ReadonlyArray<ReadonlyArray<Pick<StageAssignment, "artworkId" | "score">>>;
 export interface SemanticSelection { search: WebSearchResult; growthForm: GrowthForm; assignments: StageAssignment[];
   /** Fresh selections only: the strongest admitted works per stage, for an optional model choice. */
-  stagePools?: StageCandidate[][] }
+  stagePools?: StageCandidate[][];
+  /** Original ranked shortlist when the model-only pool differs. */
+  afterglowPools?: StageCandidate[][] }
 
 function exactName(artwork: WebArtwork, query: string): boolean {
   const normalized = query.trim().toLocaleLowerCase();
@@ -107,6 +109,7 @@ export function selectForCurationStages(input: {
   rankingExperiment?: StageVectorExperiment;
   /** Explicitly injected by offline evaluation. Production selection leaves this unset. */
   visualPhraseScores?: ReadonlyMap<string, number>;
+  wordBoundaryPools?: boolean;
   onRankedStages?: (stages: RankedStages) => void;
 }): SemanticSelection {
   const { query, plan } = input;
@@ -186,7 +189,7 @@ export function selectForCurationStages(input: {
     const named = exactName(artwork, query) || intent.artists.length > 0 || Boolean(intent.artworkTitles?.length);
     const shown = named ? 0 : input.recentExposure?.get(artwork.id) ?? 0;
     const exposurePenalty = Math.min(RECENT_PENALTY_CAP, shown * RECENT_PENALTY_STEP);
-    const score = (phraseScores?.get(artwork.id) ?? 0) + vectorContribution + affectFit * AFFECT_WEIGHT + Math.min(2, matched.length) * 0.04 + architectureFocus - (enclosedConflict ? 0.12 : 0)
+    const score = (input.wordBoundaryPools ? 0 : phraseScores?.get(artwork.id) ?? 0) + vectorContribution + affectFit * AFFECT_WEIGHT + Math.min(2, matched.length) * 0.04 + architectureFocus - (enclosedConflict ? 0.12 : 0)
       + Math.min(0.16, detailedFocus.length * 0.1) + subjectFit * 0.12 + (openFit ? 0.12 : 0) + (warmFit ? .24 : 0)
       + brightFit + (forestFit ? .10 : 0) + (evening ? -.12 : riverFit ? .24 : 0) - nightPenalty - heavyPenalty - exposurePenalty + (exactName(artwork, query) ? 2 : 0);
     return { artwork, vectorScore, score, affectFit, evidence: [...evidence, ...(architectureFocus ? ["focus:architecture"] : []), ...detailedFocus.map(focus => `focus:${focus.topic}`),
@@ -197,7 +200,12 @@ export function selectForCurationStages(input: {
     }).filter((row) => !moodRequested || row.affectFit >= MIN_STAGE_FIT || exactName(row.artwork, query) || intent.artworkTitles?.includes(row.artwork.title))
       .sort((a, b) => b.score - a.score || a.artwork.id.localeCompare(b.artwork.id));
   });
-  input.onRankedStages?.(ranked.map(rows => rows.map(row => ({ artworkId: row.artwork.id, score: row.score }))));
+  const poolBoosted = Boolean(input.wordBoundaryPools && phraseScores?.size);
+  const poolScore = ({ artwork, score }: { artwork: WebArtwork; score: number }) => score + (phraseScores?.get(artwork.id) ?? 0);
+  const comparePool = (a: (typeof ranked)[number][number], b: (typeof ranked)[number][number]) =>
+    poolScore(b) - poolScore(a) || a.artwork.id.localeCompare(b.artwork.id);
+  input.onRankedStages?.(ranked.map(rows => (poolBoosted ? [...rows].sort(comparePool) : rows).map(row =>
+    ({ artworkId: row.artwork.id, score: poolBoosted ? poolScore(row) : row.score }))));
   const quotas = quotasFor(Math.min(plan.artworkCount, eligible.length), plan.stages.length);
   const selected = new Set<string>();
   const assignments: StageAssignment[] = [];
@@ -229,13 +237,29 @@ export function selectForCurationStages(input: {
   }
   improveStageAssignment(perStage, ranked);
   assignments.push(...perStage.flat());
-  const stagePools = ranked.map((rows, stageIndex) => {
+  const buildPools = (boost: boolean) => ranked.map((rows, stageIndex) => {
     const chosen = new Set(perStage[stageIndex]!.map((item) => item.artworkId));
     if (!chosen.size) return [];
-    const pool = [...rows.filter((row) => chosen.has(row.artwork.id)), ...rows.filter((row) => !chosen.has(row.artwork.id)).slice(0, STAGE_RERANK_POOL_SIZE)];
+    const anchors = rows.filter(row => chosen.has(row.artwork.id));
+    const available = Math.max(0, STAGE_RERANK_POOL_SIZE - anchors.length);
+    const supplemental: typeof rows = [];
+    let unboosted = 0;
+    for (const row of rows) {
+      if (chosen.has(row.artwork.id)) continue;
+      if (boost && phraseScores?.has(row.artwork.id)) supplemental.push(row);
+      else if (unboosted < available) {
+        supplemental.push(row);
+        unboosted++;
+      }
+      if (!boost && unboosted === available) break;
+    }
+    if (boost) supplemental.sort(comparePool);
+    const pool = [...anchors, ...supplemental.slice(0, available)];
     return pool.slice(0, Math.max(STAGE_RERANK_POOL_SIZE, chosen.size)).map((row) => ({ artworkId: row.artwork.id, score: row.score, vectorScore: row.vectorScore, evidence: row.evidence }));
   });
-  return { ...materializeCurationSelection(catalog, query, plan, assignments, input.semantic?.index.model.id ?? "local-hash-embedding-v1", dimensions, options), stagePools };
+  const originalPools = buildPools(false);
+  return { ...materializeCurationSelection(catalog, query, plan, assignments, input.semantic?.index.model.id ?? "local-hash-embedding-v1", dimensions, options),
+    stagePools: poolBoosted ? buildPools(true) : originalPools, ...(poolBoosted ? { afterglowPools: originalPools } : {}) };
 }
 
 export function materializeCurationSelection(catalog: WebReleaseCatalog, query: string, plan: CurationIntentPlan, assignments: StageAssignment[], model: string, dimensions: number,

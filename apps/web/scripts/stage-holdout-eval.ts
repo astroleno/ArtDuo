@@ -13,7 +13,7 @@ import type { Clause } from "./stage-holdout-design";
 import { createBlindPackets, freezeUniverse, measureUniverse, scoreBlindPackets, summarizeRecallMisses } from "./stage-holdout-universe";
 import { STAGE_VECTOR_PARAMETERS } from "../lib/stage-vector-experiment";
 import { prepareStageVectors, rankingExperiment, timeStageVariants, type VectorEvaluationName } from "./stage-vector-evaluation";
-import { visualPhraseRecall } from "./visual-phrase-recall";
+import { visualPhraseRecall, WORD_BOUNDARY_SEGMENTATION } from "../lib/visual-phrase-recall";
 
 const rootDir = path.resolve(__dirname, "../../..");
 
@@ -38,14 +38,15 @@ async function main() {
   const ranking = args.find(arg => arg.startsWith("--ranking="))?.slice("--ranking=".length);
   const sidecar = args.find(arg => arg.startsWith("--observation-index="))?.slice("--observation-index=".length);
   const phraseRecall = args.includes("--visual-phrase-recall");
+  const wordBoundaryPools = args.includes("--word-boundary-pools");
   const recallDiagnostics = args.includes("--recall-diagnostics");
   const rankings = ["baseline", "bounded", "observation"] as const;
   if (args.length && !(universeReport && args.slice(1).every(arg => arg.startsWith("--ranking=") || arg.startsWith("--observation-index=")
-    || arg === "--visual-phrase-recall" || arg === "--recall-diagnostics")
+    || arg === "--visual-phrase-recall" || arg === "--word-boundary-pools" || arg === "--recall-diagnostics")
     && (!ranking || [...rankings, "compare"].includes(ranking as VectorEvaluationName | "compare"))
-    && (!phraseRecall || ranking === "observation" && Boolean(sidecar))
+    && (!(phraseRecall || wordBoundaryPools) || ranking === "observation" && Boolean(sidecar) && !(phraseRecall && wordBoundaryPools))
     || blind && args.length === 1 || blindAnswers && [2, 3].includes(args.length))) {
-    throw new Error("Usage: stage-holdout-eval.ts [--universe [--ranking=baseline|bounded|observation|compare] [--observation-index=FILE] [--visual-phrase-recall] [--recall-diagnostics] | --blind-packets | --score-blind answers.json [universe-report.json]]");
+    throw new Error("Usage: stage-holdout-eval.ts [--universe [--ranking=baseline|bounded|observation|compare] [--observation-index=FILE] [--visual-phrase-recall|--word-boundary-pools] [--recall-diagnostics] | --blind-packets | --score-blind answers.json [universe-report.json]]");
   }
   const fixtureDirectory = path.join(__dirname, "../test/fixtures");
   const fixture = readHoldoutFixture(readFileSync(path.join(fixtureDirectory, HOLDOUT_FIXTURE)));
@@ -88,14 +89,17 @@ async function main() {
   } finally { await encoder.dispose(); }
   const sortedNames = ranking === "compare" ? rankings : [ranking as VectorEvaluationName | undefined ?? "baseline"];
   const variants = new Map(sortedNames.map(name => [name, rankingExperiment(name, sidecar, rawCatalog, index)]));
-  if (phraseRecall && variants.get("observation")?.experiment?.variant !== "observation") throw new Error("Visual phrase recall requires a verified observation index");
+  if ((phraseRecall || wordBoundaryPools) && (!WORD_BOUNDARY_SEGMENTATION || variants.get("observation")?.experiment?.variant !== "observation")) {
+    throw new Error("Visual phrase recall requires a verified observation index and zh-Hans word segmentation");
+  }
   const diagnostics = new Map<VectorEvaluationName, Map<string, RankedStages>>();
   const selections = (name: VectorEvaluationName, collect = false) => {
     const byCase = collect && recallDiagnostics ? new Map<string, RankedStages>() : undefined;
     if (byCase) diagnostics.set(name, byCase);
     return prepared.map(({ entry: { id, query, plan }, queries }) =>
       selectForCurationStages({ catalog, query, plan, semantic: { index, queries }, rankingExperiment: variants.get(name)?.experiment,
-        visualPhraseScores: phraseRecall ? visualPhraseRecall(query, catalog.artworks) : undefined,
+        visualPhraseScores: phraseRecall || wordBoundaryPools ? visualPhraseRecall(query, catalog.artworks) : undefined,
+        wordBoundaryPools,
         onRankedStages: byCase && (stages => byCase.set(id, stages)) }));
   };
   const runs = ranking ? timeStageVariants(sortedNames, selections)
@@ -145,7 +149,7 @@ async function main() {
         samplingUnit: "same image-bound evidence judgments across stages of each synthetic request; unknown is neither positive nor negative; no human judgments included",
         ranking: ranking ? { requested: name, effective: chosen?.experiment?.variant ?? "baseline", fallback: chosen?.fallback,
           parameters: STAGE_VECTOR_PARAMETERS, observation: chosen?.observation, warmMs, medianMs,
-          visualPhraseRecall: phraseRecall || undefined } : undefined },
+          visualPhraseRecall: phraseRecall || undefined, wordBoundaryPools: wordBoundaryPools || undefined } : undefined },
       routes,
       safeguards: { hardViolations, duplicateAssignments, shortRoutes: routes.filter(row => row.assignedWorks < row.requestedWorks).length,
         requestedWorks: routes.reduce((sum, row) => sum + row.requestedWorks, 0),

@@ -167,14 +167,14 @@ test("v19 and newer restore the scoped forest evidence into narration while v18 
         yield "{}";
       } });
     assert.equal(reranks, 1);
-    assert.equal(result.record.selectionVersion, result.record.observationChecksum ? 25 : 24);
+    assert.equal(result.record.selectionVersion, result.record.observationChecksum ? 26 : 24);
     const saved = readSavedCuration(catalog, result.curationId, undefined, temporary);
     assert.deepEqual(saved.assignments, result.assignments);
     const input = exhibitionNarrativeInput(catalog, saved);
     assert.deepEqual(input.artworks.map(artwork => artwork.id), saved.assignments.map(assignment => assignment.artworkId));
     assert.ok(input.artworks.some(artwork => reviewedIds.includes(artwork.id) && artwork.visualObservation?.facts?.war === "absent"));
 
-    const { observationChecksum: _, ...historical } = saved.record;
+    const { observationChecksum: _, wordBoundarySegmentation: __, ...historical } = saved.record;
     const prior = { ...historical, selectionVersion: 19 };
     const priorId = semanticFingerprint(JSON.stringify(prior));
     writeFileSync(path.join(curationDirectory(temporary), `${priorId}.json`), JSON.stringify(prior));

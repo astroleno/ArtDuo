@@ -7,10 +7,11 @@ import { LOCAL_SEMANTIC_MODEL, semanticFingerprint } from "@artduo/corpus/src/se
 import { loadSemanticIndex } from "@artduo/corpus/src/semantic-loader";
 import { buildSemanticObservationIndex } from "@artduo/corpus/src/semantic-observation-index";
 import { loadWebReleaseCatalog } from "../../lib/release-catalog";
-import { curateExhibition, readSavedCuration } from "../../lib/semantic-curator";
-import { fallbackCurationIntent } from "../../lib/semantic-selection";
+import { curateExhibition, curationDirectory, readSavedCuration } from "../../lib/semantic-curator";
+import { fallbackCurationIntent, selectForCurationStages } from "../../lib/semantic-selection";
+import { visualPhraseRecall, WORD_BOUNDARY_SEGMENTATION } from "../../lib/visual-phrase-recall";
 import { museumSemanticDocuments, OBSERVATION_SIDECAR_NAME, observationReleaseInput, runtimeObservationIndex } from "../../lib/semantic-observation-release";
-import { checkReleaseObservation } from "../../../../scripts/check-release-observation";
+import { checkReleaseObservation, observationProbeResult } from "../../../../scripts/check-release-observation";
 
 test("the optional verified sidecar isolates query and archive identity and reloads only on file changes", async (t) => {
   const root = mkdtempSync(path.join(os.tmpdir(), "artduo-observation-runtime-"));
@@ -48,7 +49,8 @@ test("the optional verified sidecar isolates query and archive identity and relo
     assert.equal(loaded.checksum, output.checksum);
     assert.equal(runtimeObservationIndex(catalog), loaded);
     const paired = await curateExhibition(input);
-    assert.equal(paired.record.selectionVersion, 25);
+    assert.equal(paired.record.selectionVersion, 26);
+    assert.equal(paired.record.wordBoundarySegmentation, WORD_BOUNDARY_SEGMENTATION);
     assert.equal(paired.record.observationChecksum, output.checksum);
     assert.deepEqual(paired.record.degraded, []);
     assert.notEqual(paired.curationId, baseline.curationId);
@@ -86,7 +88,7 @@ test("the optional verified sidecar isolates query and archive identity and relo
     assert.equal(intents, 4);
     const observedFirst = await curateExhibition(invalid);
     const observedSecond = await curateExhibition(invalid);
-    assert.equal(observedFirst.record.selectionVersion, 25);
+    assert.equal(observedFirst.record.selectionVersion, 26);
     assert.equal(observedSecond.record.observationChecksum, output.checksum);
     assert.equal(intents, 6, "the two hash fallbacks did not cool down the observation key");
     assert.equal((await curateExhibition(invalid)).curationId, observedSecond.curationId);
@@ -131,5 +133,69 @@ test("the optional verified sidecar isolates query and archive identity and relo
     assert.equal((await check()).reason, "identity-mismatch");
     writeFileSync(sidecar, bytes);
     assert.equal((await check()).reason, "verified");
+    const bridgeQuery = "想看画里的石桥，一幅";
+    const bridgePlan = fallbackCurationIntent(catalog, bridgeQuery);
+    const bridgeInput = { catalog, query: bridgeQuery, encoder, intentModel: "word-boundary-fixture" };
+    const selectionInput = { catalog, query: bridgeQuery, plan: bridgePlan,
+      semantic: { index, queries: bridgePlan.stages.map(() => vector) },
+      rankingExperiment: { variant: "observation" as const, observationVectors: loaded.vectors } };
+    const v25 = selectForCurationStages(selectionInput);
+    const promoted = "smk-KMS3619";
+    assert.ok(!v25.stagePools![0]!.some(candidate => candidate.artworkId === promoted));
+    assert.ok(visualPhraseRecall(bridgeQuery, catalog.artworks).has(promoted));
+
+    const ruleRoot = path.join(root, "boundary-rules");
+    const rule = await curateExhibition({ ...bridgeInput, rootDir: ruleRoot });
+    assert.equal(rule.record.selectionVersion, 26);
+    assert.deepEqual(rule.record.degraded, ["intent-unavailable"]);
+    assert.deepEqual(rule.assignments.map(row => row.artworkId), v25.assignments.map(row => row.artworkId));
+    const { wordBoundarySegmentation: _, ...current } = rule.record;
+    const legacy = { ...current, selectionVersion: 25, degraded: [], intentModel: bridgeInput.intentModel };
+    const legacyId = semanticFingerprint(JSON.stringify(legacy));
+    const legacyRoot = path.join(root, "boundary-legacy");
+    const directory = curationDirectory(legacyRoot);
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(path.join(directory, `${legacyId}.json`), JSON.stringify(legacy));
+    const restored = await curateExhibition({ ...bridgeInput, rootDir: legacyRoot, curationId: legacyId });
+    assert.equal(restored.record.selectionVersion, 25);
+    assert.deepEqual(restored.assignments, rule.assignments);
+    assert.deepEqual(observationProbeResult(restored, output.checksum, 1), {
+      ok: false, actualSelectionVersion: 25, retrieval: "observation", reason: "selection-version-mismatch",
+    });
+    const oldLookup = semanticFingerprint(JSON.stringify({ recipe: legacy.recipeVersion, selectionVersion: 25,
+      narrativeVersion: legacy.narrativeVersion, visualEvidenceVersion: legacy.visualEvidenceVersion, appearanceVersion: legacy.appearanceVersion,
+      release: legacy.releaseVersion, query: legacy.query, intentModel: legacy.intentModel, indexChecksum: legacy.indexChecksum,
+      observationChecksum: legacy.observationChecksum, unrecordedPlatePolicy: legacy.unrecordedPlatePolicy }));
+    writeFileSync(path.join(directory, `request-${oldLookup}.json`), JSON.stringify(legacyId));
+    const fresh = await curateExhibition({ ...bridgeInput, rootDir: legacyRoot });
+    assert.equal(fresh.record.selectionVersion, 26);
+    assert.notEqual(fresh.curationId, legacyId);
+
+    for (const mode of ["accepted", "invalid", "timeout"] as const) {
+      let reranks = 0;
+      let prompt = "";
+      const modeInput: Parameters<typeof curateExhibition>[0] = { ...bridgeInput, rootDir: path.join(root, `boundary-${mode}`),
+        stageChoiceTimeoutMs: mode === "timeout" ? 15 : 1000,
+        stream: async function* (messages) {
+          if (!messages[0]!.content.includes("选画编辑")) { yield JSON.stringify(bridgePlan); return; }
+          reranks++;
+          prompt = messages[1]!.content;
+          if (mode === "timeout") await new Promise(resolve => setTimeout(resolve, 35));
+          yield JSON.stringify({ stages: [{ stage: 0, artworkIds: [mode === "invalid" ? "outside-stage-pool" : promoted] }] });
+        } };
+      const result = await curateExhibition(modeInput);
+      assert.equal(reranks, 1);
+      assert.match(prompt, /"id":"smk-KMS3619"/u);
+      assert.equal(result.record.selectionVersion, 26);
+      if (mode === "accepted") {
+        assert.deepEqual(result.assignments.map(row => row.artworkId), [promoted]);
+        assert.deepEqual(result.record.degraded, []);
+        assert.equal((await curateExhibition(modeInput)).curationId, result.curationId);
+        assert.equal(reranks, 1);
+      } else {
+        assert.deepEqual(result.assignments, rule.assignments);
+        assert.deepEqual(result.record.degraded, [mode === "invalid" ? "stage-choice-invalid" : "stage-choice-unavailable"]);
+      }
+    }
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
