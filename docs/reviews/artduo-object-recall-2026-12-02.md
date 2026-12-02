@@ -11,3 +11,49 @@ v25 已经把图像观察编码进向量。两个物件的向量分数接近时�
 - 题材、细节两层的前六位命中各增加至少 1 个，合计至少增加 4 个，改善覆盖至少 3 个不同请求。两层前三位命中分别守住基线，前六位继续保持零确证负例。
 - 其他层分别核对前六位的命中数和确证负例数。复测硬资格、矛盾条件空展、固定 25 场的 16 个显著情绪转折和已存路线恢复。候选只使用观众请求和馆藏已有证据，留出判据、作品 ID 和测试问句不进入排序规则。
 - 自动检查通过后，对两层中新进和移出前六位的作品做匿名看图。使用固定种子 `artduo-object-recall-20261202`，优先覆盖不同请求，隐藏版本、排名和机器判断。至少取得 6 个双方均可判的配对，覆盖两层，胜多于负，硬性条件错误为零，才考虑改变默认选画。
+
+## 实验结果
+
+实验配置按请求与已核验图像观察的罕见文字片段加分。中文使用长度为 2 至 4 的连续汉字片段。原始请求和馆藏观察中的否定语句单独处理。候选无需新增作品、重建向量或调用远程模型。
+
+| 固定请求层 | v25 前六命中 | 候选前六命中 | v25 确证负例 | 候选确证负例 |
+|---|---:|---:|---:|---:|
+| 题材 | 15 | 31 | 0 | 0 |
+| 画面细节 | 9 | 55 | 0 | 0 |
+| 媒材与排除 | 20 | 20 | 0 | 0 |
+| 情绪强弱 | 20 | 44 | 3 | 8 |
+| 混合要求 | 25 | 23 | 3 | 3 |
+| 边界 | 0 | 0 | 0 | 0 |
+| 合计 | 89 | 173 | 6 | 11 |
+
+表中统计请求段的返回位置，同一幅作品可能在多个段重复出现。两版都返回 431 个位置。候选的截断召回为 173/338（51.2%），v25 为 89/338（26.3%）。未知位置从 336 个降至 247 个。判据与实验都读取馆藏画面观察，数字只能衡量这份冻结判据下的表现。
+
+### 命中和错选来自哪里
+
+- 题材与细节有 7 个不同请求的前六位命中增加。楼梯与台阶从 0 到 18，木桶或陶罐从 0 到 13。基线在这两层共漏掉 259 个全馆正例位置，其中 258 个在段内原始排序中排在第六名之后，另 1 个在合并候选时被挤出。
+- 对“想看六幅波浪冲起来的画，看浪花和冲击感”，《Su Dongpo Laughing》的画面是人物、桌架和书画陈设。请求中的“浪花和冲击感”与观察中的“盆花和书画陈设”碰巧都有“花和”。这两个相邻字给作品加了 0.16 分，使它在三个段中的原始排名从 53、57、63 全部升至第 3。这个例子说明，文字片段稀有并不能保证它指向同一件可见物。
+- 情绪层多出的 5 个确证负例位置中，波浪与冲击感请求净增 2 个，适合停下来细看的物件请求净增 3 个。后一例中，“看的画”与一幅湖景观察里的“未上色的画布边”重合了“的画”二字，湖景原本排名第 51、23、66，加分后排到第 2、1、3。混合层“油画、有人、室内、桌边坐着”由 6 个命中降至 3 个。前六位确认匹配数增加，同时有明确条件的请求变差。
+- 固定 25 场仍为 91 个展位，3 场未足额。16 个可判转折的图像读解均为 10 同向、2 反向、4 持平，最大相邻强度差都是 0.42。不同作品从 70 件降至 67 件。30 个留出请求的硬资格检查和矛盾条件空展检查通过。
+
+**裁决为保留 v25。** 候选没有通过情绪层负例和混合层命中两项预设门槛，未进入放行盲核。实验开关供离线复现，未部署到公网。
+
+## 复跑
+
+在仓库根目录执行。两个留出报告都使用冻结的 739 件作品、同一观察索引和同一组请求。逐层比较 `strata` 的前三级与前六位命中，`recallMisses` 给出已标正例在哪一步落选，`rankedStages` 可查具体作品的原始名次与分数。
+
+```sh
+sidecar="$PWD/data/releases/2026-11-19-open-gap-739/semantic-observation-index-v1.json"
+pnpm --filter @artduo/web exec tsx scripts/stage-holdout-eval.ts --universe \
+  --ranking=observation --observation-index="$sidecar" --recall-diagnostics > /tmp/artduo-v25-recall.json
+pnpm --filter @artduo/web exec tsx scripts/stage-holdout-eval.ts --universe \
+  --ranking=observation --observation-index="$sidecar" --visual-phrase-recall --recall-diagnostics > /tmp/artduo-phrase-recall.json
+pnpm --filter @artduo/web exec tsx scripts/stage-fit-eval.ts object-baseline \
+  --recent --no-judge --ranking=observation --observation-index="$sidecar"
+pnpm --filter @artduo/web exec tsx scripts/stage-fit-eval.ts object-candidate \
+  --recent --no-judge --ranking=observation --observation-index="$sidecar" \
+  --visual-phrase-recall --direction-diagnostics --compare-from=object-baseline
+```
+
+## 验收范围
+
+Sol 用正式评测入口重放了两种配置。Astra 从输出逐行复算 87 个请求段，核对默认选画入口和两项新增定向测试，判定离线诊断通过。Web 类型检查通过，完整 Web 测试 258/258 通过。首个提交冻结门槛，第二个提交交付评测工具，最后提交此复核记录。
