@@ -17,7 +17,7 @@ import { refineAfterglow } from "../lib/afterglow-selection";
 import { withCurationVisualCorrections } from "../lib/curation-visual-corrections";
 import { artworkOffering } from "../lib/artwork-offering";
 import { affectReadingPath } from "../lib/artwork-affect-reading";
-import { compareCurvePositions, measureCurves, type CurveExhibition } from "./curve-metrics";
+import { arousalDirectionMismatches, compareCurvePositions, measureCurves, type CurveExhibition } from "./curve-metrics";
 import { readTrackedCurveFixture, sha256, TRACKED_REPLAY_LABEL } from "./stage-fit-curve-fixture";
 import { STAGE_VECTOR_PARAMETERS } from "../lib/stage-vector-experiment";
 import { rankingExperiment, type VectorEvaluationName } from "./stage-vector-evaluation";
@@ -271,7 +271,8 @@ async function main(): Promise<void> {
     excludedReadingModels: [...proxyModels].sort(),
     readings: { rules: "artworkOffering", flash: "DeepSeek Flash image readings; shares a model family with Flash judging" },
   };
-  const curve = { input, ...measureCurves(curves), paired };
+  const directionMismatches = process.argv.includes("--direction-diagnostics") ? arousalDirectionMismatches(curves) : undefined;
+  const curve = { input, ...measureCurves(curves), paired, directionMismatches };
   writeFileSync(outputPath, JSON.stringify({ summary, results, curve }, null, 1));
   console.log(JSON.stringify(summary, null, 1));
   for (const result of results) {
