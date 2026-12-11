@@ -30,6 +30,25 @@ test("intent planning validates provider output and honors explicit artwork coun
   assert.equal((await generateCurationIntent("我想看3幅安静的画", stream)).artworkCount, 3);
   await assert.rejects(generateCurationIntent("休息一下", async function* () { yield '{"stages":[]}'; }));
 });
+test("an explicit color-only comparison keeps arousal neutral without changing counts or stage queries", async () => {
+  const stages = [0.7, 0.5, 0.75].map((arousal, index) => ({
+    role: ["threshold", "turn", "afterglow"][index], label: "比较画面", query: "visible differences in warm and cool colors",
+    signals: ["color"], arousal, valence: .5, tension: .3, wonder: .4, intimacy: .5, transitionIntent: "hold",
+  }));
+  const answer = { schemaVersion: 1, currentFeeling: "开心", desiredExperience: "比较冷暖", wantsRelief: true, pace: "medium",
+    artworkCount: 6, stages };
+  const stream: ChatStream = async function* () { yield JSON.stringify(answer); };
+  const plan = await generateCurationIntent("今天我很开心。想看六幅画，只比较画面里的颜色、冷暖和明暗。", stream);
+  assert.equal(plan.currentFeeling, "开心");
+  assert.equal(plan.artworkCount, 6);
+  assert.equal(plan.wantsRelief, false);
+  assert.deepEqual(plan.stages.map(s => s.arousal), [.5, .5, .5]);
+  assert.deepEqual(plan.stages.map(s => s.query), stages.map(s => s.query));
+  for (const query of ["今天很开心，想继续庆祝", "只看《颜色的故事》", "看明亮的画，比较颜色，然后慢慢静下来"]) {
+    assert.deepEqual((await generateCurationIntent(query, stream)).stages.map(s => s.arousal), [.7, .5, .75]);
+  }
+});
+
 test("one explicitly named work stays one without needing a numeric instruction", () => {
   assert.equal(requestedArtworkCount("只看《Paris Street; Rainy Day》，不需要情绪引导。"), 1);
   assert.equal(requestedArtworkCount("只看《A》和《B》。"), 2);
