@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps 
 import { useRouter } from "next/navigation";
 import { appPath } from "@artduo/contracts";
 
-import { ExperienceShell, replaceExperienceHistory } from "@artduo/ui";
+import { ExperienceShell, replaceExperienceHistory, clearArtworkDeparture, rememberArtworkDeparture } from "@artduo/ui";
 import type { ExperiencePosition, ExhibitionSnapshot, SculptureRoomScene, SculptureWork } from "@artduo/ui";
 
 import { buildExperienceEntryHref, experienceHrefForPosition, restoreExperienceRoute } from "../lib/experience-navigation";
@@ -34,6 +34,7 @@ export function ExperienceRouteClient({ snapshot, initialPosition, sculptures, c
   }, [detailNavigation?.returnTo]);
   const cancelDetail = useCallback(() => {
     if (!detailNavigation) return;
+    clearArtworkDeparture();
     const returnTo = detailNavigation.returnTo;
     setDetailNavigation(null);
     // A newer navigation supersedes the pending RSC response. Clearing UI state
@@ -78,6 +79,7 @@ export function ExperienceRouteClient({ snapshot, initialPosition, sculptures, c
       retrievalScore: String(unit.retrievalEvidence.score),
       matchedTokens: unit.retrievalEvidence.matchedTokens.join(","),
     });
+    rememberArtworkDeparture(artworkId, "detail", document.querySelector<HTMLImageElement>("dialog[open] .experience-reading-artwork img"));
     setDetailNavigation({ returnTo, slow: false });
     router.push(`/artwork/${encodeURIComponent(artworkId)}?${params.toString()}`);
   }, [router, snapshot, detailNavigation]);

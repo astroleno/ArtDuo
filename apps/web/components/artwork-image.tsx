@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { arriveAtArtwork } from "@artduo/ui";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 interface ArtworkImageProps {
+  transitionId?: string;
   src: string;
   alt: string;
   className?: string;
@@ -15,7 +17,7 @@ interface ArtworkImageProps {
 }
 
 export function ArtworkImage({
-  src,
+  src, transitionId,
   alt,
   className = "",
   fallbackLabel = "图像暂不可用",
@@ -35,6 +37,14 @@ export function ArtworkImage({
     }
   }, []);
 
+  useLayoutEffect(() => {
+    const image = imageRef.current;
+    if (!image || !transitionId) return;
+    const arrive = () => { if (image.naturalWidth) arriveAtArtwork(transitionId, "detail", image); };
+    if (image.complete) arrive();
+    else image.addEventListener("load", arrive);
+    return () => image.removeEventListener("load", arrive);
+  }, [transitionId, src, failed]);
   if (failed) {
     return (
       <div

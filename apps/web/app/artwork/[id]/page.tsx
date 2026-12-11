@@ -2,6 +2,7 @@ import { appPath } from "@artduo/contracts";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
 
+import { ArtworkReturnLink } from "../../../components/artwork-return-link";
 import { ArtworkImage } from "../../../components/artwork-image";
 import { ArtworkExplanationPanel } from "../../../components/artwork-explanation-panel";
 import { artworkImageUrl } from "../../../lib/artwork-image-url";
@@ -121,16 +122,16 @@ export default async function ArtworkPage({ params, searchParams }: ArtworkPageP
           <span className="brand-meta">作品资料</span>
         </a>
         <nav className="nav" aria-label={experienceView ? "观展导航" : "Primary"}>
-          {experienceView ? <a className="detail-return-link" href={appPath(returnTo)}>
+          {experienceView ? <ArtworkReturnLink href={returnTo} artworkId={artwork.id}>
             <ArrowLeft aria-hidden="true" size={17} /> {returnTo === defaultReturn ? "返回入口" : "返回刚才的位置"}
-          </a> : <><a href={appPath("/")}>首页</a><a href={appPath(returnTo)}>画廊</a></>}
+          </ArtworkReturnLink> : <><a href={appPath("/")}>首页</a><a href={appPath(returnTo)}>画廊</a></>}
         </nav>
       </header>
 
-      <section className="detail-stage" style={{ backgroundImage: `url(${stageImage})` }}>
+      <section className="detail-stage" style={experienceView ? undefined : { backgroundImage: `url(${stageImage})` }}>
         <div className="detail-stage-inner">
           <figure className="detail-image">
-            <ArtworkImage
+            <ArtworkImage transitionId={experienceView ? artwork.id : undefined}
               alt={`《${artwork.title}》`}
               className="detail-artwork-image"
               fallbackLabel={artwork.title}
