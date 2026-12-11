@@ -6,6 +6,7 @@ import type { RoomPlaqueSize } from "./layout";
 import { recordedArtistName } from "./artwork-credits";
 import { displaySourceCredit, sameReadingText } from "./reading-copy";
 import { prepareReadingImage } from "./reading-image";
+import { moveArtworkImage } from "./artwork-transition";
 import { useOverlayHistory } from "./use-overlay-history";
 
 function ReadingNote({ note, caption }: { note?: NarrativeBlock; caption: NarrativeBlock }) {
@@ -97,25 +98,20 @@ export function Plaque({ readingMotion = false, unit, previewSource, backgroundS
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    const wallImage = triggerRef.current?.closest(".experience-room")?.querySelector<HTMLElement>(".immersive-artwork-frame");
-    function arrive(element?: HTMLElement | null, from?: DOMRect) {
-      if (!element || !from || !readingMotion || !element.animate) return;
-      const to = element.getBoundingClientRect();
-      if (!to.width || !to.height || !from.width || !from.height) return;
-      const x = from.left + from.width / 2 - to.left - to.width / 2;
-      const y = from.top + from.height / 2 - to.top - to.height / 2;
-      element.animate([{ translate: `${x}px ${y}px`, scale: String(from.width / to.width) }, { translate: "0px", scale: "1" }],
-        { duration: 210, easing: "cubic-bezier(.2,.7,.3,1)" });
-    }
+    const wallImage = triggerRef.current?.closest(".experience-room")?.querySelector<HTMLImageElement>(".immersive-preview-image");
     if (expanded && readingImageState !== "loading" && !dialog.open) {
       const from = wallImage?.getBoundingClientRect();
       dialog.showModal();
       readerBounds.current = readingImageRef.current?.getBoundingClientRect();
-      arrive(readingImageRef.current, from);
+      if (from && readingMotion && readingImageRef.current) moveArtworkImage(readingImageRef.current, from, "reader");
       // A closed dialog has no scroll box; reset only after it is laid out.
       if (readingBodyRef.current) readingBodyRef.current.scrollTop = 0;
     }
-    else if (!expanded && dialog.open) { dialog.close(); arrive(wallImage, readerBounds.current); triggerRef.current?.focus({ preventScroll: true }); }
+    else if (!expanded && dialog.open) {
+      dialog.close();
+      if (wallImage && readerBounds.current && readingMotion) moveArtworkImage(wallImage, readerBounds.current, "wall");
+      triggerRef.current?.focus({ preventScroll: true });
+    }
   }, [expanded, readingImageState, readingMotion]);
   return <><section className="experience-plaque" aria-label={`展签：${metadata.title}`}>
     <button ref={triggerRef} aria-describedby={actionId} aria-expanded={expanded} aria-busy={opening} aria-haspopup="dialog" className="experience-plaque-heading" onClick={onToggle} type="button">
@@ -124,7 +120,7 @@ export function Plaque({ readingMotion = false, unit, previewSource, backgroundS
     <span className="sr-only" id={actionId}>{opening ? "正在打开完整展签，点击取消" : "展开完整展签"}</span>
     <dialog ref={dialogRef} aria-labelledby={titleId} className="experience-reading-layer" data-image-layout={readingImage?.url === previewUrl && readingImage.compact ? "compact" : "full"} onCancel={(event) => { event.preventDefault(); closeReader(); }}>
       <div className="experience-reading-header"><span>作品资料</span><button autoFocus onClick={closeReader} type="button">返回{artworkKind === "sculpture" ? "雕塑" : "画作"} <span aria-hidden="true">×</span></button></div>
-      <div className="experience-reading-artwork" data-image-state={readingImageState} style={expanded && readingImageState !== "failed" && unit.media.backgroundUrl ? { backgroundImage: `url(${backgroundSource ?? unit.media.backgroundUrl})` } : undefined}>
+      <div className="experience-reading-artwork" data-image-state={readingImageState} data-artwork-kind={artworkKind} style={artworkKind === "sculpture" && expanded && readingImageState !== "failed" && unit.media.backgroundUrl ? { backgroundImage: `url(${backgroundSource ?? unit.media.backgroundUrl})` } : undefined}>
         {expanded ? <img key={`${previewUrl}:${imageAttempt}`} ref={readingImageRef} crossOrigin="anonymous" referrerPolicy={referrerPolicy} alt={`阅读时参照《${metadata.title}》`} decoding="sync" src={previewUrl} style={readingImageState === "failed" ? { display: "none" } : undefined} /> : null}
         {readingImageState === "failed" ? <><p role="status">图片暂不可用，资料仍可阅读。</p><button className="experience-reading-retry" disabled={retryingImage} onClick={() => { setRetryingImage(true); setImageAttempt(attempt => attempt + 1); }} type="button">{retryingImage ? "正在重试…" : "重试图片"}</button></> : null}
       </div>

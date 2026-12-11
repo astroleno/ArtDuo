@@ -646,3 +646,14 @@
 .memory-gallery-grid footer { font-size: 13px; }
 .memory-gallery-grid footer a { color: inherit; }
 .artduo-gallery-dialog { font: 400 15px/1.55 system-ui, sans-serif; letter-spacing: normal; }
+
+.artduo-light-choice { margin: 14px 0; padding: 0; border: 0; }
+.artduo-light-choice legend { margin-bottom: 6px; font-size: 14px; }
+.artduo-light-choice button { min-width: 70px; min-height: 44px; border: 1px solid #807765; color: inherit; background: transparent; cursor: pointer; }
+.artduo-light-choice button[aria-pressed="true"] { color: #282219; background: #e6d8bc; }
+.experience-room[data-gallery-light="night"] .experience-room-backdrop { filter: brightness(.22) saturate(.45); }
+.experience-room[data-gallery-light="night"] .experience-room-shade { background: radial-gradient(ellipse max(115px, calc(var(--art-width) * .84)) max(180px, calc(var(--art-height) * 1.25)) at var(--art-center-x) calc(var(--art-top) + var(--art-height) * .18), rgba(255,220,161,.43), rgba(245,209,158,.22) 45%, transparent 83%), linear-gradient(180deg, #13100d40, transparent 55%, #0e0d0ba8); }
+.experience-room[data-gallery-light="night"] .experience-frame-shadow { border-top-color: #c6ae84; box-shadow: 0 2px 3px #130f0bcc, 0 9px 9px -2px #15120ec4, 0 19px 24px -10px #0e0c09ba; }
+
+.experience-reading-artwork[data-artwork-kind="painting"] { background: #e7dfd2; }
+.experience-reading-artwork[data-artwork-kind="painting"] p { color: #53473b; }

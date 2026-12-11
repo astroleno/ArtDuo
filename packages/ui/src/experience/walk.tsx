@@ -54,6 +54,17 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
   }, [previousUnit?.artwork.id, unit?.artwork.id, nextUnit?.artwork.id]);
   const [readySeq, setReadySeq] = useState<number>();
   const [roomReadySeq, setRoomReadySeq] = useState<number>();
+  const [night, setNight] = useState(false);
+  useEffect(() => {
+    function restore() { try { setNight(localStorage.getItem("artduo.room-light.v1") === "night"); } catch { /* Private storage is optional. */ } }
+    restore();
+    window.addEventListener("storage", restore);
+    return () => window.removeEventListener("storage", restore);
+  }, []);
+  function chooseLight(dark: boolean) {
+    setNight(dark);
+    try { localStorage.setItem("artduo.room-light.v1", dark ? "night" : "day"); } catch { /* Apply for this visit. */ }
+  }
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exhibitionOpen, setExhibitionOpen] = useState(false);
   useEffect(() => { onPrefaceVisibilityChange(settingsOpen && exhibitionOpen); }, [settingsOpen, exhibitionOpen, onPrefaceVisibilityChange]);
@@ -129,6 +140,10 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
         if (event.target === event.currentTarget && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) closeSettings();
       }}>
       <header><h2>观展设置</h2><button autoFocus aria-label="关闭观展设置" onClick={closeSettings} type="button">×</button></header>
+      <fieldset className="artduo-light-choice"><legend>展厅灯光</legend>
+        <button type="button" aria-pressed={!night} onClick={() => chooseLight(false)}>白厅</button>
+        <button type="button" aria-pressed={night} onClick={() => chooseLight(true)}>夜展</button>
+      </fieldset>
       <label className="experience-motion-choice"><span>画面轻动<small>{reducedMotion ? "已遵循系统的减少动态效果设置" : "轻移画面，感受前后层次"}</small></span>
         <input type="checkbox" checked={mouseMotion && !reducedMotion} disabled={reducedMotion} onChange={event => onMouseMotionChange?.(event.target.checked)} /></label>
       {audioControl ? <div className="experience-settings-audio">{audioControl}
@@ -151,7 +166,7 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
         dispatch({ type: "SELECT_UNIT", unitId: selected.exhibition.unitId });
       }} /> : null}
     </dialog>
-    <Room
+    <Room night={night}
       routeNavigation={snapshot.units.length > 1 ? <button type="button" className="artduo-route-trigger" aria-label={`查看本场作品，第 ${index + 1} 件，共 ${snapshot.units.length} 件`}
         aria-haspopup="dialog" onClick={() => { setRouteOpen(true); onReadingChange(true); routeDialog.current?.showModal(); }}>
         {String(index + 1).padStart(2, "0")} / {String(snapshot.units.length).padStart(2, "0")} ⌄

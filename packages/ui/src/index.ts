@@ -24,6 +24,7 @@ export * from "./experience/preface";
 export * from "./experience/waiting-frame";
 export * from "./experience/walk";
 export * from "./experience/room";
+export * from "./experience/artwork-transition";
 export * from "./experience/closing";
 export * from "./experience/plaque";
 export * from "./experience/emotion-rail";

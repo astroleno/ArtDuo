@@ -3,6 +3,7 @@
 import { appPath } from "@artduo/contracts";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from "react";
 
+import { arriveAtArtwork } from "./artwork-transition";
 import { ImageLightbox } from "../immersive/image-lightbox";
 import type { ImmersiveGalleryUnit } from "../immersive/scene-orchestrator";
 import { calculateRoomLayout, sceneMountZone, type RoomPlaqueSize } from "./layout";
@@ -27,7 +28,8 @@ function isCurrentPreviewNode(image: HTMLImageElement, source: string) {
   return image.isConnected && image.currentSrc === new URL(source, image.baseURI).href;
 }
 
-export function Room({ unit, index, count, routeNavigation, stage, stageLabel, entryHref = "/?view=experience", reducedMotion, motion, mouseMotion, plaqueOpen, onTogglePlaque, onDetail, detailNavigation, onPrevious, onNext, onSculptureInvitation, onLightboxNext, onLightboxPrevious, onLightboxRestore, onRetryMedia, onMediaFailed, onLightboxChange, onArtworkReady, onRoomReady, mediaFailed, transitioning = false, transition, transitionSeq, pace = "steady" }: {
+export function Room({ night = false, unit, index, count, routeNavigation, stage, stageLabel, entryHref = "/?view=experience", reducedMotion, motion, mouseMotion, plaqueOpen, onTogglePlaque, onDetail, detailNavigation, onPrevious, onNext, onSculptureInvitation, onLightboxNext, onLightboxPrevious, onLightboxRestore, onRetryMedia, onMediaFailed, onLightboxChange, onArtworkReady, onRoomReady, mediaFailed, transitioning = false, transition, transitionSeq, pace = "steady" }: {
+  night?: boolean;
   unit: ExperienceUnit;
   index: number;
   count: number;
@@ -107,7 +109,7 @@ export function Room({ unit, index, count, routeNavigation, stage, stageLabel, e
   }, [paintedSeq, essentialReady, transitioning, transitionSeq]);
   const enhancementsReady = essentialReady && !transitioning && enhancementSeq === transitionSeq;
   const sameWallAlreadyLit = lightingState === "ready" && loadedScene?.url === unit.media.backgroundUrl;
-  const lightingActive = (enhancementsReady || sameWallAlreadyLit) && !reducedMotion && mouseMotion && !lightboxExpanded && !plaqueOpen && !backgroundFailed;
+  const lightingActive = !night && (enhancementsReady || sameWallAlreadyLit) && !reducedMotion && mouseMotion && !lightboxExpanded && !plaqueOpen && !backgroundFailed;
   const lightingImage = loadedScene && loadedScene.url === unit.media.backgroundUrl ? loadedScene.currentSrc : undefined;
   // A new wall or re-enabled canvas must paint before it can replace the fallback treatment.
   const lightingKey = useMemo(() => JSON.stringify([lightingActive, lightingImage, lightProfile?.sceneId, lightProfile?.depthUrl, lightProfile?.normalUrl]),
@@ -264,10 +266,14 @@ export function Room({ unit, index, count, routeNavigation, stage, stageLabel, e
     },
   };
   const imageRatio = `${Math.max(1, layout.frame.width)} / ${Math.max(1, layout.frame.height)}`;
+  useLayoutEffect(() => {
+    if (settledPreview && settledPreview.seq === transitionSeq) arriveAtArtwork(unit.artwork.id, "wall", settledPreview.image);
+  }, [settledPreview, transitionSeq, unit.artwork.id]);
   const plaqueTop = layout.plaque.y;
 
   return <section
     className={`experience-room ${layout.staticFallback ? "is-static-fallback" : ""} ${reducedMotion ? "is-reduced-motion" : ""} ${transitioning ? "is-transitioning" : ""}`}
+    data-gallery-light={night ? "night" : "day"}
     data-display-mode={unit.displayCategory}
     data-transition-family={unit.transitionFamily}
     data-stage-transition={kind}
