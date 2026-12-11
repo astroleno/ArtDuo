@@ -6,7 +6,7 @@ import { createLocalSemanticEncoder, type SemanticEncoder } from "@artduo/corpus
 import { sameSemanticSpace, semanticArtworkText, semanticFingerprint } from "@artduo/corpus/src/semantic-index";
 import { loadSemanticIndex } from "@artduo/corpus/src/semantic-loader";
 import { createCurationChatStream, readCurationChatConfig, type ChatStream } from "../../api/src/services/curation/chat-provider";
-import { generateCurationIntent, requestedArtworkCount } from "../../api/src/services/curation/intent-planner";
+import { CURATION_INTENT_PLAN_VERSION, generateCurationIntent, requestedArtworkCount } from "../../api/src/services/curation/intent-planner";
 import { NARRATIVE_RECIPE_VERSION } from "../../api/src/services/curation/exhibition-narrative";
 import { runtimeDirectories } from "../../api/src/runtime/environment";
 import { fallbackCurationIntent, materializeCurationSelection, selectForCurationStages, type SemanticSelection, type StageAssignment } from "./semantic-selection";
@@ -31,6 +31,7 @@ export interface CurationRecord {
   releaseVersion: string; query: string; plan: CurationIntentPlan;
   assignments: StageAssignment[]; retrievalModel: string; dimensions: number;
   intentModel: string; indexChecksum: string; degraded: string[];
+  intentPlanVersion?: typeof CURATION_INTENT_PLAN_VERSION;
   closingTurnVersion?: 1;
   selectionVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | typeof VISUAL_CORRECTION_SELECTION_VERSION | 20 | 21 | typeof PEOPLE_EXCLUSION_SELECTION_VERSION | 23 | typeof SELECTION_VERSION | typeof OBSERVATION_SELECTION_VERSION;
   observationChecksum?: string;
@@ -158,13 +159,13 @@ export async function curateExhibition(input: {
   const observation = indexChecksum === "hash-only" ? undefined : runtimeObservationIndex(input.catalog);
   const selectionVersion = observation ? OBSERVATION_SELECTION_VERSION : SELECTION_VERSION;
   const unrecordedPlatePolicy = query.includes(UNRECORDED_PLATE_ETCHING) ? true : undefined;
-  const key = semanticFingerprint(JSON.stringify({ ...(observation && { closingTurnVersion: 1 }), recipe: CURATION_RECIPE_VERSION, selectionVersion, narrativeVersion: NARRATIVE_RECIPE_VERSION, visualEvidenceVersion: catalog.visualEvidenceVersion, appearanceVersion: catalog.appearanceVersion, release: catalog.releaseVersion, query, intentModel, indexChecksum, observationChecksum: observation?.checksum, unrecordedPlatePolicy }));
+  const key = semanticFingerprint(JSON.stringify({ intentPlanVersion: CURATION_INTENT_PLAN_VERSION, ...(observation && { closingTurnVersion: 1 }), recipe: CURATION_RECIPE_VERSION, selectionVersion, narrativeVersion: NARRATIVE_RECIPE_VERSION, visualEvidenceVersion: catalog.visualEvidenceVersion, appearanceVersion: catalog.appearanceVersion, release: catalog.releaseVersion, query, intentModel, indexChecksum, observationChecksum: observation?.checksum, unrecordedPlatePolicy }));
   const directory = curationDirectory(rootDir);
   const lookup = path.join(directory, `request-${key}.json`);
   if (existsSync(lookup)) {
     try {
       const found = readSavedCuration(input.catalog, JSON.parse(readFileSync(lookup, "utf8")) as string, query, rootDir);
-      if (found.record.selectionVersion !== selectionVersion || found.record.observationChecksum !== observation?.checksum || found.record.degraded.length) throw new TypeError("Invalid successful curation lookup");
+      if (found.record.intentPlanVersion !== CURATION_INTENT_PLAN_VERSION || found.record.selectionVersion !== selectionVersion || found.record.observationChecksum !== observation?.checksum || found.record.degraded.length) throw new TypeError("Invalid successful curation lookup");
       observability?.outcome("lookup-hit");
       input.onSource?.("lookup");
       return found;
@@ -183,7 +184,7 @@ export async function curateExhibition(input: {
     try {
       const saved = readSavedCuration(input.catalog, backoff.curationId, query, rootDir);
       const { record } = saved;
-      if (record.selectionVersion !== selectionVersion || record.observationChecksum !== observation?.checksum || record.intentModel !== intentModel || record.narrativeVersion !== NARRATIVE_RECIPE_VERSION
+      if (record.intentPlanVersion !== CURATION_INTENT_PLAN_VERSION || record.selectionVersion !== selectionVersion || record.observationChecksum !== observation?.checksum || record.intentModel !== intentModel || record.narrativeVersion !== NARRATIVE_RECIPE_VERSION
         || record.visualEvidenceVersion !== catalog.visualEvidenceVersion || record.appearanceVersion !== catalog.appearanceVersion
         || record.degraded.length !== 1 || record.degraded[0] !== "stage-choice-invalid") throw new TypeError("Invalid rerank backoff curation");
       if (backoff.invalidCount === 2) {
@@ -262,7 +263,7 @@ export async function curateExhibition(input: {
     const final = closing || ending;
     if (final) selection = materializeCurationSelection(catalog, query, plan, final, selection.search.model, selection.search.dimensions, { scopedRiverBank: true });
     const record: CurationRecord = { schemaVersion: 1, recipeVersion: CURATION_RECIPE_VERSION, releaseVersion: catalog.releaseVersion,
-      query, plan, ...(observationApplied && { closingTurnVersion: 1 as const }), selectionVersion: observationApplied ? OBSERVATION_SELECTION_VERSION : SELECTION_VERSION,
+      query, plan, intentPlanVersion: CURATION_INTENT_PLAN_VERSION, ...(observationApplied && { closingTurnVersion: 1 as const }), selectionVersion: observationApplied ? OBSERVATION_SELECTION_VERSION : SELECTION_VERSION,
       ...(unrecordedPlatePolicy ? { unrecordedPlatePolicy } : {}),
       ...(observationApplied ? { observationChecksum: observation!.checksum } : {}), narrativeVersion: NARRATIVE_RECIPE_VERSION,
       visualEvidenceVersion: catalog.visualEvidenceVersion, appearanceVersion: catalog.appearanceVersion, assignments: selection.assignments, retrievalModel: selection.search.model, dimensions: selection.search.dimensions,

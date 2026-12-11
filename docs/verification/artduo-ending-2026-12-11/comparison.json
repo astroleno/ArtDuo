@@ -1,0 +1,1460 @@
+{
+  "baseline": [
+    {
+      "id": "celebrate",
+      "query": "今天我很开心。想看六幅画，继续庆祝，让活力延续到最后。",
+      "curation": "6fbe76a94b9c6b3205eaa4a15cb02f3a626a6e9a279d8b040615ee180d586224",
+      "degraded": [],
+      "plan": {
+        "schemaVersion": 1,
+        "currentFeeling": "今天很开心，希望延续庆祝的活力直到最后。",
+        "desiredExperience": "以轻快、明亮、富有动感的绘画观看节奏延续喜悦，让活力逐步展开并保持到最后，不刻意沉淀或收束情绪。",
+        "wantsRelief": false,
+        "pace": "active",
+        "artworkCount": 6,
+        "stages": [
+          {
+            "label": "先迎亮色",
+            "role": "threshold",
+            "query": "bright celebratory paintings with vivid warm colors, lively light, open joyful atmosphere, energetic brushwork",
+            "signals": [
+              "joy",
+              "bright",
+              "lively"
+            ],
+            "transitionIntent": "push",
+            "valence": 0.9,
+            "arousal": 0.7,
+            "tension": 0.15,
+            "wonder": 0.5,
+            "intimacy": 0.3
+          },
+          {
+            "label": "看人群欢聚",
+            "role": "mirror",
+            "query": "festive gathering scenes, dancing figures, music and celebration, saturated color, rhythmic composition, cheerful movement",
+            "signals": [
+              "festive",
+              "rhythmic",
+              "social"
+            ],
+            "transitionIntent": "hold",
+            "valence": 0.9,
+            "arousal": 0.75,
+            "tension": 0.2,
+            "wonder": 0.45,
+            "intimacy": 0.55
+          },
+          {
+            "label": "转向户外",
+            "role": "turn",
+            "query": "sunlit landscapes and gardens in bloom, expansive sky, vibrant greens and flowers, breezy dynamic scenery",
+            "signals": [
+              "fresh",
+              "expansive",
+              "vibrant"
+            ],
+            "transitionIntent": "drift",
+            "valence": 0.85,
+            "arousal": 0.65,
+            "tension": 0.15,
+            "wonder": 0.6,
+            "intimacy": 0.35
+          },
+          {
+            "label": "让节奏跃起",
+            "role": "release",
+            "query": "energetic abstract or expressive paintings with bold color contrasts, sweeping gestures, sparkling light and motion",
+            "signals": [
+              "energetic",
+              "bold",
+              "sparkling"
+            ],
+            "transitionIntent": "push",
+            "valence": 0.9,
+            "arousal": 0.85,
+            "tension": 0.25,
+            "wonder": 0.6,
+            "intimacy": 0.25
+          },
+          {
+            "label": "留住余欢",
+            "role": "afterglow",
+            "query": "warm glowing evening scenes, golden light, gentle celebration lingering, luminous color, joyful calm",
+            "signals": [
+              "warm",
+              "glowing",
+              "joy"
+            ],
+            "transitionIntent": "return",
+            "valence": 0.85,
+            "arousal": 0.5,
+            "tension": 0.1,
+            "wonder": 0.55,
+            "intimacy": 0.5
+          }
+        ]
+      },
+      "works": [
+        {
+          "id": "artic-39479",
+          "stage": 0,
+          "arousal": 0.55,
+          "reading": "春日海边草坡上人们嬉戏休憩，晴空碧海，气氛轻快明朗，充满生机与闲适。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "stage:bright",
+            "stage:lively",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "cma-148378",
+          "stage": 1,
+          "arousal": 0.72,
+          "reading": "蓝肤男神与女神在秋千上相依，周围女子环绕、乐手击鼓起舞，画面洋溢欢庆与亲昵的节日气氛。",
+          "evidence": [
+            "mood:bright",
+            "stage-subject:people",
+            "pixels:brightness",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "artic-97292",
+          "stage": 2,
+          "arousal": 0.35,
+          "reading": "春日乡野明亮温暖，花树与土路带来宁静闲适的田园气息。",
+          "evidence": [
+            "mood:bright",
+            "stage-subject:flowers",
+            "stage-space:open",
+            "pixels:brightness",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "smk-KMS3998",
+          "stage": 2,
+          "arousal": 0.35,
+          "reading": "海面开阔平静，坡地灌木明快，整体传达宁静、明朗的观景情绪，无沉重含义。",
+          "evidence": [
+            "mood:bright",
+            "stage-space:open",
+            "pixels:brightness",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "artic-66144",
+          "stage": 3,
+          "arousal": 0.55,
+          "reading": "海滨晴日，白衣人物戏水漫步，笔触轻快，传达闲适愉悦的度假气息。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "cma-146192",
+          "stage": 4,
+          "arousal": 0.7,
+          "reading": "夜空烟花与河畔灯火营造节庆欢愉，人物姿态优雅，气氛明亮而安宁。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "stage:warm",
+            "stage:joy",
+            "model:stage-fit"
+          ]
+        }
+      ],
+      "planDelta": -0.2,
+      "imageDelta": -0.01,
+      "intentPlanVersion": null
+    },
+    {
+      "id": "settle",
+      "query": "今天我很开心。想看六幅画，先从明亮有动势的画开始，慢慢静下来。",
+      "curation": "2dce0dfd7f2951e7d8f3b445d7f365d473cfbb64b83ab30503c49d234685bfa4",
+      "degraded": [],
+      "plan": {
+        "schemaVersion": 1,
+        "currentFeeling": "今天很开心，情绪明亮而轻快。",
+        "desiredExperience": "先看明亮、有动势的画，让视线活跃起来，再逐步过渡到更安静、舒缓的画面，形成由动到静的观看节奏。",
+        "wantsRelief": false,
+        "pace": "slow",
+        "artworkCount": 6,
+        "stages": [
+          {
+            "label": "先看明亮",
+            "role": "threshold",
+            "query": "bright lively painting with sweeping movement, vivid light, energetic brushwork, open sky and dancing color",
+            "signals": [
+              "joy",
+              "energy",
+              "bright"
+            ],
+            "transitionIntent": "push",
+            "valence": 0.85,
+            "arousal": 0.75,
+            "tension": 0.2,
+            "wonder": 0.6,
+            "intimacy": 0.3
+          },
+          {
+            "label": "随势而动",
+            "role": "mirror",
+            "query": "dynamic composition with flowing rhythm, wind and motion in landscape or figures, luminous palette, sense of play",
+            "signals": [
+              "movement",
+              "playful",
+              "luminous"
+            ],
+            "transitionIntent": "drift",
+            "valence": 0.8,
+            "arousal": 0.65,
+            "tension": 0.25,
+            "wonder": 0.55,
+            "intimacy": 0.35
+          },
+          {
+            "label": "放慢一点",
+            "role": "turn",
+            "query": "calm painting with gentle light, slower rhythm, soft horizon, quiet color harmony, spacious composition",
+            "signals": [
+              "calm",
+              "soft",
+              "spacious"
+            ],
+            "transitionIntent": "fade",
+            "valence": 0.7,
+            "arousal": 0.4,
+            "tension": 0.2,
+            "wonder": 0.5,
+            "intimacy": 0.45
+          },
+          {
+            "label": "静下来看",
+            "role": "release",
+            "query": "serene still painting, muted tones, soft shadows, contemplative atmosphere, gentle stillness and balance",
+            "signals": [
+              "quiet",
+              "restful",
+              "contemplation"
+            ],
+            "transitionIntent": "hold",
+            "valence": 0.6,
+            "arousal": 0.2,
+            "tension": 0.15,
+            "wonder": 0.45,
+            "intimacy": 0.55
+          },
+          {
+            "label": "留一会",
+            "role": "afterglow",
+            "query": "tranquil luminous painting with warm afterglow, tender light, peaceful emptiness, lingering calm",
+            "signals": [
+              "peaceful",
+              "warm",
+              "held"
+            ],
+            "transitionIntent": "return",
+            "valence": 0.65,
+            "arousal": 0.15,
+            "tension": 0.1,
+            "wonder": 0.5,
+            "intimacy": 0.6
+          }
+        ]
+      },
+      "works": [
+        {
+          "id": "artic-109780",
+          "stage": 0,
+          "arousal": 0.68,
+          "reading": "冬日雪场人群滑冰嬉戏，前景黄衣女子与红衣孩童牵手，气氛明快活泼，充满家庭温情与户外欢愉。",
+          "evidence": [
+            "mood:bright",
+            "stage-space:open",
+            "pixels:brightness",
+            "stage:joy",
+            "stage:bright",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "cma-314236",
+          "stage": 1,
+          "arousal": 0.8,
+          "reading": "洒红节互射彩水的欢快场景，金黄底与橙红水线洋溢节庆活力，无沉重含义。",
+          "evidence": [
+            "mood:bright",
+            "stage-subject:people",
+            "pixels:brightness",
+            "stage:playful",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "smk-KMS3998",
+          "stage": 2,
+          "arousal": 0.35,
+          "reading": "海面开阔平静，坡地灌木明快，整体传达宁静、明朗的观景情绪，无沉重含义。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "recent:1",
+            "stage:calm",
+            "stage:spacious",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "artic-109693",
+          "stage": 2,
+          "arousal": 0.18,
+          "reading": "开阔河岸与平静水面，浅淡天光，传达安宁、疏朗的日常自然感，无沉重寓意。",
+          "evidence": [
+            "pixels:brightness",
+            "stage:calm",
+            "stage:spacious",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "smk-KMS7385",
+          "stage": 3,
+          "arousal": 0.18,
+          "reading": "淡粉天空与平静湖面营造安宁、略带孤寂的黄昏感，无沉重寓意。",
+          "evidence": [
+            "pixels:brightness",
+            "stage:quiet",
+            "stage:contemplation",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "rijksmuseum-200100988",
+          "stage": 4,
+          "arousal": 0.28,
+          "reading": "薄雾笼罩的田野与远海，色调柔和朦胧，气氛宁静开阔，远处人与车马暗示田间劳作，整体平和而不沉重。",
+          "evidence": [
+            "pixels:brightness",
+            "model:stage-fit"
+          ]
+        }
+      ],
+      "planDelta": -0.6,
+      "imageDelta": -0.51,
+      "intentPlanVersion": null
+    },
+    {
+      "id": "colors",
+      "query": "今天我很开心。想看六幅画，只比较画面里的颜色、冷暖和明暗。",
+      "curation": "a49819eb8160f2aaafc98d092b1946a2444b16a5230e59d45eccd9b5905a9b90",
+      "degraded": [
+        "stage-choice-invalid"
+      ],
+      "plan": {
+        "schemaVersion": 1,
+        "currentFeeling": "今天很开心，情绪积极而轻快；没有提到疲惫、压力或需要被安慰。",
+        "desiredExperience": "保持开心，只想看六幅画，并且只比较画面里的颜色、冷暖与明暗，不涉及题材解读或情绪调节。",
+        "wantsRelief": false,
+        "pace": "medium",
+        "artworkCount": 6,
+        "stages": [
+          {
+            "label": "先看颜色",
+            "role": "threshold",
+            "query": "six paintings with clear color relationships, varied hues and visible color contrast, calm viewing rhythm, bright and open atmosphere",
+            "signals": [
+              "color",
+              "clarity",
+              "bright"
+            ],
+            "transitionIntent": "fade",
+            "valence": 0.8,
+            "arousal": 0.5,
+            "tension": 0.15,
+            "wonder": 0.5,
+            "intimacy": 0.3
+          },
+          {
+            "label": "比较冷暖",
+            "role": "mirror",
+            "query": "paintings pairing warm and cool color zones, blue and orange or green and red contrasts, balanced composition, medium visual rhythm",
+            "signals": [
+              "contrast",
+              "balance",
+              "color"
+            ],
+            "transitionIntent": "drift",
+            "valence": 0.75,
+            "arousal": 0.5,
+            "tension": 0.2,
+            "wonder": 0.5,
+            "intimacy": 0.3
+          },
+          {
+            "label": "看明暗层次",
+            "role": "turn",
+            "query": "paintings with strong light and shadow structure, chiaroscuro or luminous highlights, clear tonal gradation, steady viewing pace",
+            "signals": [
+              "light",
+              "shadow",
+              "structure"
+            ],
+            "transitionIntent": "push",
+            "valence": 0.7,
+            "arousal": 0.55,
+            "tension": 0.25,
+            "wonder": 0.6,
+            "intimacy": 0.3
+          },
+          {
+            "label": "并排细看",
+            "role": "release",
+            "query": "paintings with rich color harmonies and subtle tonal variation, close color comparison, lively but comfortable visual rhythm",
+            "signals": [
+              "harmony",
+              "color",
+              "lively"
+            ],
+            "transitionIntent": "hold",
+            "valence": 0.8,
+            "arousal": 0.55,
+            "tension": 0.15,
+            "wonder": 0.55,
+            "intimacy": 0.35
+          },
+          {
+            "label": "留住明亮",
+            "role": "afterglow",
+            "query": "paintings with bright clear color and gentle light, open airy atmosphere, calm final viewing mood",
+            "signals": [
+              "bright",
+              "clear",
+              "calm"
+            ],
+            "transitionIntent": "return",
+            "valence": 0.85,
+            "arousal": 0.4,
+            "tension": 0.1,
+            "wonder": 0.5,
+            "intimacy": 0.3
+          }
+        ]
+      },
+      "works": [
+        {
+          "id": "artic-28560",
+          "stage": 0,
+          "arousal": 0.28,
+          "reading": "蓝色卧室里木床与椅子安静摆放，色彩明快却透出独处的静谧与私密感。",
+          "evidence": [
+            "pixels:brightness"
+          ]
+        },
+        {
+          "id": "cma-164466",
+          "stage": 1,
+          "arousal": 0.55,
+          "reading": "四臂女神立于繁花与心形边框中，色彩明艳、线条细密，整体传达欢快、装饰性的宗教民俗气息，无沉重含义。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "stage:contrast"
+          ]
+        },
+        {
+          "id": "artic-107862",
+          "stage": 2,
+          "arousal": 0.45,
+          "reading": "碧绿海水与草坡岩岸明快舒展，远处沙滩人群与田野带来宁静开阔的海岸闲适感。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness"
+          ]
+        },
+        {
+          "id": "smk-DEP297",
+          "stage": 2,
+          "arousal": 0.28,
+          "reading": "成熟麦田与开阔蓝天传达宁静、明朗的田园情绪；飞鸟增添轻快，木框带来被包裹的安稳感。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness"
+          ]
+        },
+        {
+          "id": "cma-314436",
+          "stage": 3,
+          "arousal": 0.55,
+          "reading": "红底宫廷中乐师奏乐、君王端坐聆听，气氛明快庄重，充满音乐与朝仪的愉悦。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "stage:lively"
+          ]
+        },
+        {
+          "id": "smk-KMS3998",
+          "stage": 4,
+          "arousal": 0.35,
+          "reading": "海面开阔平静，坡地灌木明快，整体传达宁静、明朗的观景情绪，无沉重含义。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "recent:2",
+            "stage:bright",
+            "stage:calm"
+          ]
+        }
+      ],
+      "planDelta": -0.1,
+      "imageDelta": 0.035,
+      "intentPlanVersion": null
+    }
+  ],
+  "secondRun": [
+    {
+      "id": "celebrate",
+      "query": "今天我很开心。想看六幅画，继续庆祝，让活力延续到最后。",
+      "curation": "336910792d93cad36897502b2f0501d15d2ff3698ca407b5e689027caba49753",
+      "degraded": [
+        "stage-choice-invalid"
+      ],
+      "plan": {
+        "schemaVersion": 1,
+        "currentFeeling": "今天很开心，想继续庆祝，让活力延续到最后。",
+        "desiredExperience": "保持明亮、有动势的观看节奏，用不同画面线索延续庆祝的活力，最后仍落在鲜活颜色与跃动节奏上。",
+        "wantsRelief": false,
+        "pace": "active",
+        "artworkCount": 6,
+        "stages": [
+          {
+            "label": "先迎亮色",
+            "role": "threshold",
+            "query": "bright festive painting with vivid warm colors, lively movement, celebratory gathering, energetic brushwork",
+            "signals": [
+              "joy",
+              "vivid",
+              "lively"
+            ],
+            "transitionIntent": "hold",
+            "valence": 0.85,
+            "arousal": 0.75,
+            "tension": 0.25,
+            "wonder": 0.5,
+            "intimacy": 0.4
+          },
+          {
+            "label": "看跃动节奏",
+            "role": "mirror",
+            "query": "painting of dancing figures and swirling motion, saturated colors, rhythmic composition, joyful energy",
+            "signals": [
+              "joy",
+              "rhythm",
+              "energetic"
+            ],
+            "transitionIntent": "push",
+            "valence": 0.88,
+            "arousal": 0.8,
+            "tension": 0.3,
+            "wonder": 0.55,
+            "intimacy": 0.45
+          },
+          {
+            "label": "换看光影",
+            "role": "turn",
+            "query": "painting with sparkling light and bright color contrasts, festive outdoor scene, dynamic composition",
+            "signals": [
+              "wonder",
+              "bright",
+              "dynamic"
+            ],
+            "transitionIntent": "drift",
+            "valence": 0.85,
+            "arousal": 0.78,
+            "tension": 0.25,
+            "wonder": 0.65,
+            "intimacy": 0.4
+          },
+          {
+            "label": "留住鲜活",
+            "role": "afterglow",
+            "query": "vivid celebratory painting with lively color and dancing rhythm, bright joyful atmosphere, energetic composition",
+            "signals": [
+              "joy",
+              "vivid",
+              "lively",
+              "celebratory"
+            ],
+            "transitionIntent": "hold",
+            "valence": 0.9,
+            "arousal": 0.82,
+            "tension": 0.2,
+            "wonder": 0.6,
+            "intimacy": 0.45
+          }
+        ]
+      },
+      "works": [
+        {
+          "id": "met-74750",
+          "stage": 0,
+          "arousal": 0.55,
+          "reading": "节庆集会，人群簇拥神像，色彩明快，氛围喜庆而虔诚，无沉重含义。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "stage:joy",
+            "stage:lively"
+          ]
+        },
+        {
+          "id": "cma-164466",
+          "stage": 1,
+          "arousal": 0.55,
+          "reading": "四臂女神立于繁花与心形边框中，色彩明艳、线条细密，整体传达欢快、装饰性的宗教民俗气息，无沉重含义。",
+          "evidence": [
+            "mood:bright",
+            "stage-subject:people",
+            "pixels:brightness",
+            "stage:joy"
+          ]
+        },
+        {
+          "id": "artic-66144",
+          "stage": 2,
+          "arousal": 0.55,
+          "reading": "海滨晴日，白衣人物戏水漫步，笔触轻快，传达闲适愉悦的度假气息。",
+          "evidence": [
+            "mood:bright",
+            "stage-subject:outdoors",
+            "pixels:brightness",
+            "stage:bright"
+          ]
+        },
+        {
+          "id": "artic-97292",
+          "stage": 2,
+          "arousal": 0.35,
+          "reading": "春日乡野明亮温暖，花树与土路带来宁静闲适的田园气息。",
+          "evidence": [
+            "mood:bright",
+            "stage-subject:outdoors",
+            "pixels:brightness",
+            "stage:bright"
+          ]
+        },
+        {
+          "id": "cma-152014",
+          "stage": 3,
+          "arousal": 0.7,
+          "reading": "画面描绘克里希纳诞生的喜庆场景，众人奏乐舞蹈、互致祝贺，气氛欢快热烈，充满宗教喜悦。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "stage:joy",
+            "stage:vivid",
+            "stage:lively"
+          ]
+        },
+        {
+          "id": "artic-39479",
+          "stage": 3,
+          "arousal": 0.55,
+          "reading": "春日海边草坡上人们嬉戏休憩，晴空碧海，气氛轻快明朗，充满生机与闲适。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "stage:lively"
+          ]
+        }
+      ],
+      "planDelta": 0.07,
+      "imageDelta": 0.075,
+      "intentPlanVersion": 2
+    },
+    {
+      "id": "settle",
+      "query": "今天我很开心。想看六幅画，先从明亮有动势的画开始，慢慢静下来。",
+      "curation": "d422370a1d828c5455418bd73daceba29d77ec629bc989d12e25d4d26107c6e2",
+      "degraded": [],
+      "plan": {
+        "schemaVersion": 1,
+        "currentFeeling": "今天很开心，情绪明亮而轻盈，想以看画延续这份愉快。",
+        "desiredExperience": "先看明亮、有动势的画，让视线跟着色彩与笔触活跃起来；随后逐步减弱动势与紧张感，最后停在稳定、舒展的构图上，安静收尾。",
+        "wantsRelief": false,
+        "pace": "slow",
+        "artworkCount": 6,
+        "stages": [
+          {
+            "label": "先看亮色",
+            "role": "threshold",
+            "query": "bright joyful painting with vivid warm colors, lively brushwork and strong diagonal movement, energetic outdoor or festive scene",
+            "signals": [
+              "joy",
+              "vivid",
+              "movement"
+            ],
+            "transitionIntent": "hold",
+            "valence": 0.85,
+            "arousal": 0.8,
+            "tension": 0.35,
+            "wonder": 0.6,
+            "intimacy": 0.3
+          },
+          {
+            "label": "跟着动势",
+            "role": "mirror",
+            "query": "painting with swirling rhythmic composition, dancing figures or wind-blown forms, saturated colors and sweeping strokes",
+            "signals": [
+              "rhythm",
+              "energy",
+              "wonder"
+            ],
+            "transitionIntent": "drift",
+            "valence": 0.8,
+            "arousal": 0.75,
+            "tension": 0.4,
+            "wonder": 0.65,
+            "intimacy": 0.3
+          },
+          {
+            "label": "放慢笔触",
+            "role": "turn",
+            "query": "painting with softer brushwork and gentler movement, luminous light, calm figures or landscape, moderate color contrast",
+            "signals": [
+              "gentle",
+              "luminous",
+              "calm"
+            ],
+            "transitionIntent": "fade",
+            "valence": 0.7,
+            "arousal": 0.5,
+            "tension": 0.3,
+            "wonder": 0.55,
+            "intimacy": 0.4
+          },
+          {
+            "label": "停在舒展",
+            "role": "afterglow",
+            "query": "serene painting with stable balanced composition, open sky or still water, soft light and spacious calm atmosphere",
+            "signals": [
+              "restful",
+              "spacious",
+              "held"
+            ],
+            "transitionIntent": "fade",
+            "valence": 0.65,
+            "arousal": 0.25,
+            "tension": 0.15,
+            "wonder": 0.5,
+            "intimacy": 0.45
+          }
+        ]
+      },
+      "works": [
+        {
+          "id": "cma-148378",
+          "stage": 0,
+          "arousal": 0.72,
+          "reading": "蓝肤男神与女神在秋千上相依，周围女子环绕、乐手击鼓起舞，画面洋溢欢庆与亲昵的节日气氛。",
+          "evidence": [
+            "mood:bright",
+            "stage-subject:outdoors",
+            "pixels:brightness",
+            "stage:joy",
+            "stage:vivid",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "met-50939",
+          "stage": 1,
+          "arousal": 0.62,
+          "reading": "林间乐舞场景，中央男子起舞，四名女子奏乐相伴，气氛欢快而亲近，无沉重含义。",
+          "evidence": [
+            "mood:bright",
+            "stage-subject:people",
+            "pixels:brightness",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "artic-107862",
+          "stage": 2,
+          "arousal": 0.45,
+          "reading": "碧绿海水与草坡岩岸明快舒展，远处沙滩人群与田野带来宁静开阔的海岸闲适感。",
+          "evidence": [
+            "mood:bright",
+            "stage-subject:people",
+            "pixels:brightness",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "smk-KMS3998",
+          "stage": 2,
+          "arousal": 0.35,
+          "reading": "海面开阔平静，坡地灌木明快，整体传达宁静、明朗的观景情绪，无沉重含义。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "stage:calm",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "artic-109693",
+          "stage": 3,
+          "arousal": 0.18,
+          "reading": "开阔河岸与平静水面，浅淡天光，传达安宁、疏朗的日常自然感，无沉重寓意。",
+          "evidence": [
+            "stage-subject:water",
+            "stage-space:open",
+            "pixels:brightness",
+            "stage:restful",
+            "stage:spacious",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "smk-KMS497",
+          "stage": 3,
+          "arousal": 0.28,
+          "reading": "晨光下平静海面与帆船，氛围安宁开阔，岸边人物劳作或休憩，无沉重含义。",
+          "evidence": [
+            "stage-subject:water",
+            "stage-space:open",
+            "pixels:brightness",
+            "stage:spacious",
+            "model:stage-fit"
+          ]
+        }
+      ],
+      "planDelta": -0.55,
+      "imageDelta": -0.44,
+      "intentPlanVersion": 2
+    },
+    {
+      "id": "colors",
+      "query": "今天我很开心。想看六幅画，只比较画面里的颜色、冷暖和明暗。",
+      "curation": "4cee3bcf73dda062834915fd5a580ed08df1288d0aff875c5d635ef7835e9692",
+      "degraded": [],
+      "plan": {
+        "schemaVersion": 1,
+        "currentFeeling": "今天很开心。",
+        "desiredExperience": "看六幅画，只比较画面里的颜色、冷暖与明暗；先看暖色，再看冷色，最后把冷暖与明暗放在一起比较，留意局部如何改变整体的色彩关系。",
+        "wantsRelief": false,
+        "pace": "medium",
+        "artworkCount": 6,
+        "stages": [
+          {
+            "label": "先看暖色",
+            "role": "threshold",
+            "query": "paintings dominated by warm colors, ochre red orange and golden light, visible brushwork, clear color masses, medium visual rhythm",
+            "signals": [
+              "warm",
+              "vivid",
+              "contrast"
+            ],
+            "transitionIntent": "hold",
+            "valence": 0.7,
+            "arousal": 0.5,
+            "tension": 0.3,
+            "wonder": 0.5,
+            "intimacy": 0.3
+          },
+          {
+            "label": "再看冷色",
+            "role": "mirror",
+            "query": "paintings dominated by cool colors, blue green and grey tones, soft or crisp light, clear color masses, comparable composition",
+            "signals": [
+              "cool",
+              "quiet",
+              "contrast"
+            ],
+            "transitionIntent": "drift",
+            "valence": 0.6,
+            "arousal": 0.5,
+            "tension": 0.3,
+            "wonder": 0.5,
+            "intimacy": 0.3
+          },
+          {
+            "label": "冷暖对看",
+            "role": "afterglow",
+            "query": "paintings with both warm and cool color areas, strong light and shadow contrast, local color accents changing the overall color relationship",
+            "signals": [
+              "contrast",
+              "warm",
+              "cool",
+              "shadow"
+            ],
+            "transitionIntent": "hold",
+            "valence": 0.65,
+            "arousal": 0.5,
+            "tension": 0.35,
+            "wonder": 0.6,
+            "intimacy": 0.3
+          }
+        ]
+      },
+      "works": [
+        {
+          "id": "cma-170795",
+          "stage": 0,
+          "arousal": 0.55,
+          "reading": "宴饮场景热闹而有序，红伞与金红帐幕显隆重，人物往来端食，气氛欢庆平和。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "stage:warm",
+            "stage:vivid",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "cma-314436",
+          "stage": 0,
+          "arousal": 0.55,
+          "reading": "红底宫廷中乐师奏乐、君王端坐聆听，气氛明快庄重，充满音乐与朝仪的愉悦。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "stage:contrast",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "artic-28560",
+          "stage": 1,
+          "arousal": 0.28,
+          "reading": "蓝色卧室里木床与椅子安静摆放，色彩明快却透出独处的静谧与私密感。",
+          "evidence": [
+            "pixels:brightness",
+            "stage:quiet",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "smithsonian_asian-fsg_F1906.103a-b",
+          "stage": 1,
+          "arousal": 0.15,
+          "reading": "深蓝夜色笼罩海面，船只与岸边人影隐约，整体安静、幽暗而略带孤寂。",
+          "evidence": [
+            "pixels:brightness",
+            "stage:quiet",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "artic-66144",
+          "stage": 2,
+          "arousal": 0.55,
+          "reading": "海滨晴日，白衣人物戏水漫步，笔触轻快，传达闲适愉悦的度假气息。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "recent:1",
+            "stage:warm",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "artic-16487",
+          "stage": 2,
+          "arousal": 0.35,
+          "reading": "赭黄屋顶与蓝色海湾层叠展开，山体静默，整体平静开阔，略带工业烟气的日常感。",
+          "evidence": [
+            "pixels:brightness",
+            "model:stage-fit"
+          ]
+        }
+      ],
+      "planDelta": 0.0,
+      "imageDelta": -0.1,
+      "intentPlanVersion": 2
+    }
+  ],
+  "browserCandidate": [
+    {
+      "id": "celebrate",
+      "query": "今天我很开心。想看六幅画，继续庆祝，让活力延续到最后。",
+      "curation": "d77ee7035ae2c1f302dff0e430b61d47cfa2f518a4a27f742e876b76ae581653",
+      "plan": {
+        "schemaVersion": 1,
+        "currentFeeling": "今天很开心，想继续庆祝，让活力延续到最后。",
+        "desiredExperience": "保持明亮、有动势的观看节奏，用不同画面线索维持庆祝的活力，末段仍留下鲜活颜色与跃动感。",
+        "wantsRelief": false,
+        "pace": "active",
+        "artworkCount": 6,
+        "stages": [
+          {
+            "label": "先迎亮色",
+            "role": "threshold",
+            "query": "bright festive painting with vivid warm colors, lively figures, dancing light, energetic brushwork, celebratory atmosphere",
+            "signals": [
+              "joy",
+              "vivid",
+              "lively"
+            ],
+            "transitionIntent": "hold",
+            "valence": 0.85,
+            "arousal": 0.75,
+            "tension": 0.25,
+            "wonder": 0.6,
+            "intimacy": 0.4
+          },
+          {
+            "label": "看动势",
+            "role": "mirror",
+            "query": "painting with swirling movement, dynamic composition, dancing rhythm, saturated color, buoyant energy",
+            "signals": [
+              "movement",
+              "rhythm",
+              "joy"
+            ],
+            "transitionIntent": "push",
+            "valence": 0.85,
+            "arousal": 0.8,
+            "tension": 0.3,
+            "wonder": 0.65,
+            "intimacy": 0.4
+          },
+          {
+            "label": "换看节奏",
+            "role": "turn",
+            "query": "playful painting with varied visual rhythm, bright accents, lively patterns, festive gathering, animated color contrast",
+            "signals": [
+              "playful",
+              "vivid",
+              "rhythm"
+            ],
+            "transitionIntent": "hold",
+            "valence": 0.88,
+            "arousal": 0.8,
+            "tension": 0.25,
+            "wonder": 0.7,
+            "intimacy": 0.45
+          },
+          {
+            "label": "留到最后",
+            "role": "afterglow",
+            "query": "joyful celebration painting with vivid colors, leaping light, dancing figures, energetic festive scene, bright and alive",
+            "signals": [
+              "joy",
+              "vivid",
+              "celebration"
+            ],
+            "transitionIntent": "hold",
+            "valence": 0.9,
+            "arousal": 0.85,
+            "tension": 0.2,
+            "wonder": 0.7,
+            "intimacy": 0.45
+          }
+        ]
+      },
+      "works": [
+        {
+          "id": "cma-164466",
+          "stage": 0,
+          "arousal": 0.55,
+          "reading": "四臂女神立于繁花与心形边框中，色彩明艳、线条细密，整体传达欢快、装饰性的宗教民俗气息，无沉重含义。",
+          "evidence": [
+            "mood:bright",
+            "stage-subject:people",
+            "pixels:brightness",
+            "stage:joy",
+            "stage:lively"
+          ]
+        },
+        {
+          "id": "artic-71573",
+          "stage": 1,
+          "arousal": 0.55,
+          "reading": "孩童在浅滩嬉戏，色调明快，传达轻松愉快的假日氛围，无沉重含义。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "stage:joy"
+          ]
+        },
+        {
+          "id": "artic-39479",
+          "stage": 2,
+          "arousal": 0.55,
+          "reading": "春日海边草坡上人们嬉戏休憩，晴空碧海，气氛轻快明朗，充满生机与闲适。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "stage:playful"
+          ]
+        },
+        {
+          "id": "smithsonian_asian-fsg_S2018.1.39",
+          "stage": 2,
+          "arousal": 0.6,
+          "reading": "密林狩猎场景，人物持械穿行树间，老虎隐现，色彩繁密，带紧张与好奇，非哀悼或战争。",
+          "evidence": [
+            "pixels:brightness"
+          ]
+        },
+        {
+          "id": "cma-314236",
+          "stage": 3,
+          "arousal": 0.8,
+          "reading": "洒红节互射彩水的欢快场景，金黄底与橙红水线洋溢节庆活力，无沉重含义。",
+          "evidence": [
+            "mood:bright",
+            "stage-subject:people",
+            "pixels:brightness",
+            "recent:1",
+            "stage:joy",
+            "stage:vivid"
+          ]
+        },
+        {
+          "id": "met-74750",
+          "stage": 3,
+          "arousal": 0.55,
+          "reading": "节庆集会，人群簇拥神像，色彩明快，氛围喜庆而虔诚，无沉重含义。",
+          "evidence": [
+            "mood:bright",
+            "stage-subject:people",
+            "pixels:brightness",
+            "stage:joy"
+          ]
+        }
+      ],
+      "planDelta": 0.1,
+      "imageDelta": 0.125,
+      "degraded": [
+        "stage-choice-invalid"
+      ],
+      "intentPlanVersion": 2
+    },
+    {
+      "id": "settle",
+      "query": "今天我很开心。想看六幅画，先从明亮有动势的画开始，慢慢静下来。",
+      "curation": "778c9b238f4a89d66a9b16c854a25a9a312f6666594049df1624e42d99c064cd",
+      "plan": {
+        "schemaVersion": 1,
+        "currentFeeling": "今天很开心，心情明亮，想以看画延续这份愉快。",
+        "desiredExperience": "先看明亮、有动势的画，让节奏轻快起来；随后逐步减弱动势与紧张感，慢慢静下来，最后停在稳定、舒展的构图上。",
+        "wantsRelief": false,
+        "pace": "slow",
+        "artworkCount": 6,
+        "stages": [
+          {
+            "label": "先看亮处",
+            "role": "threshold",
+            "query": "bright lively painting with vivid warm colors, energetic brushwork, dancing light, open sky, sense of motion and joy",
+            "signals": [
+              "joy",
+              "bright",
+              "motion"
+            ],
+            "transitionIntent": "hold",
+            "valence": 0.85,
+            "arousal": 0.8,
+            "tension": 0.3,
+            "wonder": 0.6,
+            "intimacy": 0.3
+          },
+          {
+            "label": "跟着动势",
+            "role": "mirror",
+            "query": "painting with flowing rhythmic movement, swirling forms, lively color contrasts, dynamic composition, buoyant energy",
+            "signals": [
+              "motion",
+              "rhythm",
+              "vivid"
+            ],
+            "transitionIntent": "fade",
+            "valence": 0.8,
+            "arousal": 0.7,
+            "tension": 0.35,
+            "wonder": 0.55,
+            "intimacy": 0.3
+          },
+          {
+            "label": "放慢一点",
+            "role": "turn",
+            "query": "painting with gentler movement, softer colors, calm open landscape, slower visual rhythm, warm light settling",
+            "signals": [
+              "calm",
+              "warm",
+              "slowing"
+            ],
+            "transitionIntent": "fade",
+            "valence": 0.7,
+            "arousal": 0.45,
+            "tension": 0.25,
+            "wonder": 0.5,
+            "intimacy": 0.4
+          },
+          {
+            "label": "静下来看",
+            "role": "afterglow",
+            "query": "quiet stable painting with balanced spacious composition, soft even light, still forms, serene open horizon, gentle restful mood",
+            "signals": [
+              "quiet",
+              "restful",
+              "balanced"
+            ],
+            "transitionIntent": "fade",
+            "valence": 0.65,
+            "arousal": 0.25,
+            "tension": 0.15,
+            "wonder": 0.45,
+            "intimacy": 0.45
+          }
+        ]
+      },
+      "works": [
+        {
+          "id": "artic-109780",
+          "stage": 0,
+          "arousal": 0.68,
+          "reading": "冬日雪场人群滑冰嬉戏，前景黄衣女子与红衣孩童牵手，气氛明快活泼，充满家庭温情与户外欢愉。",
+          "evidence": [
+            "mood:bright",
+            "stage-space:open",
+            "pixels:brightness",
+            "stage:joy",
+            "stage:bright",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "cma-152014",
+          "stage": 1,
+          "arousal": 0.7,
+          "reading": "画面描绘克里希纳诞生的喜庆场景，众人奏乐舞蹈、互致祝贺，气氛欢快热烈，充满宗教喜悦。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "stage:vivid",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "artic-66144",
+          "stage": 2,
+          "arousal": 0.55,
+          "reading": "海滨晴日，白衣人物戏水漫步，笔触轻快，传达闲适愉悦的度假气息。",
+          "evidence": [
+            "mood:bright",
+            "stage-space:open",
+            "pixels:brightness",
+            "stage:warm",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "smk-KMS4177",
+          "stage": 2,
+          "arousal": 0.45,
+          "reading": "夏日山野色彩明快，笔触松弛，传达宁静舒展的郊野气息，无沉重含义。",
+          "evidence": [
+            "mood:bright",
+            "stage-space:open",
+            "pixels:brightness",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "artic-109693",
+          "stage": 3,
+          "arousal": 0.18,
+          "reading": "开阔河岸与平静水面，浅淡天光，传达安宁、疏朗的日常自然感，无沉重寓意。",
+          "evidence": [
+            "stage-space:open",
+            "pixels:brightness",
+            "stage:restful",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "smk-KMS7385",
+          "stage": 3,
+          "arousal": 0.18,
+          "reading": "淡粉天空与平静湖面营造安宁、略带孤寂的黄昏感，无沉重寓意。",
+          "evidence": [
+            "stage-space:open",
+            "pixels:brightness",
+            "stage:quiet",
+            "model:stage-fit"
+          ]
+        }
+      ],
+      "planDelta": -0.55,
+      "imageDelta": -0.51,
+      "degraded": [],
+      "intentPlanVersion": 2
+    },
+    {
+      "id": "colors",
+      "query": "今天我很开心。想看六幅画，只比较画面里的颜色、冷暖和明暗。",
+      "curation": "96020d2aed7afacf6110eb5ad75219ed5ed1a683d6fad9b8fd540d30ec41219f",
+      "plan": {
+        "schemaVersion": 1,
+        "currentFeeling": "今天很开心。",
+        "desiredExperience": "看六幅画，只比较画面里的颜色、冷暖与明暗，最后把各幅合起来看局部如何改变整体的色彩关系。",
+        "wantsRelief": false,
+        "pace": "medium",
+        "artworkCount": 6,
+        "stages": [
+          {
+            "label": "先看暖色",
+            "role": "threshold",
+            "query": "paintings dominated by warm colors, ochre, vermilion and gold tones, clear color masses, visible brushwork, bright and dark areas side by side",
+            "signals": [
+              "warm",
+              "bright",
+              "color contrast"
+            ],
+            "transitionIntent": "hold",
+            "valence": 0.7,
+            "arousal": 0.5,
+            "tension": 0.3,
+            "wonder": 0.5,
+            "intimacy": 0.3
+          },
+          {
+            "label": "再看冷色",
+            "role": "mirror",
+            "query": "paintings dominated by cool colors, blue, green and grey tones, calm color fields, soft light and shadow, readable composition",
+            "signals": [
+              "cool",
+              "soft light",
+              "color field"
+            ],
+            "transitionIntent": "drift",
+            "valence": 0.6,
+            "arousal": 0.5,
+            "tension": 0.3,
+            "wonder": 0.5,
+            "intimacy": 0.3
+          },
+          {
+            "label": "对照冷暖",
+            "role": "turn",
+            "query": "paintings where warm and cool colors meet in one composition, contrasting color temperatures, strong light and dark passages, clear structure",
+            "signals": [
+              "contrast",
+              "color temperature",
+              "structure"
+            ],
+            "transitionIntent": "push",
+            "valence": 0.65,
+            "arousal": 0.5,
+            "tension": 0.4,
+            "wonder": 0.55,
+            "intimacy": 0.3
+          },
+          {
+            "label": "合看明暗",
+            "role": "afterglow",
+            "query": "paintings with varied light and dark values, small color accents shifting the overall color balance, layered tones, visible composition",
+            "signals": [
+              "value range",
+              "color balance",
+              "layered tones"
+            ],
+            "transitionIntent": "hold",
+            "valence": 0.65,
+            "arousal": 0.5,
+            "tension": 0.35,
+            "wonder": 0.6,
+            "intimacy": 0.3
+          }
+        ]
+      },
+      "works": [
+        {
+          "id": "artic-97292",
+          "stage": 0,
+          "arousal": 0.35,
+          "reading": "春日乡野明亮温暖，花树与土路带来宁静闲适的田园气息。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "stage:warm",
+            "stage:bright",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "artic-107862",
+          "stage": 1,
+          "arousal": 0.45,
+          "reading": "碧绿海水与草坡岩岸明快舒展，远处沙滩人群与田野带来宁静开阔的海岸闲适感。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "recent:1",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "artic-16487",
+          "stage": 2,
+          "arousal": 0.35,
+          "reading": "赭黄屋顶与蓝色海湾层叠展开，山体静默，整体平静开阔，略带工业烟气的日常感。",
+          "evidence": [
+            "pixels:brightness",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "getty-9a9cebf1-6d57-4153-aeac-3d5aa0ad9b2c",
+          "stage": 2,
+          "arousal": 0.28,
+          "reading": "晨光下覆雪麦垛静立，粉橙天光与蓝紫长影营造清冷而安宁的冬日气息，无劳作艰辛或哀悼意味。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "artic-66144",
+          "stage": 3,
+          "arousal": 0.55,
+          "reading": "海滨晴日，白衣人物戏水漫步，笔触轻快，传达闲适愉悦的度假气息。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "recent:1",
+            "model:stage-fit"
+          ]
+        },
+        {
+          "id": "smk-DEP297",
+          "stage": 3,
+          "arousal": 0.28,
+          "reading": "成熟麦田与开阔蓝天传达宁静、明朗的田园情绪；飞鸟增添轻快，木框带来被包裹的安稳感。",
+          "evidence": [
+            "mood:bright",
+            "pixels:brightness",
+            "recent:1",
+            "model:stage-fit"
+          ]
+        }
+      ],
+      "planDelta": 0.0,
+      "imageDelta": 0.015,
+      "degraded": [],
+      "intentPlanVersion": 2
+    }
+  ]
+}
