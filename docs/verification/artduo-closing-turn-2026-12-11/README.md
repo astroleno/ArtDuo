@@ -31,3 +31,11 @@
 ```sh
 pnpm exec tsx scripts/stage-fit-eval.ts turns-replay --recent --no-judge --ranking=observation --observation-index=../../data/releases/2026-11-19-open-gap-739/semantic-observation-index-v1.json
 ```
+
+## 公网发布记录
+
+发布分支应用提交为 `d613842`，开发分支为 `fcb9ec5`。2026-12-11 02:22（洛杉矶）切换腾讯源站，双域名 /ArtDuo 返回构建 `pEAu96q5fuVbmSXTdG9dm`。上版为 `/opt/artduo/releases/20261211-guide-live`，新源站为 `/opt/artduo/releases/20261211-turns`。848 个源码清单项、964 个发布数据项通过哈希核对。回退状态备份位于 `/var/backups/artduo/20261211-turns`，两份归档通过校验。
+
+开发工作区的全仓类型检查、684 项测试通过。发布源码的 5 项定向 Linux 测试、完整构建、馆藏预热检查及候选浏览器的 4 项回归均通过。公网主站和备用域名的健康检查、脚本、样式、大小写重定向和相邻路由正常。两场新展分别产生 2 幅、6 幅作品，均记录本轮选画版本，全部导览段通过证据校验，两次均未触发换画。两份上线样本验证了日常路径，效果比较取自上面的固定重放。
+
+已存展览在手机和桌面均可进入夜展、打开详情、返回原画、恢复白厅。桌面首次检查在按钮颜色过渡期间取样，移开指针并等待默认色稳定后复测通过。
