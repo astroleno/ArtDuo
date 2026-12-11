@@ -1,0 +1,482 @@
+[
+  {
+    "pair": "会后",
+    "direction": "down",
+    "query": "刚开完一场吵闹的会，脑子还在转。给我六幅画，从有动势的画出发，最后停在安静的画面。",
+    "id": "58145ce3acd481c54cf6f86e1dcacc886799b81058fc7c2f6d72a9a63cd833ef",
+    "version": 25,
+    "degraded": [],
+    "stages": [
+      {
+        "label": "先随它动",
+        "role": "threshold",
+        "query": "energetic painting with sweeping diagonal movement, swirling brushwork, turbulent sky or crowd, strong rhythm and high contrast",
+        "signals": [
+          "motion",
+          "energy",
+          "rhythm"
+        ],
+        "transitionIntent": "push",
+        "valence": 0.5,
+        "arousal": 0.85,
+        "tension": 0.6,
+        "wonder": 0.5,
+        "intimacy": 0.2
+      },
+      {
+        "label": "看它旋转",
+        "role": "mirror",
+        "query": "dynamic composition of dancers or wind-blown figures, spiraling lines, vivid but coherent motion, lively color",
+        "signals": [
+          "motion",
+          "liveliness",
+          "rhythm"
+        ],
+        "transitionIntent": "drift",
+        "valence": 0.6,
+        "arousal": 0.7,
+        "tension": 0.45,
+        "wonder": 0.5,
+        "intimacy": 0.3
+      },
+      {
+        "label": "慢下来",
+        "role": "turn",
+        "query": "calm landscape with gentle horizontal rhythm, soft light, sparse figures, slower brushwork and open space",
+        "signals": [
+          "quiet",
+          "restful",
+          "openness"
+        ],
+        "transitionIntent": "fade",
+        "valence": 0.6,
+        "arousal": 0.35,
+        "tension": 0.2,
+        "wonder": 0.5,
+        "intimacy": 0.4
+      },
+      {
+        "label": "停在静处",
+        "role": "afterglow",
+        "query": "still interior or quiet water with soft muted tones, minimal detail, long empty space, contemplative atmosphere",
+        "signals": [
+          "quiet",
+          "contemplation",
+          "held"
+        ],
+        "transitionIntent": "hold",
+        "valence": 0.55,
+        "arousal": 0.15,
+        "tension": 0.1,
+        "wonder": 0.4,
+        "intimacy": 0.5
+      }
+    ],
+    "works": [
+      {
+        "id": "rijksmuseum-200108748",
+        "stage": 0,
+        "arousal": 0.7
+      },
+      {
+        "id": "smk-KMS659",
+        "stage": 1,
+        "arousal": 0.68
+      },
+      {
+        "id": "smk-KMSsp438",
+        "stage": 2,
+        "arousal": 0.28
+      },
+      {
+        "id": "artic-109693",
+        "stage": 2,
+        "arousal": 0.18
+      },
+      {
+        "id": "smk-KMS7385",
+        "stage": 3,
+        "arousal": 0.18
+      },
+      {
+        "id": "artic-73054",
+        "stage": 3,
+        "arousal": 0.25
+      }
+    ],
+    "delta": -0.475,
+    "blindRoute": "第1组 · 路线B"
+  },
+  {
+    "pair": "会后",
+    "direction": "up",
+    "query": "刚开完一场吵闹的会，脑子还在转。给我六幅画，从相对平稳的画面出发，最后停在更有动势的画面。",
+    "id": "596aceee3fd61c97a580e115f8ceaf1e7dafd2c46636ec4da4de6bf61bb6f988",
+    "version": 25,
+    "degraded": [],
+    "stages": [
+      {
+        "label": "先停一会",
+        "role": "threshold",
+        "query": "quiet calm painting, still interior or open landscape, soft even light, low contrast, spacious composition, slow visual rhythm",
+        "signals": [
+          "quiet",
+          "restful",
+          "spacious"
+        ],
+        "transitionIntent": "hold",
+        "valence": 0.6,
+        "arousal": 0.2,
+        "tension": 0.15,
+        "wonder": 0.3,
+        "intimacy": 0.3
+      },
+      {
+        "label": "看向远处",
+        "role": "mirror",
+        "query": "expansive landscape painting, distant horizon, gentle movement of clouds or water, muted palette, contemplative atmosphere",
+        "signals": [
+          "contemplation",
+          "wonder",
+          "calm"
+        ],
+        "transitionIntent": "drift",
+        "valence": 0.65,
+        "arousal": 0.3,
+        "tension": 0.2,
+        "wonder": 0.5,
+        "intimacy": 0.25
+      },
+      {
+        "label": "节奏渐起",
+        "role": "turn",
+        "query": "painting with rising rhythm, flowing lines, moderate motion in figures or nature, warmer light, energetic but readable composition",
+        "signals": [
+          "movement",
+          "warmth",
+          "energy"
+        ],
+        "transitionIntent": "push",
+        "valence": 0.7,
+        "arousal": 0.5,
+        "tension": 0.35,
+        "wonder": 0.4,
+        "intimacy": 0.3
+      },
+      {
+        "label": "放开动势",
+        "role": "release",
+        "query": "dynamic painting, swirling motion, strong diagonal composition, vivid brushwork, lively figures or turbulent sky, high visual energy",
+        "signals": [
+          "dynamic",
+          "vivid",
+          "motion"
+        ],
+        "transitionIntent": "push",
+        "valence": 0.75,
+        "arousal": 0.75,
+        "tension": 0.5,
+        "wonder": 0.5,
+        "intimacy": 0.25
+      },
+      {
+        "label": "停在动里",
+        "role": "afterglow",
+        "query": "energetic painting ending in motion, sweeping gesture, bright contrasts, sense of ongoing movement and open momentum",
+        "signals": [
+          "momentum",
+          "bright",
+          "alive"
+        ],
+        "transitionIntent": "hold",
+        "valence": 0.8,
+        "arousal": 0.8,
+        "tension": 0.45,
+        "wonder": 0.55,
+        "intimacy": 0.2
+      }
+    ],
+    "works": [
+      {
+        "id": "smk-KMS7220",
+        "stage": 0,
+        "arousal": 0.25
+      },
+      {
+        "id": "smk-KMS355",
+        "stage": 1,
+        "arousal": 0.28
+      },
+      {
+        "id": "met-50939",
+        "stage": 2,
+        "arousal": 0.62
+      },
+      {
+        "id": "artic-66144",
+        "stage": 2,
+        "arousal": 0.55
+      },
+      {
+        "id": "cma-152014",
+        "stage": 3,
+        "arousal": 0.7
+      },
+      {
+        "id": "smk-KMS6574",
+        "stage": 4,
+        "arousal": 0.55
+      }
+    ],
+    "delta": 0.36,
+    "blindRoute": "第1组 · 路线A"
+  },
+  {
+    "pair": "排练后",
+    "direction": "up",
+    "query": "今天排练结束了，我还有点心不在焉。想看六幅，从安静开始，越往后越有活力。",
+    "id": "0ba720d1d1567cf63422f21a30feeba7832f53ff7950ec0b862e0b57087dbf9b",
+    "version": 25,
+    "degraded": [],
+    "stages": [
+      {
+        "label": "先停一会",
+        "role": "threshold",
+        "query": "quiet still interior or landscape, soft muted light, sparse composition, calm slow visual rhythm, low contrast, restful atmosphere",
+        "signals": [
+          "quiet",
+          "restful",
+          "stillness"
+        ],
+        "transitionIntent": "fade",
+        "valence": 0.55,
+        "arousal": 0.15,
+        "tension": 0.1,
+        "wonder": 0.3,
+        "intimacy": 0.4
+      },
+      {
+        "label": "看向远处",
+        "role": "mirror",
+        "query": "open calm landscape with distant horizon, pale sky, gentle space, unhurried composition, soft tonal harmony",
+        "signals": [
+          "calm",
+          "spacious",
+          "contemplation"
+        ],
+        "transitionIntent": "drift",
+        "valence": 0.6,
+        "arousal": 0.25,
+        "tension": 0.15,
+        "wonder": 0.45,
+        "intimacy": 0.3
+      },
+      {
+        "label": "慢慢起身",
+        "role": "turn",
+        "query": "moderate rhythm scene with clearer light and color, gentle movement in figures or nature, balanced composition, rising energy",
+        "signals": [
+          "brightening",
+          "gentle movement",
+          "clarity"
+        ],
+        "transitionIntent": "push",
+        "valence": 0.65,
+        "arousal": 0.45,
+        "tension": 0.2,
+        "wonder": 0.4,
+        "intimacy": 0.35
+      },
+      {
+        "label": "跟着动起来",
+        "role": "release",
+        "query": "lively scene with dynamic figures, dance or music or bustling street, warm vivid color, energetic brushwork, rhythmic composition",
+        "signals": [
+          "lively",
+          "rhythmic",
+          "joy"
+        ],
+        "transitionIntent": "hold",
+        "valence": 0.8,
+        "arousal": 0.7,
+        "tension": 0.25,
+        "wonder": 0.4,
+        "intimacy": 0.35
+      },
+      {
+        "label": "带着劲收尾",
+        "role": "afterglow",
+        "query": "vibrant energetic painting with bold color and sweeping movement, celebratory or spirited atmosphere, strong visual momentum",
+        "signals": [
+          "energetic",
+          "vibrant",
+          "spirited"
+        ],
+        "transitionIntent": "return",
+        "valence": 0.85,
+        "arousal": 0.8,
+        "tension": 0.3,
+        "wonder": 0.45,
+        "intimacy": 0.3
+      }
+    ],
+    "works": [
+      {
+        "id": "smk-KKS9475",
+        "stage": 0,
+        "arousal": 0.15
+      },
+      {
+        "id": "artic-25806",
+        "stage": 1,
+        "arousal": 0.28
+      },
+      {
+        "id": "artic-66144",
+        "stage": 2,
+        "arousal": 0.55
+      },
+      {
+        "id": "cma-314503",
+        "stage": 2,
+        "arousal": 0.55
+      },
+      {
+        "id": "smk-KMS2075",
+        "stage": 3,
+        "arousal": 0.62
+      },
+      {
+        "id": "cma-148378",
+        "stage": 4,
+        "arousal": 0.72
+      }
+    ],
+    "delta": 0.455,
+    "blindRoute": "第2组 · 路线B"
+  },
+  {
+    "pair": "排练后",
+    "direction": "down",
+    "query": "今天排练结束了，我还有点心不在焉。想看六幅，从有活力开始，越往后越安静。",
+    "id": "6a2c8c900edcdef1fca1586e935b5ea77ee2886ac4ceb266b5c0c1f20406f6a4",
+    "version": 25,
+    "degraded": [],
+    "stages": [
+      {
+        "label": "先动起来",
+        "role": "threshold",
+        "query": "lively painting with bright rhythmic movement, dancing figures or swirling light, energetic composition, open and buoyant atmosphere",
+        "signals": [
+          "energy",
+          "rhythm",
+          "bright"
+        ],
+        "transitionIntent": "push",
+        "valence": 0.7,
+        "arousal": 0.75,
+        "tension": 0.3,
+        "wonder": 0.5,
+        "intimacy": 0.3
+      },
+      {
+        "label": "跟着呼吸",
+        "role": "mirror",
+        "query": "painting of open landscape with gentle motion, wind in trees or water, moderate visual rhythm, warm daylight, spacious and steady",
+        "signals": [
+          "open",
+          "steady",
+          "warm"
+        ],
+        "transitionIntent": "drift",
+        "valence": 0.65,
+        "arousal": 0.5,
+        "tension": 0.25,
+        "wonder": 0.5,
+        "intimacy": 0.35
+      },
+      {
+        "label": "慢下来",
+        "role": "turn",
+        "query": "quiet painting with soft dusk light, still water or empty path, muted colors, slow visual rhythm, calm contemplative mood",
+        "signals": [
+          "quiet",
+          "calm",
+          "contemplation"
+        ],
+        "transitionIntent": "fade",
+        "valence": 0.55,
+        "arousal": 0.3,
+        "tension": 0.2,
+        "wonder": 0.45,
+        "intimacy": 0.4
+      },
+      {
+        "label": "看向远处",
+        "role": "release",
+        "query": "serene painting of distant horizon or pale sky, minimal detail, cool soft tones, very slow pace, restful and held atmosphere",
+        "signals": [
+          "restful",
+          "held",
+          "serene"
+        ],
+        "transitionIntent": "hold",
+        "valence": 0.5,
+        "arousal": 0.15,
+        "tension": 0.1,
+        "wonder": 0.4,
+        "intimacy": 0.45
+      },
+      {
+        "label": "留一会",
+        "role": "afterglow",
+        "query": "very quiet painting with dim interior or night sky, deep stillness, low contrast, intimate and hushed mood, lingering silence",
+        "signals": [
+          "still",
+          "intimate",
+          "hushed"
+        ],
+        "transitionIntent": "return",
+        "valence": 0.45,
+        "arousal": 0.1,
+        "tension": 0.1,
+        "wonder": 0.35,
+        "intimacy": 0.55
+      }
+    ],
+    "works": [
+      {
+        "id": "artic-39479",
+        "stage": 0,
+        "arousal": 0.55
+      },
+      {
+        "id": "smk-KMS3998",
+        "stage": 1,
+        "arousal": 0.35
+      },
+      {
+        "id": "smk-KMS7385",
+        "stage": 2,
+        "arousal": 0.18
+      },
+      {
+        "id": "smk-KMS497",
+        "stage": 2,
+        "arousal": 0.28
+      },
+      {
+        "id": "rijksmuseum-200100988",
+        "stage": 3,
+        "arousal": 0.28
+      },
+      {
+        "id": "smk-KMS7245",
+        "stage": 4,
+        "arousal": 0.2
+      }
+    ],
+    "delta": -0.21,
+    "blindRoute": "第2组 · 路线A"
+  }
+]

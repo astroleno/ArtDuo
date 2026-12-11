@@ -1,0 +1,241 @@
+{
+  "commit": "086acf0ea624c04996e2f2ff86954ad0826e6d8e",
+  "input": {
+    "mode": "replay",
+    "selectionModes": [
+      "rules"
+    ],
+    "releaseVersion": "2026-11-19-open-gap-739",
+    "fixtureSha256": "f4cf53c11fe4464716b126fef0b3d602a655fee78a6557644180c886bad62ff3",
+    "releaseManifestSha256": "f8a100901e91fd9f112869e1323f71391d673b531c42e088d7a1f1b394c23e28",
+    "flashLedgerSha256": "dafabf4e38d223de7e0cf37aa90d4e7aa4e9ad20c45a6212af6a6fb17b5928f5",
+    "flashLedgerVersion": "affect-v1-30d1ba7ae9fbd437",
+    "excludedReadingModels": [],
+    "readings": {
+      "rules": "artworkOffering",
+      "flash": "DeepSeek Flash image readings; shares a model family with Flash judging"
+    }
+  },
+  "routes": 25,
+  "requested": 97,
+  "slots": 91,
+  "short": 3,
+  "directions": {
+    "eligible": 16,
+    "valid": 16,
+    "missing": 0,
+    "same": 9,
+    "opposite": 2,
+    "flat": 5
+  },
+  "turns": [
+    {
+      "plan": 2,
+      "positions": [
+        1,
+        2
+      ],
+      "works": [
+        "smk-KMS7385",
+        "artic-153993"
+      ],
+      "targetDelta": 0.1,
+      "imageDelta": 0.1
+    },
+    {
+      "plan": 2,
+      "positions": [
+        2,
+        3
+      ],
+      "works": [
+        "artic-153993",
+        "smk-KMS8272"
+      ],
+      "targetDelta": -0.15,
+      "imageDelta": 0.0
+    },
+    {
+      "plan": 8,
+      "positions": [
+        5,
+        6
+      ],
+      "works": [
+        "artic-64818",
+        "smk-KMS1685"
+      ],
+      "targetDelta": -0.15,
+      "imageDelta": 0.0
+    },
+    {
+      "plan": 9,
+      "positions": [
+        5,
+        6
+      ],
+      "works": [
+        "smk-KMS3998",
+        "smk-KMS1647"
+      ],
+      "targetDelta": -0.15,
+      "imageDelta": -0.17
+    },
+    {
+      "plan": 11,
+      "positions": [
+        4,
+        5
+      ],
+      "works": [
+        "rijksmuseum-20015971",
+        "smk-KMS4773"
+      ],
+      "targetDelta": -0.15,
+      "imageDelta": -0.17
+    },
+    {
+      "plan": 12,
+      "positions": [
+        4,
+        5
+      ],
+      "works": [
+        "met-438417",
+        "artic-7688"
+      ],
+      "targetDelta": -0.1,
+      "imageDelta": 0.0
+    },
+    {
+      "plan": 14,
+      "positions": [
+        2,
+        3
+      ],
+      "works": [
+        "rijksmuseum-200116893",
+        "artic-79037"
+      ],
+      "targetDelta": 0.1,
+      "imageDelta": 0.0
+    },
+    {
+      "plan": 14,
+      "positions": [
+        5,
+        6
+      ],
+      "works": [
+        "artic-57191",
+        "artic-27992"
+      ],
+      "targetDelta": -0.1,
+      "imageDelta": 0.07
+    },
+    {
+      "plan": 16,
+      "positions": [
+        1,
+        2
+      ],
+      "works": [
+        "artic-97292",
+        "cma-152014"
+      ],
+      "targetDelta": 0.1,
+      "imageDelta": 0.35
+    },
+    {
+      "plan": 16,
+      "positions": [
+        5,
+        6
+      ],
+      "works": [
+        "smk-KMS3998",
+        "artic-64715"
+      ],
+      "targetDelta": -0.2,
+      "imageDelta": 0.0
+    },
+    {
+      "plan": 20,
+      "positions": [
+        2,
+        3
+      ],
+      "works": [
+        "cma-152014",
+        "artic-97292"
+      ],
+      "targetDelta": -0.18,
+      "imageDelta": -0.35
+    },
+    {
+      "plan": 20,
+      "positions": [
+        4,
+        5
+      ],
+      "works": [
+        "smk-KKS1960-741",
+        "met-436927"
+      ],
+      "targetDelta": -0.15,
+      "imageDelta": 0.42
+    },
+    {
+      "plan": 23,
+      "positions": [
+        1,
+        2
+      ],
+      "works": [
+        "smk-KKS13637",
+        "smk-KKS21313"
+      ],
+      "targetDelta": 0.1,
+      "imageDelta": 0.1
+    },
+    {
+      "plan": 23,
+      "positions": [
+        2,
+        3
+      ],
+      "works": [
+        "smk-KKS21313",
+        "smk-KKS21148"
+      ],
+      "targetDelta": -0.1,
+      "imageDelta": -0.1
+    },
+    {
+      "plan": 24,
+      "positions": [
+        1,
+        2
+      ],
+      "works": [
+        "artic-16568",
+        "artic-14598"
+      ],
+      "targetDelta": 0.1,
+      "imageDelta": 0.07
+    },
+    {
+      "plan": 25,
+      "positions": [
+        1,
+        2
+      ],
+      "works": [
+        "artic-110982",
+        "met-436293"
+      ],
+      "targetDelta": -0.15,
+      "imageDelta": -0.37
+    }
+  ]
+}
