@@ -48,12 +48,13 @@ function useReducedMotion(): boolean {
   return reduced;
 }
 
-export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memoryHref, onPositionChange, onDetail, detailNavigation, onRestart, restartHref, onMilestone, handwritingProvider, sculptureWorks = NO_SCULPTURES, sculptureScenes = NO_SCULPTURE_SCENES, sculptureNarrator }: {
+export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memoryHref, onPositionChange, onDetail, onPrepareDetail, detailNavigation, onRestart, restartHref, onMilestone, handwritingProvider, sculptureWorks = NO_SCULPTURES, sculptureScenes = NO_SCULPTURE_SCENES, sculptureNarrator }: {
   snapshot: ExhibitionSnapshot;
   initialPosition: ExperiencePosition;
   memoryHref?: (active: ExhibitionSnapshot, unitId: string) => string;
   onPositionChange: (position: ExperiencePosition, snapshot: ExhibitionSnapshot) => void;
   onDetail: (artworkId: string, position: ExperiencePosition, snapshot: ExhibitionSnapshot) => void;
+  onPrepareDetail?: (artworkId: string, position: ExperiencePosition, snapshot: ExhibitionSnapshot) => void;
   detailNavigation?: DetailNavigation;
   onRestart: () => void;
   restartHref?: string;
@@ -72,6 +73,12 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
   const [state, setState] = useState(() => createExperienceState(snapshot, initialPosition));
   const encounter = useSculptureEncounter(snapshot, sculptureWorks, sculptureScenes, viewing.hydrated);
   const currentArtworkId = snapshot.units.find(unit => unit.exhibition.unitId === state.unitId)?.artwork.id;
+  useEffect(() => {
+    if (!onPrepareDetail || state.overlay !== "plaque" || state.act !== "walk" || !state.unitId || !currentArtworkId) return;
+    const position: ExperiencePosition = { phase: "walk", unitId: state.unitId };
+    const timer = window.setTimeout(() => onPrepareDetail(currentArtworkId, position, snapshotRef.current), 180);
+    return () => window.clearTimeout(timer);
+  }, [state.overlay, state.act, state.unitId, currentArtworkId, onPrepareDetail]);
   const encounterWork = encounter.value?.status === "active" && state.act === "walk"
     && sculptureEncounterSuccessor(snapshot, encounter.value, currentArtworkId)
     ? sculptureWorks.find(work => work.id === encounter.value?.modelId) : undefined;

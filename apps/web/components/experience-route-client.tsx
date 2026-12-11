@@ -13,6 +13,21 @@ import { useCurationNarrative } from "./use-curation-narrative";
 import { useHandwrittenKeepsake } from "./use-handwritten-keepsake";
 import { requestSculptureNarrative } from "../lib/sculpture-narrative-client";
 
+function detailDestination(artworkId: string, position: ExperiencePosition, active: ExhibitionSnapshot) {
+  const unit = active.units.find((candidate) => candidate.artwork.id === artworkId);
+  if (!unit) return;
+  const returnTo = experienceHrefForPosition(active, position);
+  const params = new URLSearchParams({
+    releaseVersion: active.releaseVersion,
+    returnTo,
+    query: active.query,
+    backgroundSceneId: unit.scene?.id ?? "",
+    retrievalScore: String(unit.retrievalEvidence.score),
+    matchedTokens: unit.retrievalEvidence.matchedTokens.join(","),
+  });
+  return { returnTo, href: `/artwork/${encodeURIComponent(artworkId)}?${params.toString()}` };
+}
+
 export function ExperienceRouteClient({ snapshot, initialPosition, sculptures, canonicalHref, observeExperience = false, freshCuration = false }: { snapshot: ExhibitionSnapshot; initialPosition: ExperiencePosition; sculptures: { works: SculptureWork[]; scenes: SculptureRoomScene[] }; canonicalHref?: string; observeExperience?: boolean; freshCuration?: boolean }) {
   const router = useRouter();
   const handwritingProvider = useHandwrittenKeepsake();
@@ -68,21 +83,18 @@ export function ExperienceRouteClient({ snapshot, initialPosition, sculptures, c
   }, [snapshot]);
   const onDetail = useCallback((artworkId: string, position: ExperiencePosition, active: ExhibitionSnapshot) => {
     if (detailNavigation) return;
-    const unit = active.units.find((candidate) => candidate.artwork.id === artworkId);
-    if (!unit) return;
-    const returnTo = experienceHrefForPosition(active, position);
-    const params = new URLSearchParams({
-      releaseVersion: snapshot.releaseVersion,
-      returnTo,
-      query: snapshot.query,
-      backgroundSceneId: unit.scene?.id ?? "",
-      retrievalScore: String(unit.retrievalEvidence.score),
-      matchedTokens: unit.retrievalEvidence.matchedTokens.join(","),
-    });
+    const destination = detailDestination(artworkId, position, active);
+    if (!destination) return;
     rememberArtworkDeparture(artworkId, "detail", document.querySelector<HTMLImageElement>("dialog[open] .experience-reading-artwork img"));
-    setDetailNavigation({ returnTo, slow: false });
-    router.push(`/artwork/${encodeURIComponent(artworkId)}?${params.toString()}`);
-  }, [router, snapshot, detailNavigation]);
+    setDetailNavigation({ returnTo: destination.returnTo, slow: false });
+    router.push(destination.href);
+  }, [router, detailNavigation]);
+  const prepareDetail = useCallback((artworkId: string, position: ExperiencePosition, active: ExhibitionSnapshot) => {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (!navigator.onLine || connection?.saveData || ["slow-2g", "2g", "3g"].includes(connection?.effectiveType ?? "")) return;
+    const destination = detailDestination(artworkId, position, active);
+    if (destination) router.prefetch(destination.href);
+  }, [router]);
   const restartHref = buildExperienceEntryHref(snapshot.query);
   const onRestart = useCallback(() => {
     router.push(restartHref);
@@ -123,6 +135,7 @@ export function ExperienceRouteClient({ snapshot, initialPosition, sculptures, c
     handwritingProvider={handwritingProvider}
     initialPosition={routePosition}
     onDetail={onDetail}
+    onPrepareDetail={prepareDetail}
     detailNavigation={detailNavigation ? { slow: detailNavigation.slow, onCancel: cancelDetail } : undefined}
     onMilestone={onMilestone}
     onPositionChange={onPositionChange}

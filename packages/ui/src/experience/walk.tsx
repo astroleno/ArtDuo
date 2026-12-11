@@ -114,7 +114,7 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
       currentBackground: unit.media.backgroundUrl,
       connection: (navigator as Navigator & { connection?: ConnectionHint }).connection,
       reducedMotion,
-      mouseMotion,
+      mouseMotion: mouseMotion && motion.depthInputAvailable,
     });
     const controller = new AbortController(), started = performance.now();
     const backgrounds = new Map([nextUnit, previousUnit].flatMap(candidate => candidate?.media.backgroundUrl
@@ -125,7 +125,7 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
       } }));
     });
     return () => controller.abort();
-  }, [readySeq, roomReadySeq, state.transitionSeq, unit?.exhibition.unitId, unit?.media.backgroundUrl, previousUnit?.media.previewUrl, previousUnit?.media.depthMapUrl, previousUnit?.media.backgroundUrl, previousUnit?.media.backgroundUrlSmall, nextUnit?.media.previewUrl, nextUnit?.media.depthMapUrl, nextUnit?.media.backgroundUrl, nextUnit?.media.backgroundUrlSmall, reducedMotion, mouseMotion]);
+  }, [readySeq, roomReadySeq, state.transitionSeq, unit?.exhibition.unitId, unit?.media.backgroundUrl, previousUnit?.media.previewUrl, previousUnit?.media.depthMapUrl, previousUnit?.media.backgroundUrl, previousUnit?.media.backgroundUrlSmall, motion.depthInputAvailable, nextUnit?.media.previewUrl, nextUnit?.media.depthMapUrl, nextUnit?.media.backgroundUrl, nextUnit?.media.backgroundUrlSmall, reducedMotion, mouseMotion]);
   const markMediaFailed = useCallback(() => {
     window.dispatchEvent(new CustomEvent("artduo:experience-degraded", { detail: { reason: "artwork-media-unavailable", artworkId: unit.artwork.id } }));
     if (unit) dispatch({ type: "MEDIA_FAILED", artworkId: unit.artwork.id });

@@ -36,6 +36,7 @@ export function useRoomMotion(reducedMotion: boolean, paused: boolean, motionAll
   const [input, setInput] = useState<RoomLightInput>({ x: 0, y: 0 });
   const [state, setState] = useState<MotionState>("off");
   const [available, setAvailable] = useState(false);
+  const [hasFinePointer, setHasFinePointer] = useState(false);
   const [visible, setVisible] = useState(true);
   const [message, setMessage] = useState<string>();
   const alive = useRef(true);
@@ -46,11 +47,16 @@ export function useRoomMotion(reducedMotion: boolean, paused: boolean, motionAll
   const enabled = state === "on" || state === "calibrating";
   useEffect(() => {
     alive.current = true;
+    const finePointer = matchMedia("(any-pointer: fine)");
+    const syncPointer = () => setHasFinePointer(finePointer.matches);
+    syncPointer();
+    finePointer.addEventListener("change", syncPointer);
     setAvailable(typeof window.DeviceOrientationEvent !== "undefined" && (navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches));
     const visibility = () => setVisible(document.visibilityState === "visible" && document.hasFocus());
     visibility(); document.addEventListener("visibilitychange", visibility);
     window.addEventListener("focus", visibility); window.addEventListener("blur", visibility);
     return () => {
+      finePointer.removeEventListener("change", syncPointer);
       alive.current = false; window.clearTimeout(pointerTimer.current); document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("focus", visibility); window.removeEventListener("blur", visibility);
     };
@@ -107,5 +113,5 @@ export function useRoomMotion(reducedMotion: boolean, paused: boolean, motionAll
     if (access === "granted") { deviceMotionChosenForVisit = true; setState("calibrating"); }
     else { setState(access === "denied" ? "denied" : "unavailable"); setMessage(access === "denied" ? "未开启感应，可照常观展" : "此设备暂不支持感应，可照常观展"); }
   };
-  return { input, state, available: available && !reducedMotion, enabled, message, setPointer, toggle };
+  return { input, state, depthInputAvailable: hasFinePointer || enabled, available: available && !reducedMotion, enabled, message, setPointer, toggle };
 }

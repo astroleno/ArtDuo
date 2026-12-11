@@ -338,7 +338,7 @@ export function Room({ night = false, unit, index, count, routeNavigation, stage
         hasPrevious={index > 0} hasNext={index < count - 1} onPrevious={onLightboxPrevious} onNext={onLightboxNext}
         onRestoreArtwork={onLightboxRestore}
         onExpandedArtworkReady={setDetailReadyId} previewSource={previewSource} previewLifecycleKey={`${transitionSeq}:${retryToken}`} unit={viewUnit} />
-      <DepthParallaxCanvas active={enhancementsReady && decoded !== null && settledPreview === decoded && mouseMotion && !lightboxExpanded && !plaqueOpen && !mediaFailed && Boolean(unit.media.depthMapUrl)} depthMapUrl={unit.media.depthMapUrl ? experienceImageSource(unit.media.depthMapUrl) : undefined} imageUrl={previewSource} pointer={pointer} reducedMotion={reducedMotion} />
+      <DepthParallaxCanvas active={motion.depthInputAvailable && enhancementsReady && decoded !== null && settledPreview === decoded && mouseMotion && !lightboxExpanded && !plaqueOpen && !mediaFailed && Boolean(unit.media.depthMapUrl)} depthMapUrl={unit.media.depthMapUrl ? experienceImageSource(unit.media.depthMapUrl) : undefined} imageUrl={previewSource} pointer={pointer} reducedMotion={reducedMotion} />
     </div>}
     <div className={`experience-plaque-position ${layout.mobilePlaque ? "is-mobile" : ""}`} data-placement={layout.plaquePlacement} style={{
       left: `${layout.plaque.x}px`, top: `${plaqueTop}px`, width: `${layout.plaque.width}px`,
