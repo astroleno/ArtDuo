@@ -3,16 +3,22 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ARTWORK_SOURCE_LABELS } from "@artduo/contracts";
 
+import { saveArtworkMemory } from "./artwork-memories";
+import { ArtworkStrip } from "./artwork-strip";
 import { createShareCard, downloadShareCard } from "./share-card";
 import type { ExperienceUnit, NarrativeBlock } from "./types";
 import { recordedArtworkCreditLines } from "./artwork-credits";
 import { displaySourceCredit } from "./reading-copy";
 import { observeClosingImage, type ClosingImageState } from "./closing-image";
 
-export function Closing({ closing, omittedUnitCount, lastUnit, reducedMotion, onRevisit, onRestart, keepsake, noScriptText, lookback }: {
+export function Closing({ closing, omittedUnitCount, lastUnit, units, originalNote, exhibitionId, memoryHref, reducedMotion, onRevisit, onRestart, keepsake, noScriptText, lookback }: {
   closing: NarrativeBlock | null;
   omittedUnitCount: number;
   lastUnit?: ExperienceUnit;
+  units?: ExperienceUnit[];
+  originalNote?: string;
+  exhibitionId?: string;
+  memoryHref?: (unitId: string) => string;
   reducedMotion: boolean;
   onRevisit: () => void;
   onRestart: () => void;
@@ -21,6 +27,19 @@ export function Closing({ closing, omittedUnitCount, lastUnit, reducedMotion, on
   lookback?: { title: string; src: string };
 }) {
   const [shareState, setShareState] = useState<"idle" | "generating" | "ready" | "failed">("idle");
+  const [picked, setPicked] = useState(lastUnit?.exhibition.unitId);
+  const selected = units?.find(unit => unit.exhibition.unitId === picked) ?? lastUnit;
+  const [note, setNote] = useState(originalNote ?? "");
+  const [saved, setSaved] = useState<"idle" | "saved" | "failed">("idle");
+  function changed() { setSaved("idle"); setShareState("idle"); setCopied(false); }
+  function save() {
+    if (!selected || !exhibitionId || !memoryHref) return;
+    try {
+      saveArtworkMemory(localStorage, { id: JSON.stringify([exhibitionId, selected.artwork.id]), title: selected.artwork.metadata.title,
+        note: note.trim(), image: selected.media.previewUrl, href: memoryHref(selected.exhibition.unitId), savedAt: Date.now() });
+      setSaved("saved");
+    } catch { setSaved("failed"); }
+  }
   const [copied, setCopied] = useState(false);
   const [enlarged, setEnlarged] = useState(false);
   const lookbackButton = useRef<HTMLButtonElement>(null);
@@ -32,11 +51,11 @@ export function Closing({ closing, omittedUnitCount, lastUnit, reducedMotion, on
   const current = useRef(true);
   useEffect(() => { current.current = true; return () => { current.current = false; }; }, []);
   const imageRef = useRef<HTMLImageElement>(null);
-  const previewUrl = lastUnit?.media.previewUrl;
+  const previewUrl = selected?.media.previewUrl;
   const [image, setImage] = useState<ClosingImageState & { url: string }>();
   const currentImage = image?.url === previewUrl ? image : undefined;
   const imageState = previewUrl ? currentImage?.state ?? "loading" : "failed";
-  const verified = lastUnit?.artwork.media?.verifiedRemoteImage;
+  const verified = selected?.artwork.media?.verifiedRemoteImage;
   const imageRatio = currentImage?.state === "ready" ? currentImage.ratio
     : verified ? verified.width / verified.height : undefined;
   useEffect(() => {
@@ -44,19 +63,20 @@ export function Closing({ closing, omittedUnitCount, lastUnit, reducedMotion, on
     return observeClosingImage(imageRef.current, value => setImage({ url: previewUrl, ...value }));
   }, [previewUrl]);
   const closingText = closing?.text ?? "";
-  const credits = lastUnit ? recordedArtworkCreditLines(lastUnit) : undefined;
-  const fallbackText = [lastUnit?.artwork.metadata.title, credits?.artistLine, ...(credits?.details ?? []), closingText].filter(Boolean).join(" · ");
+  const credits = selected ? recordedArtworkCreditLines(selected) : undefined;
+  const cardLine = originalNote !== undefined ? note.trim() : closingText;
+  const fallbackText = [selected?.artwork.metadata.title, credits?.artistLine, ...(credits?.details ?? []), cardLine].filter(Boolean).join(" · ");
   async function share() {
-    if (!lastUnit || !closing || shareState === "generating") return;
+    if (!selected || !closing || shareState === "generating") return;
     setShareState("generating");
     try {
       const blob = await createShareCard({
-        imageUrl: lastUnit.media.fullUrl,
-        artworkTitle: lastUnit.artwork.metadata.title,
+        imageUrl: selected.media.fullUrl,
+        artworkTitle: selected.artwork.metadata.title,
         artistLine: credits?.artistLine ?? "",
         creditLines: credits?.details,
-        sourceLabel: displaySourceCredit(lastUnit.artwork.metadata.creditLine) ?? ARTWORK_SOURCE_LABELS[lastUnit.artwork.source],
-        closingLine: closingText,
+        sourceLabel: displaySourceCredit(selected.artwork.metadata.creditLine) ?? ARTWORK_SOURCE_LABELS[selected.artwork.source],
+        closingLine: cardLine,
       });
       if (!current.current) return;
       downloadShareCard(blob);
@@ -64,7 +84,7 @@ export function Closing({ closing, omittedUnitCount, lastUnit, reducedMotion, on
     } catch {
       if (!current.current) return;
       setShareState("failed");
-      window.dispatchEvent(new CustomEvent("artduo:experience-degraded", { detail: { reason: "share-card-generation-failed", artworkId: lastUnit.artwork.id } }));
+      window.dispatchEvent(new CustomEvent("artduo:experience-degraded", { detail: { reason: "share-card-generation-failed", artworkId: selected.artwork.id } }));
     }
   }
   async function copyText() {
@@ -76,12 +96,12 @@ export function Closing({ closing, omittedUnitCount, lastUnit, reducedMotion, on
     }
   }
   return <section className="experience-closing" aria-labelledby="experience-closing-title" style={imageRatio ? { "--closing-aspect": imageRatio } as CSSProperties : undefined}>
-    {lastUnit ? <figure className="experience-closing-artwork">
+    {selected ? <figure className="experience-closing-artwork">
       <div className="experience-closing-image" data-image-state={imageState}>
-        {previewUrl ? <img ref={imageRef} alt={lastUnit.artwork.metadata.title} src={previewUrl} /> : null}
+        {previewUrl ? <img ref={imageRef} alt={selected.artwork.metadata.title} src={previewUrl} /> : null}
         {imageState === "failed" ? <p role="status">作品图片暂时无法显示</p> : null}
       </div>
-      <figcaption>{lastUnit.artwork.metadata.title}
+      <figcaption>{selected.artwork.metadata.title}
         {credits?.artistLine ? <span>{credits.artistLine}</span> : null}
         {credits?.details.map(line => <span key={line}>{line}</span>)}
       </figcaption>
@@ -107,7 +127,15 @@ export function Closing({ closing, omittedUnitCount, lastUnit, reducedMotion, on
         <p id="experience-lookback-title">{lookback.title}</p>
       </dialog> : null}
     </> : null}
-    <p className="experience-closing-meta">可以回看，也可以把最后一件作品保存下来。</p>
+    {Boolean(units?.length) && units && memoryHref ? <fieldset className="artduo-memory-composer" disabled={shareState === "generating"}>
+      <legend>选一幅想留下的画</legend>
+      {units.length > 1 ? <ArtworkStrip units={units} current={selected?.exhibition.unitId ?? ""} onSelect={unit => {
+        setPicked(unit.exhibition.unitId); changed();
+      }} /> : null}
+      <label>写给此刻的自己<textarea maxLength={240} rows={2} value={note} onChange={event => { setNote(event.target.value); changed(); }} /></label>
+      <button type="button" onClick={save}>留在我的长廊</button>
+      <small role="status">{saved === "saved" ? "已保存，可从入口打开我的长廊。" : saved === "failed" ? "本设备暂时无法保存，可以导出分享图。" : "留念仅保存在当前浏览器。"}</small>
+    </fieldset> : <p className="experience-closing-meta">可以回看，也可以把最后一件作品保存下来。</p>}
     <div className="experience-closing-actions">
       <button onClick={onRevisit} type="button">回看最后一件</button>
       <button onClick={onRestart} type="button">重新选一组</button>

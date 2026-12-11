@@ -619,3 +619,30 @@
   .experience-waiting.is-arriving, .experience-waiting.is-arriving .experience-waiting-copy, .experience-waiting-line::before, .experience-preface-text,
   .experience-preface-actions > button:first-child, .experience-preface-backdrop { animation: none; }
 }
+
+/* Gallery navigation and personal artwork cards share the printed exhibition palette. */
+.artduo-read-cue { display: block; color: #624d30; font: 500 11px/1.45 system-ui, sans-serif; }
+.artduo-route-trigger, .memory-gallery-trigger { min-height: 44px; border: 0; padding: 4px 8px; color: inherit; background: transparent; font: inherit; cursor: pointer; }
+.artduo-route-trigger { color: #efdfc4; font-variant-numeric: tabular-nums; }
+.memory-gallery-trigger { margin-inline-start: 18px; font-size: 13px; }
+.artduo-gallery-dialog { box-sizing: border-box; width: min(640px, calc(100vw - 32px)); max-height: 80dvh; margin: auto; padding: clamp(18px, 4vw, 32px); overflow: auto; border: 1px solid #bcb19e; background: #f3efe7; color: #332c23; box-shadow: 0 16px 60px #18150e55; }
+.artduo-gallery-dialog::backdrop { background: #17161099; }
+.artduo-gallery-dialog header, .memory-gallery-grid footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.artduo-gallery-dialog header h2, .artduo-memory-composer legend { font: 500 20px/1.5 Georgia, "Songti SC", serif; }
+.artduo-gallery-dialog header button, .memory-gallery-grid footer button, .artduo-memory-composer > button { border: 0; background: transparent; color: inherit; padding: 8px 4px; min-height: 44px; cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 4px; }
+.artduo-artwork-strip { display: flex; gap: 8px; overflow-x: auto; max-width: 100%; padding: 7px 3px; scrollbar-width: thin; }
+.artduo-artwork-strip button { flex: 0 0 96px; min-width: 0; padding: 5px; border: 1px solid transparent; color: inherit; background: transparent; text-align: start; cursor: pointer; }
+.artduo-artwork-strip button[aria-pressed="true"] { border-color: currentColor; }
+.artduo-artwork-strip img { display: block; width: 100%; height: 66px; object-fit: contain; background: #92857121; }
+.artduo-artwork-strip span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 4px; font-size: 12px; }
+.artduo-memory-composer { box-sizing: border-box; min-width: 0; margin: 18px 0; padding: 10px 0; border: 0; border-block: 1px solid #92857166; }
+.artduo-memory-composer label, .artduo-memory-composer small { display: block; margin-top: 8px; font-size: 13px; }
+.artduo-memory-composer textarea { box-sizing: border-box; width: 100%; margin-top: 6px; padding: 10px; border: 1px solid #92857188; background: transparent; color: inherit; font: inherit; resize: vertical; }
+.memory-gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 24px; padding-top: 12px; }
+.memory-gallery-grid img { width: 100%; height: 145px; object-fit: contain; background: #e8e2d7; }
+.memory-gallery-grid time { display: block; margin-top: 10px; font-size: 12px; }
+.memory-gallery-grid h3 { font: 500 17px/1.4 Georgia, "Songti SC", serif; }
+.memory-gallery-grid p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.memory-gallery-grid footer { font-size: 13px; }
+.memory-gallery-grid footer a { color: inherit; }
+.artduo-gallery-dialog { font: 400 15px/1.55 system-ui, sans-serif; letter-spacing: normal; }

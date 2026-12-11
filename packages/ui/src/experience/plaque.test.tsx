@@ -78,7 +78,7 @@ function renderLabel(metadata: Partial<ExperienceUnit["artwork"]["metadata"]>, a
 test("missing or blank credit, year and dimensions create no label lines or empty reader rows", () => {
   for (const metadata of [{}, { artistDisplayName: "  \n ", yearLabel: "   ", dimensions: "\t  " }]) {
     const { markup, visible } = renderLabel({ ...metadata, medium: "Oil on canvas", culture: "French", creditLine: "Museum credit" });
-    assert.equal(visible, "<strong>A work</strong>");
+    assert.equal(visible, '<strong>A work</strong><small class="artduo-read-cue">读展签 ›</small>');
     assert.doesNotMatch(markup, /experience-reading-byline|馆方尺寸|作者尚待核实|尺寸尚待核实/u);
     for (const text of ["Oil on canvas", "French", "Museum credit"]) assert.ok(markup.includes(text));
   }

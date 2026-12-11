@@ -22,12 +22,14 @@ function LabelLines({ title, artistName, yearLabel, opening = false }: { title: 
     <strong>{title}</strong>
     {artistName ? <span className="experience-plaque-artist">{artistName}</span> : null}
     {opening || yearLabel ? <span className="experience-plaque-period" role={opening ? "status" : undefined}>{opening ? "正在打开… · 取消" : yearLabel}</span> : null}
+    {!opening ? <small className="artduo-read-cue">读展签 ›</small> : null}
   </>;
 }
 
 export type PlaqueArtwork = Pick<ExperienceUnit, "displayCredits" | "caption" | "curatorNote" | "media"> & { artwork: Pick<ExperienceUnit["artwork"], "id" | "metadata"> };
 
-export function Plaque({ unit, previewSource, backgroundSource, expanded, onToggle, onDetail, detailNavigation, onSizeChange, measureWidth = 188, artworkKind = "painting", referrerPolicy }: {
+export function Plaque({ readingMotion = false, unit, previewSource, backgroundSource, expanded, onToggle, onDetail, detailNavigation, onSizeChange, measureWidth = 188, artworkKind = "painting", referrerPolicy }: {
+  readingMotion?: boolean;
   unit: PlaqueArtwork;
   previewSource?: string;
   backgroundSource?: string;
@@ -60,6 +62,7 @@ export function Plaque({ unit, previewSource, backgroundSource, expanded, onTogg
   const measureRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const actionId = useId();
+  const readerBounds = useRef<DOMRect | undefined>(undefined);
   const closeReader = useOverlayHistory(expanded, () => { detailNavigation?.onCancel(); onToggle(); });
   useLayoutEffect(() => {
     if (!onSizeChange) return;
@@ -94,13 +97,26 @@ export function Plaque({ unit, previewSource, backgroundSource, expanded, onTogg
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
+    const wallImage = triggerRef.current?.closest(".experience-room")?.querySelector<HTMLElement>(".immersive-artwork-frame");
+    function arrive(element?: HTMLElement | null, from?: DOMRect) {
+      if (!element || !from || !readingMotion || !element.animate) return;
+      const to = element.getBoundingClientRect();
+      if (!to.width || !to.height || !from.width || !from.height) return;
+      const x = from.left + from.width / 2 - to.left - to.width / 2;
+      const y = from.top + from.height / 2 - to.top - to.height / 2;
+      element.animate([{ translate: `${x}px ${y}px`, scale: String(from.width / to.width) }, { translate: "0px", scale: "1" }],
+        { duration: 210, easing: "cubic-bezier(.2,.7,.3,1)" });
+    }
     if (expanded && readingImageState !== "loading" && !dialog.open) {
+      const from = wallImage?.getBoundingClientRect();
       dialog.showModal();
+      readerBounds.current = readingImageRef.current?.getBoundingClientRect();
+      arrive(readingImageRef.current, from);
       // A closed dialog has no scroll box; reset only after it is laid out.
       if (readingBodyRef.current) readingBodyRef.current.scrollTop = 0;
     }
-    else if (!expanded && dialog.open) { dialog.close(); triggerRef.current?.focus({ preventScroll: true }); }
-  }, [expanded, readingImageState]);
+    else if (!expanded && dialog.open) { dialog.close(); arrive(wallImage, readerBounds.current); triggerRef.current?.focus({ preventScroll: true }); }
+  }, [expanded, readingImageState, readingMotion]);
   return <><section className="experience-plaque" aria-label={`展签：${metadata.title}`}>
     <button ref={triggerRef} aria-describedby={actionId} aria-expanded={expanded} aria-busy={opening} aria-haspopup="dialog" className="experience-plaque-heading" onClick={onToggle} type="button">
       <LabelLines {...labelLines} opening={opening} />

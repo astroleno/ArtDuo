@@ -1,7 +1,7 @@
 "use client";
 
 import { appPath } from "@artduo/contracts";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from "react";
 
 import { ImageLightbox } from "../immersive/image-lightbox";
 import type { ImmersiveGalleryUnit } from "../immersive/scene-orchestrator";
@@ -27,10 +27,11 @@ function isCurrentPreviewNode(image: HTMLImageElement, source: string) {
   return image.isConnected && image.currentSrc === new URL(source, image.baseURI).href;
 }
 
-export function Room({ unit, index, count, stage, stageLabel, entryHref = "/?view=experience", reducedMotion, motion, mouseMotion, plaqueOpen, onTogglePlaque, onDetail, detailNavigation, onPrevious, onNext, onSculptureInvitation, onLightboxNext, onLightboxPrevious, onLightboxRestore, onRetryMedia, onMediaFailed, onLightboxChange, onArtworkReady, onRoomReady, mediaFailed, transitioning = false, transition, transitionSeq, pace = "steady" }: {
+export function Room({ unit, index, count, routeNavigation, stage, stageLabel, entryHref = "/?view=experience", reducedMotion, motion, mouseMotion, plaqueOpen, onTogglePlaque, onDetail, detailNavigation, onPrevious, onNext, onSculptureInvitation, onLightboxNext, onLightboxPrevious, onLightboxRestore, onRetryMedia, onMediaFailed, onLightboxChange, onArtworkReady, onRoomReady, mediaFailed, transitioning = false, transition, transitionSeq, pace = "steady" }: {
   unit: ExperienceUnit;
   index: number;
   count: number;
+  routeNavigation?: ReactNode;
   stageLabel?: string;
   stage?: ExperienceStage;
   entryHref?: string;
@@ -318,7 +319,7 @@ export function Room({ unit, index, count, stage, stageLabel, entryHref = "/?vie
     <AtmosphereLayer reducedMotion={!motionAllowed} tone={unit.scene?.visual_profile.lighting[0] ?? "warm"} />
     <header className="experience-room-header">
       <a aria-label="ArtDuo，返回入口" className="experience-mark" href={appPath(entryHref)}>ArtDuo</a>
-      <div className="experience-room-meta"><span>{unit.scene?.asset.label_cn ?? "静光展厅"}</span><span>{String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}</span></div>
+      <div className="experience-room-meta"><span>{unit.scene?.asset.label_cn ?? "静光展厅"}</span>{routeNavigation ?? <span>{String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}</span>}</div>
     </header>
     {mediaFailed && !lightboxExpanded ? <div className="experience-media-fallback" role="status">
       <p>这件作品暂时无法载入，展签和路线仍可继续。</p><button onClick={retryMedia} type="button">重试载入</button>
@@ -338,7 +339,7 @@ export function Room({ unit, index, count, stage, stageLabel, entryHref = "/?vie
       height: `${layout.plaque.height}px`,
       "--plaque-max-height": `${layout.plaque.height}px`,
     } as CSSProperties}>
-      <Plaque unit={unit} previewSource={experienceImageSource(unit.media.previewUrl)} backgroundSource={unit.media.backgroundUrl ? experienceImageSource(unit.media.backgroundUrl) : undefined} expanded={plaqueOpen} onToggle={onTogglePlaque} onDetail={onDetail} detailNavigation={detailNavigation} onSizeChange={plaqueMeasured} measureWidth={plaqueMeasureWidth} />
+      <Plaque readingMotion={motionAllowed} unit={unit} previewSource={experienceImageSource(unit.media.previewUrl)} backgroundSource={unit.media.backgroundUrl ? experienceImageSource(unit.media.backgroundUrl) : undefined} expanded={plaqueOpen} onToggle={onTogglePlaque} onDetail={onDetail} detailNavigation={detailNavigation} onSizeChange={plaqueMeasured} measureWidth={plaqueMeasureWidth} />
     </div>
     <nav className="experience-walk-controls" aria-label="作品导航">
       <button aria-label="上一件作品" disabled={index === 0} onClick={onPrevious} type="button">← <span>上一件</span></button>

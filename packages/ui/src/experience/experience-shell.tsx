@@ -48,9 +48,10 @@ function useReducedMotion(): boolean {
   return reduced;
 }
 
-export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, onPositionChange, onDetail, detailNavigation, onRestart, restartHref, onMilestone, handwritingProvider, sculptureWorks = NO_SCULPTURES, sculptureScenes = NO_SCULPTURE_SCENES, sculptureNarrator }: {
+export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memoryHref, onPositionChange, onDetail, detailNavigation, onRestart, restartHref, onMilestone, handwritingProvider, sculptureWorks = NO_SCULPTURES, sculptureScenes = NO_SCULPTURE_SCENES, sculptureNarrator }: {
   snapshot: ExhibitionSnapshot;
   initialPosition: ExperiencePosition;
+  memoryHref?: (active: ExhibitionSnapshot, unitId: string) => string;
   onPositionChange: (position: ExperiencePosition, snapshot: ExhibitionSnapshot) => void;
   onDetail: (artworkId: string, position: ExperiencePosition, snapshot: ExhibitionSnapshot) => void;
   detailNavigation?: DetailNavigation;
@@ -409,6 +410,10 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, onPos
     {isClosing ? <Closing
       key={closingIdentity}
       lastUnit={lastUnit}
+      units={snapshot.units}
+      originalNote={snapshot.query}
+      exhibitionId={snapshot.curationId ?? snapshot.exhibitionId}
+      memoryHref={memoryHref ? unitId => memoryHref(snapshot, unitId) : undefined}
       closing={presentedClosing}
       noScriptText={viewing.hydrated ? undefined : ending.block.text}
       lookback={lookback && earlier && preview ? { title: earlier.artwork.metadata.title, src: preview.data } : undefined}

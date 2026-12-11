@@ -114,6 +114,7 @@ export function ExperienceRouteClient({ snapshot, initialPosition, sculptures, c
     }
   }, [freshCuration, observeExperience, snapshot.releaseVersion]);
   return <ExperienceShell
+    memoryHref={(active, unitId) => appPath(experienceHrefForPosition(active, { phase: "walk", unitId }))}
     sculptureWorks={sculptures.works}
     sculptureScenes={sculptures.scenes}
     sculptureNarrator={requestSculptureNarrative}
