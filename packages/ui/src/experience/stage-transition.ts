@@ -39,11 +39,12 @@ export function stageTransitionProfile(input: {
 }
 
 export function stageTransitionKeyframes(profile: StageTransitionProfile) {
+  const enter = profile.direction === "backward" ? "-10px" : "10px";
   switch (profile.kind) {
     case "neutral": return {};
-    case "continue": return { artwork: [{ opacity: .84 }, { opacity: 1 }], easing: "ease-out" };
+    case "continue": return { artwork: [{ opacity: .84, translate: enter }, { opacity: 1, translate: "0px" }], easing: "ease-out" };
     case "turn": return {
-      artwork: [{ opacity: .72 }, { opacity: .94, offset: .64 }, { opacity: 1 }],
+      artwork: [{ opacity: .72, translate: enter }, { opacity: .94, offset: .64 }, { opacity: 1, translate: "0px" }],
       shade: [{ opacity: .85 }, { opacity: .96, offset: .68 }, { opacity: 1 }],
       wall: [{ transform: `translateX(${profile.wallOffsetPx}px)` }, { transform: "translateX(0px)" }],
       easing: "cubic-bezier(.2,.7,.3,1)",

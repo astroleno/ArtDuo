@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
 import type { ExperienceEvent, ExperienceState } from "./state";
 import type { DetailNavigation, ExhibitionSnapshot, NarrativeBlock } from "./types";
+import { ArtworkStrip } from "./artwork-strip";
 import { Room } from "./room";
 import { ViewingControls } from "./viewing-controls";
 import type { ViewingSession, ViewingPreference, ViewingPace } from "./viewing-session";
@@ -57,6 +58,8 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
   const [exhibitionOpen, setExhibitionOpen] = useState(false);
   useEffect(() => { onPrefaceVisibilityChange(settingsOpen && exhibitionOpen); }, [settingsOpen, exhibitionOpen, onPrefaceVisibilityChange]);
   useEffect(() => () => onPrefaceVisibilityChange(false), [onPrefaceVisibilityChange]);
+  const routeDialog = useRef<HTMLDialogElement>(null);
+  const [routeOpen, setRouteOpen] = useState(false);
   const settingsRef = useRef<HTMLDialogElement>(null);
   const settingsTrigger = useRef<HTMLButtonElement>(null);
   const restoreSettingsFocus = useRef(true);
@@ -140,7 +143,19 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
         <ViewingControls session={viewingSession} onPreference={onPreference} onCancel={onCancelPreference} onTogglePace={onTogglePace} onClear={onClearObservations} storageAvailable={storageAvailable} />
       </details>
     </dialog>
+    <dialog ref={routeDialog} className="artduo-gallery-dialog" aria-label="本场作品" onKeyDown={event => event.stopPropagation()}
+      onClose={() => { setRouteOpen(false); onReadingChange(false); }}>
+      <header><h2>本场作品</h2><button type="button" onClick={() => routeDialog.current?.close()}>关闭</button></header>
+      {routeOpen ? <ArtworkStrip units={snapshot.units} current={unit.exhibition.unitId} onSelect={selected => {
+        routeDialog.current?.close();
+        dispatch({ type: "SELECT_UNIT", unitId: selected.exhibition.unitId });
+      }} /> : null}
+    </dialog>
     <Room
+      routeNavigation={snapshot.units.length > 1 ? <button type="button" className="artduo-route-trigger" aria-label={`查看本场作品，第 ${index + 1} 件，共 ${snapshot.units.length} 件`}
+        aria-haspopup="dialog" onClick={() => { setRouteOpen(true); onReadingChange(true); routeDialog.current?.showModal(); }}>
+        {String(index + 1).padStart(2, "0")} / {String(snapshot.units.length).padStart(2, "0")} ⌄
+      </button> : undefined}
       count={snapshot.units.length}
       entryHref={`/?${new URLSearchParams({ view: "experience", query: snapshot.query }).toString()}`}
       index={index}
