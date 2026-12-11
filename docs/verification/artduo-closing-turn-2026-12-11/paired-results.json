@@ -1,0 +1,561 @@
+{
+  "baselineCommit": "086acf0",
+  "inputs": {
+    "mode": "replay",
+    "selectionModes": [
+      "rules"
+    ],
+    "releaseVersion": "2026-11-19-open-gap-739",
+    "fixtureSha256": "f4cf53c11fe4464716b126fef0b3d602a655fee78a6557644180c886bad62ff3",
+    "releaseManifestSha256": "f8a100901e91fd9f112869e1323f71391d673b531c42e088d7a1f1b394c23e28",
+    "flashLedgerSha256": "dafabf4e38d223de7e0cf37aa90d4e7aa4e9ad20c45a6212af6a6fb17b5928f5",
+    "flashLedgerVersion": "affect-v1-30d1ba7ae9fbd437",
+    "excludedReadingModels": [],
+    "readings": {
+      "rules": "artworkOffering",
+      "flash": "DeepSeek Flash image readings; shares a model family with Flash judging"
+    }
+  },
+  "plans": [
+    {
+      "index": 1,
+      "query": "连着忙了好几天,想先缓口气。只看莫奈的三幅户外油画,按从近处到远处的观看节奏安排。",
+      "before": [
+        "artic-16568",
+        "artic-64818",
+        "getty-9a9cebf1-6d57-4153-aeac-3d5aa0ad9b2c"
+      ],
+      "stageIndices": [
+        0,
+        1,
+        2
+      ],
+      "substitutions": [],
+      "materialTurns": []
+    },
+    {
+      "index": 2,
+      "query": "想看三幅有水的画,不要人物,也不要船。",
+      "before": [
+        "smk-KMS7385",
+        "artic-153993",
+        "smk-KMS8272"
+      ],
+      "stageIndices": [
+        0,
+        2,
+        4
+      ],
+      "substitutions": [],
+      "materialTurns": [
+        {
+          "toPosition": 2,
+          "target": 0.1,
+          "before": 0.1,
+          "after": 0.1
+        },
+        {
+          "toPosition": 3,
+          "target": -0.15,
+          "before": 0.0,
+          "after": 0.0
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "query": "想看三幅莫奈画的中国古代水墨肖像。",
+      "before": [],
+      "stageIndices": [],
+      "substitutions": [],
+      "materialTurns": []
+    },
+    {
+      "index": 4,
+      "query": "脑子有点乱,想看两幅建筑版画,只比较空间透视和黑白明暗,不要油画,也不用安慰我。",
+      "before": [
+        "smk-KKSgb13036",
+        "smithsonian_asian-fsg_F1903.23"
+      ],
+      "stageIndices": [
+        0,
+        3
+      ],
+      "substitutions": [],
+      "materialTurns": []
+    },
+    {
+      "index": 5,
+      "query": "今天并不难过,只想安静看三幅水景:不要人物、船只。序言和注脚聊水面、光线与构图,不需要情绪引导。",
+      "before": [
+        "smk-DEP693",
+        "smk-KMS7385",
+        "artic-153993"
+      ],
+      "stageIndices": [
+        0,
+        1,
+        2
+      ],
+      "substitutions": [],
+      "materialTurns": []
+    },
+    {
+      "index": 6,
+      "query": "有点想念家人,想看两幅人物肖像版画,重点看脸部和手势,不要油画,不必劝我振作。",
+      "before": [
+        "smk-KKSgb12787",
+        "smithsonian_asian-fsg_F1898.221"
+      ],
+      "stageIndices": [
+        0,
+        3
+      ],
+      "substitutions": [],
+      "materialTurns": []
+    },
+    {
+      "index": 7,
+      "query": "心情还行",
+      "before": [
+        "smk-KMS7220",
+        "smk-KMS7385",
+        "smk-KKS9475",
+        "rijksmuseum-200109354",
+        "smk-KMS3998",
+        "getty-10d29cd8-192d-4d4d-b2e9-3188b7f9ba50"
+      ],
+      "stageIndices": [
+        0,
+        1,
+        2,
+        2,
+        3,
+        3
+      ],
+      "substitutions": [],
+      "materialTurns": []
+    },
+    {
+      "index": 8,
+      "query": "最近一直在硬撑,像被抽空了。想看六幅作品,先停下来,再留一点变化的余地,不要战争、死亡、宗教,也别催我开心。",
+      "before": [
+        "artic-28560",
+        "artic-73054",
+        "smk-KMS355",
+        "met-35994",
+        "artic-64818",
+        "smk-KMS1685"
+      ],
+      "stageIndices": [
+        0,
+        1,
+        2,
+        2,
+        3,
+        4
+      ],
+      "substitutions": [],
+      "materialTurns": [
+        {
+          "toPosition": 6,
+          "target": -0.15,
+          "before": 0.0,
+          "after": 0.0
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "query": "忙了一天,有点累。想看六幅画,别太沉重。",
+      "before": [
+        "smk-KMS7245",
+        "artic-25806",
+        "smk-KMS9107",
+        "smk-KKS1964-288",
+        "smk-KMS3998",
+        "smk-KMS1647"
+      ],
+      "stageIndices": [
+        0,
+        1,
+        2,
+        2,
+        3,
+        4
+      ],
+      "substitutions": [],
+      "materialTurns": [
+        {
+          "toPosition": 6,
+          "target": -0.15,
+          "before": -0.17,
+          "after": -0.17
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "query": "今天很开心,想看两幅色彩丰富的花卉静物油画,只比较花和瓶器的构图,不要把开心变成平静。",
+      "before": [
+        "met-436293",
+        "met-922227"
+      ],
+      "stageIndices": [
+        0,
+        3
+      ],
+      "substitutions": [],
+      "materialTurns": []
+    },
+    {
+      "index": 11,
+      "query": "今天心情还不错,就想随便看看六幅画。",
+      "before": [
+        "smk-KMS3998",
+        "smk-KMS511",
+        "rijksmuseum-200107782",
+        "rijksmuseum-20015971",
+        "smk-KMS4773",
+        "smk-KKS7921"
+      ],
+      "stageIndices": [
+        0,
+        1,
+        2,
+        2,
+        3,
+        3
+      ],
+      "substitutions": [],
+      "materialTurns": [
+        {
+          "toPosition": 5,
+          "target": -0.15,
+          "before": -0.17,
+          "after": -0.17
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "query": "安静的月光",
+      "before": [
+        "smk-KMS3127",
+        "rijksmuseum-200116909",
+        "rijksmuseum-200107781",
+        "met-438417",
+        "artic-7688"
+      ],
+      "stageIndices": [
+        0,
+        1,
+        2,
+        2,
+        3
+      ],
+      "substitutions": [],
+      "materialTurns": [
+        {
+          "toPosition": 5,
+          "target": -0.1,
+          "before": 0.0,
+          "after": 0.0
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "query": "这周一直在硬撑,有点被掏空,想找个地方安静地待一会儿",
+      "before": [
+        "smk-KKSgb13036",
+        "smk-KMS3359",
+        "smk-KMS7426",
+        "smk-KMS9216",
+        "smk-KMS4224",
+        "smk-KMS9203"
+      ],
+      "stageIndices": [
+        0,
+        1,
+        2,
+        2,
+        3,
+        4
+      ],
+      "substitutions": [],
+      "materialTurns": []
+    },
+    {
+      "index": 14,
+      "query": "我想在清晨的河岸边,看一组有树影、微风和明亮天空的画。",
+      "before": [
+        "smk-KMS3619",
+        "rijksmuseum-200116893",
+        "artic-79037",
+        "rijksmuseum-200117832",
+        "artic-57191",
+        "artic-27992"
+      ],
+      "stageIndices": [
+        0,
+        1,
+        2,
+        2,
+        3,
+        4
+      ],
+      "substitutions": [],
+      "materialTurns": [
+        {
+          "toPosition": 3,
+          "target": 0.1,
+          "before": 0.0,
+          "after": 0.0
+        },
+        {
+          "toPosition": 6,
+          "target": -0.1,
+          "before": 0.07,
+          "after": 0.07
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "query": "今天格外想念家里人,想看两幅人物肖像版画。重点比较脸部和手势,不要油画,也不必劝我振作。",
+      "before": [
+        "smk-KKSgb12787",
+        "smithsonian_asian-fsg_F1898.221"
+      ],
+      "stageIndices": [
+        0,
+        4
+      ],
+      "substitutions": [],
+      "materialTurns": []
+    },
+    {
+      "index": 16,
+      "query": "今天有件好事,想看六幅明亮、有生气的画。",
+      "before": [
+        "artic-97292",
+        "cma-152014",
+        "artic-39479",
+        "cma-148378",
+        "smk-KMS3998",
+        "artic-64715"
+      ],
+      "stageIndices": [
+        0,
+        1,
+        2,
+        2,
+        3,
+        4
+      ],
+      "substitutions": [],
+      "materialTurns": [
+        {
+          "toPosition": 2,
+          "target": 0.1,
+          "before": 0.35,
+          "after": 0.35
+        },
+        {
+          "toPosition": 6,
+          "target": -0.2,
+          "before": 0.0,
+          "after": 0.0
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "query": "我只是好奇,想看两幅莫奈油画,但也不要莫奈的作品;保留这两个条件,不要换成其他画家凑数。",
+      "before": [],
+      "stageIndices": [],
+      "substitutions": [],
+      "materialTurns": []
+    },
+    {
+      "index": 18,
+      "query": "想看两幅人物肖像,重点看手的姿态。",
+      "before": [
+        "smk-KKS17964",
+        "rijksmuseum-200117070"
+      ],
+      "stageIndices": [
+        0,
+        4
+      ],
+      "substitutions": [],
+      "materialTurns": []
+    },
+    {
+      "index": 19,
+      "query": "最近有些焦虑,想看两幅建筑版画,认真看透视和明暗,不要油画,不用安慰我。",
+      "before": [
+        "smk-KKSgb13036",
+        "smithsonian_asian-fsg_F1903.23"
+      ],
+      "stageIndices": [
+        0,
+        4
+      ],
+      "substitutions": [],
+      "materialTurns": []
+    },
+    {
+      "index": 20,
+      "query": "刚拿到offer,开心得想跳起来!想看点明亮热烈、有能量的画",
+      "before": [
+        "cma-164466",
+        "cma-152014",
+        "artic-97292",
+        "smk-KKS1960-741",
+        "met-436927",
+        "smk-KMS3827"
+      ],
+      "stageIndices": [
+        0,
+        1,
+        2,
+        2,
+        3,
+        3
+      ],
+      "substitutions": [
+        {
+          "position": 5,
+          "work": "smk-KMS8654"
+        }
+      ],
+      "materialTurns": [
+        {
+          "toPosition": 3,
+          "target": -0.18,
+          "before": -0.35,
+          "after": -0.35
+        },
+        {
+          "toPosition": 5,
+          "target": -0.15,
+          "before": 0.42,
+          "after": -0.08
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "query": "刚分手,想先好好难过一阵,别急着安慰我,最后再给我一点点希望",
+      "before": [
+        "smk-KMS8677",
+        "smk-DEP15",
+        "smk-KMS355",
+        "smk-KMS3258",
+        "artic-64715",
+        "smk-KMS8272"
+      ],
+      "stageIndices": [
+        0,
+        1,
+        2,
+        2,
+        3,
+        3
+      ],
+      "substitutions": [],
+      "materialTurns": []
+    },
+    {
+      "index": 22,
+      "query": "今天有点失落,想看三幅森林版画,不要战争、死亡。只看树木、道路和明暗,不用安慰,也不用劝我开心起来。",
+      "before": [
+        "smk-KKS21148",
+        "smk-KKS21313",
+        "smk-KKS13637"
+      ],
+      "stageIndices": [
+        0,
+        1,
+        2
+      ],
+      "substitutions": [],
+      "materialTurns": []
+    },
+    {
+      "index": 23,
+      "query": "今天有些失落,想看三幅森林版画,不要战争和死亡,只看树木、道路和明暗,不用安慰,也不用劝我开心起来。",
+      "before": [
+        "smk-KKS13637",
+        "smk-KKS21313",
+        "smk-KKS21148"
+      ],
+      "stageIndices": [
+        0,
+        2,
+        3
+      ],
+      "substitutions": [],
+      "materialTurns": [
+        {
+          "toPosition": 2,
+          "target": 0.1,
+          "before": 0.1,
+          "after": 0.1
+        },
+        {
+          "toPosition": 3,
+          "target": -0.1,
+          "before": -0.1,
+          "after": -0.1
+        }
+      ]
+    },
+    {
+      "index": 24,
+      "query": "想看三幅莫奈的户外油画,留意水面和光。",
+      "before": [
+        "artic-16568",
+        "artic-14598",
+        "artic-14620"
+      ],
+      "stageIndices": [
+        0,
+        1,
+        2
+      ],
+      "substitutions": [],
+      "materialTurns": [
+        {
+          "toPosition": 2,
+          "target": 0.1,
+          "before": 0.07,
+          "after": 0.07
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "query": "今天有点兴奋,想看两幅花卉静物油画,颜色丰富一点,只聊花与瓶器的构图,不要劝我平静下来。",
+      "before": [
+        "artic-110982",
+        "met-436293"
+      ],
+      "stageIndices": [
+        0,
+        4
+      ],
+      "substitutions": [],
+      "materialTurns": [
+        {
+          "toPosition": 2,
+          "target": -0.15,
+          "before": -0.37,
+          "after": -0.37
+        }
+      ]
+    }
+  ]
+}

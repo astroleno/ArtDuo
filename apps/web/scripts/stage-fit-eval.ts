@@ -13,6 +13,7 @@ import { createCurationChatStream, readCurationChatConfig } from "../../api/src/
 import { loadWebReleaseCatalog, type WebArtwork } from "../lib/release-catalog";
 import { selectForCurationStages } from "../lib/semantic-selection";
 import { requestStageRerank } from "../lib/stage-rerank";
+import { refineClosingTurn } from "../lib/closing-turn";
 import { refineAfterglow } from "../lib/afterglow-selection";
 import { withCurationVisualCorrections } from "../lib/curation-visual-corrections";
 import { artworkOffering } from "../lib/artwork-offering";
@@ -161,13 +162,15 @@ async function replay(catalog: ReturnType<typeof loadWebReleaseCatalog>, plans: 
         title: catalog.artworkById.get(item.artworkId)!.title, stage: item.stageIndex }));
       const seedWorks = toWorks(assignments);
       const ending = selection.stagePools && refineAfterglow({ catalog, query, plan, assignments, pools: selection.stagePools });
-      const finale = ending ?? assignments;
+      const closing = ranking?.experiment?.variant === "observation" && selection.stagePools
+        ? refineClosingTurn({ catalog, query, plan, assignments: ending ?? assignments, pools: selection.stagePools }) : undefined;
+      const finale = closing ?? ending ?? assignments;
       const order = orderExperiment && tryStageOrder({ query, plan, assignments: finale, modelOrdered: rerank?.status === "accepted",
         ruleReading: id => { const artwork = catalog.artworkById.get(id); return artwork && artworkOffering(artwork); } });
       const ordering = order ? { considered: order.considered, improved: order.improved,
         protectedOrder: order.protectedOrder, swap: order.swap } : undefined;
       results.push({ query, stages: plan.stages.map((stage) => stage.label), rerank, seedWorks,
-        selectionMode: rerank?.status === "accepted" ? "model" : "rules", works: order ? toWorks(order.assignments) : ending ? toWorks(ending) : seedWorks, ordering });
+        selectionMode: rerank?.status === "accepted" ? "model" : "rules", works: order ? toWorks(order.assignments) : toWorks(finale), ordering });
     }
     return { results, ranking: requestedRanking ? { requested: requestedRanking, effective: ranking?.experiment?.variant ?? "baseline",
       fallback: ranking?.fallback, observation: ranking?.observation, parameters: STAGE_VECTOR_PARAMETERS } : undefined };
