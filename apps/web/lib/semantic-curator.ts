@@ -127,6 +127,7 @@ export function readSavedCuration(catalog: WebReleaseCatalog, curationId: string
 
 export async function curateExhibition(input: {
   catalog: WebReleaseCatalog; query: string; curationId?: string; rootDir?: string;
+  onSource?: (source: "fresh" | "lookup" | "restore") => void;
   /** Explicit test seams never change the production model identity. */
   stream?: ChatStream; intentModel?: string; encoder?: SemanticEncoder;
   retrievalTimeoutMs?: number; stageChoiceTimeoutMs?: number;
@@ -140,6 +141,7 @@ export async function curateExhibition(input: {
     try {
       const restored = readSavedCuration(input.catalog, input.curationId, query, rootDir);
       observability?.outcome("restore-success");
+      input.onSource?.("restore");
       return restored;
     } catch (error) {
       observability?.outcome("restore-failure");
@@ -162,6 +164,7 @@ export async function curateExhibition(input: {
       const found = readSavedCuration(input.catalog, JSON.parse(readFileSync(lookup, "utf8")) as string, query, rootDir);
       if (found.record.selectionVersion !== selectionVersion || found.record.observationChecksum !== observation?.checksum || found.record.degraded.length) throw new TypeError("Invalid successful curation lookup");
       observability?.outcome("lookup-hit");
+      input.onSource?.("lookup");
       return found;
     } catch { observability?.outcome("lookup-damaged"); }
   }
@@ -169,6 +172,7 @@ export async function curateExhibition(input: {
   const previous = inFlight.get(pendingKey);
   if (previous) {
     observability?.outcome("pending-join");
+    input.onSource?.("lookup");
     return previous;
   }
   const now = input.now ?? Date.now;
@@ -183,6 +187,7 @@ export async function curateExhibition(input: {
       if (backoff.invalidCount === 2) {
         observability?.outcome("lookup-rerank-backoff");
         observability?.outcome("rerank-suppressed");
+        input.onSource?.("lookup");
         return saved;
       }
     } catch {
@@ -190,6 +195,7 @@ export async function curateExhibition(input: {
       backoff = undefined;
     }
   }
+  input.onSource?.("fresh");
   const degraded: string[] = [];
   const freshStartedAt = performance.now();
   observability?.outcome("fresh-started");

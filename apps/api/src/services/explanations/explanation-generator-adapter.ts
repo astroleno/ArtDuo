@@ -2,6 +2,7 @@ import type { ArtworkExplanationContent, GroundingContext } from "@artduo/contra
 import { ARTWORK_MEDIUM_LABELS, artworkMediumKinds } from "@artduo/contracts";
 
 import type { ArtworkExplanationGenerator } from "./get-artwork-explanation";
+import { readProviderUsage, type ProviderUsage } from "../../runtime/provider-usage";
 import { acquireProviderPermit } from "../../runtime/request-policy";
 
 export interface ExplanationProviderEnv {
@@ -202,7 +203,7 @@ function readRequiredProviderText(
   return cleaned;
 }
 
-async function readOpenAICompatibleStream(response: Response): Promise<{ text: string; model?: string }> {
+async function readOpenAICompatibleStream(response: Response, onUsage: (usage: ProviderUsage) => void): Promise<{ text: string; model?: string }> {
   if (!response.body) {
     throw new Error("Explanation provider returned an empty stream");
   }
@@ -227,10 +228,13 @@ async function readOpenAICompatibleStream(response: Response): Promise<{ text: s
     }
 
     const event = JSON.parse(data) as {
+      usage?: unknown;
       model?: unknown;
       error?: { message?: unknown };
       choices?: Array<{ delta?: { content?: unknown } }>;
     };
+    const usage = readProviderUsage(event.usage);
+    if (usage) onUsage(usage);
     if (event.error) {
       throw new Error(String(event.error.message ?? "Explanation provider stream failed"));
     }
@@ -289,6 +293,7 @@ export function createServerGroundedExplanationGeneratorFromEnv(
         messages: buildGroundedArtworkMessages(grounding),
       });
     const permit = options.rootDir ? await acquireProviderPermit(options.rootDir, { requestBytes: Buffer.byteLength(body), maxOutputTokens: 2200, kind: "explanation", model: config.model }) : undefined;
+    let usage: ProviderUsage | undefined;
     let status: "ok" | "error" = "error";
     try {
       const response = await fetchImpl(config.endpoint, {
@@ -296,7 +301,7 @@ export function createServerGroundedExplanationGeneratorFromEnv(
         headers: { "Authorization": `Bearer ${config.apiKey}`, "Content-Type": "application/json" }, body,
       });
       if (!response.ok) throw new Error(`Explanation provider failed: ${response.status}`);
-      const streamed = await readOpenAICompatibleStream(response);
+      const streamed = await readOpenAICompatibleStream(response, value => { usage = value; });
       const raw = parseJsonObjectText(streamed.text);
       const result = {
       title: readRequiredProviderText(raw, "title"),
@@ -308,6 +313,6 @@ export function createServerGroundedExplanationGeneratorFromEnv(
       };
       status = "ok";
       return result;
-    } finally { await permit?.finish({ status }); }
+    } finally { await permit?.finish({ status, usage }); }
   };
 }

@@ -112,7 +112,7 @@ export async function acquireProviderPermit(rootDir: string, input: { requestByt
   const log = path.join(directory, `${new Date(started).toISOString().slice(0, 10)}.jsonl`);
   appendFileSync(log, JSON.stringify({ id, event: "reserved", at: new Date(started).toISOString(), ...input, reservedTokens }) + "\n", { mode: 0o600 });
   let finished = false;
-  return { async finish(outcome: { status: "ok" | "error"; firstTokenMs?: number }) {
+  return { async finish(outcome: { status: "ok" | "error"; firstTokenMs?: number; usage?: import("./provider-usage").ProviderUsage }) {
     if (finished) return;
     finished = true;
     await transact(policy.state, ledger => { ledger.leases = ledger.leases.filter(lease => lease.id !== id); });

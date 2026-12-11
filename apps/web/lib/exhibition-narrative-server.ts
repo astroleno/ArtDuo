@@ -1,3 +1,5 @@
+import { projectRootFromCwd } from "../../api/src/runtime/environment";
+import { recordServerExperienceTiming } from "./experience-observability";
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
@@ -23,11 +25,15 @@ function narrativePresentation(piece: DeliveredNarrativePiece, presentText?: typ
   return presentText ? { ...piece, text: presentText(piece.text, NARRATIVE_TEXT_LIMITS[piece.kind]) } : piece;
 }
 
-export function curationNarrativeView(catalog: WebReleaseCatalog, curation: CuratedExhibition) {
+export function prepareExhibitionNarrative(catalog: WebReleaseCatalog, curation: CuratedExhibition) {
   const input = exhibitionNarrativeInput(catalog, curation);
-  const presentText = curation.record.unrecordedPlatePolicy ? presentConfirmedEtching : undefined;
   const fallback = fallbackExhibitionNarrative(input);
-  const saved = readNarrativeCache(catalog, curation, input, fallback);
+  return { input, fallback, saved: readNarrativeCache(catalog, curation, input, fallback) };
+}
+
+export function curationNarrativeView(catalog: WebReleaseCatalog, curation: CuratedExhibition,
+  { input, fallback, saved } = prepareExhibitionNarrative(catalog, curation)) {
+  const presentText = curation.record.unrecordedPlatePolicy ? presentConfirmedEtching : undefined;
   const pieces = saved?.pieces ?? fallback.map(piece => narrativePresentation(piece, presentText));
   const observations = new Map(input.artworks.map(artwork => [artwork.id, artwork.visualObservation?.text]));
   const closingObservations = fallback.flatMap(piece => {
@@ -74,18 +80,26 @@ export function exhibitionNarrativeInput(catalog: WebReleaseCatalog, curation: C
       stageIndex: item.stageIndex, editorialMoods: artwork.moodTags, editorialPalette: artwork.colorTags, editorialComposition: artwork.compositionTags };
   }) };
 }
-interface NarrativeRun { pieces: DeliveredNarrativePiece[]; listeners: Set<(piece: DeliveredNarrativePiece) => void>; issues: Array<{ key: string; reason: string }>; complete: Promise<void> }
+interface NarrativeRun { releaseVersion?: string; pieces: DeliveredNarrativePiece[]; listeners: Set<(piece: DeliveredNarrativePiece) => void>; issues: Array<{ key: string; reason: string }>; complete: Promise<void> }
 // Next's page and route bundles must observe the same in-flight generation.
 const narrativeRuntime = globalThis as typeof globalThis & { __artduoNarrativeRuns?: Map<string, NarrativeRun> };
 const runs = narrativeRuntime.__artduoNarrativeRuns ??= new Map<string, NarrativeRun>();
-const inputIdentity = (catalog: WebReleaseCatalog, curation: CuratedExhibition) => createHash("sha256").update(JSON.stringify(exhibitionNarrativeInput(catalog, curation))).digest("hex").slice(0, 24);
-const narrativeFilename = (catalog: WebReleaseCatalog, curation: CuratedExhibition) => path.join(curationDirectory(curationRoot(catalog)), `${curation.curationId}.narrative-v5-${inputIdentity(catalog, curation)}.json`);
+/** Only serve an already validated, currently generating exhibition in this state directory. */
+export function activeExhibitionNarrative(releaseVersion: string, id: string, rootDir = projectRootFromCwd()) {
+  if (!/^[a-f0-9]{64}$/u.test(id) || !releaseVersion) return;
+  const prefix = `${curationDirectory(rootDir)}:${id}:`;
+  for (const [key, run] of runs) {
+    if (run.releaseVersion === releaseVersion && key.startsWith(prefix)) return run;
+  }
+}
 
-function narrativeFilenames(catalog: WebReleaseCatalog, curation: CuratedExhibition, version: 4 | 5): string[] {
-  const input = exhibitionNarrativeInput(catalog, curation);
+const inputIdentity = (input: ExhibitionNarrativeInput) => createHash("sha256").update(JSON.stringify(input)).digest("hex").slice(0, 24);
+const narrativeFilename = (catalog: WebReleaseCatalog, curation: CuratedExhibition, input: ExhibitionNarrativeInput) => path.join(curationDirectory(curationRoot(catalog)), `${curation.curationId}.narrative-v5-${inputIdentity(input)}.json`);
+
+function narrativeFilenames(catalog: WebReleaseCatalog, curation: CuratedExhibition, version: 4 | 5, input: ExhibitionNarrativeInput): string[] {
   const directory = curationDirectory(curationRoot(catalog));
   const filename = (identity: string) => path.join(directory, `${curation.curationId}.narrative-v${version}-${identity}.json`);
-  const filenames = [filename(inputIdentity(catalog, curation))];
+  const filenames = [filename(inputIdentity(input))];
   if (input.artworks.some(artwork => catalog.artworkById.get(artwork.id)?.displayCredits)) {
     // A verified role correction does not discard truthful prose from a frozen
     // exhibit. Only the former author string may differ; all other input facts
@@ -105,7 +119,7 @@ function readNarrativeCache(catalog: WebReleaseCatalog, curation: CuratedExhibit
   input = exhibitionNarrativeInput(catalog, curation), fallback = fallbackExhibitionNarrative(input)): NarrativeCache | undefined {
   const presentText = curation.record.unrecordedPlatePolicy ? presentConfirmedEtching : undefined;
   const presentationInput = narrativePresentationInput(input, presentText);
-  const filenames = [...narrativeFilenames(catalog, curation, 5), ...(curation.record.narrativeVersion ? [] : narrativeFilenames(catalog, curation, 4))];
+  const filenames = [...narrativeFilenames(catalog, curation, 5, input), ...(curation.record.narrativeVersion ? [] : narrativeFilenames(catalog, curation, 4, input))];
   for (const filename of filenames) {
     if (!existsSync(filename)) continue;
     try {
@@ -142,25 +156,26 @@ export function readNarrativePieces(catalog: WebReleaseCatalog, curation: Curate
   return saved?.pieces.every(piece => piece.source === "grounded") ? saved.pieces : undefined;
 }
 
-export function getExhibitionNarrative(catalog: WebReleaseCatalog, curation: CuratedExhibition, deps: { stream?: ChatStream; now?: () => number } = {}): NarrativeRun {
+export function getExhibitionNarrative(catalog: WebReleaseCatalog, curation: CuratedExhibition, deps: { stream?: ChatStream; now?: () => number; prepared?: ReturnType<typeof prepareExhibitionNarrative> } = {}): NarrativeRun {
   const rootDir = curationRoot(catalog);
-  const key = `${curationDirectory(rootDir)}:${curation.curationId}:${inputIdentity(catalog, curation)}`;
+  const { input, saved, fallback: fallbackPieces } = deps.prepared ?? prepareExhibitionNarrative(catalog, curation);
+  const key = `${curationDirectory(rootDir)}:${curation.curationId}:${inputIdentity(input)}`;
   const existing = runs.get(key);
   if (existing) return existing;
-  const saved = readNarrativeCache(catalog, curation);
   const now = deps.now ?? Date.now;
   if (saved && (saved.retryAfter === 0 || saved.retryAfter > now())) return { pieces: saved.pieces, listeners: new Set(), issues: saved.issues, complete: Promise.resolve() };
-  const run: NarrativeRun = { pieces: [], listeners: new Set(), issues: [], complete: Promise.resolve() };
+  const run: NarrativeRun = { releaseVersion: catalog.releaseVersion, pieces: [], listeners: new Set(), issues: [], complete: Promise.resolve() };
+  const startedAt = performance.now();
   const deliver = (piece: DeliveredNarrativePiece) => {
+    if (piece.kind === "preface" && piece.source === "grounded") recordServerExperienceTiming("guide-first-grounded", performance.now() - startedAt, catalog.releaseVersion, rootDir);
     run.pieces.push(piece);
     for (const listener of run.listeners) listener(piece);
   };
   runs.set(key, run);
   run.complete = Promise.resolve().then(async () => {
-    const input = exhibitionNarrativeInput(catalog, curation);
     const presentText = curation.record.unrecordedPlatePolicy ? presentConfirmedEtching : undefined;
     const presentationInput = narrativePresentationInput(input, presentText);
-    const fallback = fallbackExhibitionNarrative(input).map(piece => narrativePresentation(piece, presentText));
+    const fallback = fallbackPieces.map(piece => narrativePresentation(piece, presentText));
     const available = new Map(saved?.pieces.filter(piece => piece.source === "grounded").map(piece => [narrativePieceKey(piece), piece]));
     const expected = fallback.map(narrativePieceKey);
     let cursor = 0;
@@ -179,7 +194,7 @@ export function getExhibitionNarrative(catalog: WebReleaseCatalog, curation: Cur
     } catch (error) { run.issues.push({ key: "transport", reason: error instanceof Error ? error.message : "Narrative interrupted" }); }
     for (const piece of fallback) if (!available.has(narrativePieceKey(piece))) available.set(narrativePieceKey(piece), piece);
     drain();
-    const filename = narrativeFilename(catalog, curation);
+    const filename = narrativeFilename(catalog, curation, input);
     const temporary = `${filename}.${randomUUID()}.tmp`;
     const attempts = (saved?.attempts ?? 0) + 1;
     const cache: NarrativeCache = { schemaVersion: 1, recipe: NARRATIVE_RECIPE_VERSION, pieces: run.pieces, attempts,

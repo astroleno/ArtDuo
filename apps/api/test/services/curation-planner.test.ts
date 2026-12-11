@@ -35,3 +35,14 @@ test("one explicitly named work stays one without needing a numeric instruction"
   assert.equal(requestedArtworkCount("只看《A》和《B》。"), 2);
   assert.equal(requestedArtworkCount("给我三幅画，排除《A》。"), 3);
 });
+
+test("a terminal usage-only frame records measured input, output and explicit zero hits without emitting text", async () => {
+  const usage: unknown[] = [], text: string[] = [];
+  for await (const part of readChatSse(response([
+    'data: {"choices":[{"delta":{"content":"画"}}]}\n\n',
+    'data: {"choices":[],"usage":{"prompt_tokens":123,"completion_tokens":12,"prompt_cache_hit_tokens":0}}\n\n',
+    'data: [DONE]\n\n',
+  ]), value => usage.push(value))) text.push(part);
+  assert.deepEqual(text, ["画"]);
+  assert.deepEqual(usage, [{ inputTokens: 123, outputTokens: 12, cachedInputTokens: 0 }]);
+});
