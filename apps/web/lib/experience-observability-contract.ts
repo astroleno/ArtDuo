@@ -1,5 +1,5 @@
-export const CLIENT_EXPERIENCE_PHASES = ["submit-to-preface-actionable", "enter-to-first-artwork-actionable", "submit-to-empty-actionable"] as const;
-export const SERVER_EXPERIENCE_PHASES = ["release-load", "intent", "semantic-model", "semantic-retrieval", "stage-choice", "fresh-curation", "retrieval", "scene-match", "snapshot-adapter"] as const;
+export const CLIENT_EXPERIENCE_PHASES = ["submit-to-preface-actionable", "fresh-to-preface", "lookup-to-preface", "enter-to-first-artwork-actionable", "submit-to-empty-actionable"] as const;
+export const SERVER_EXPERIENCE_PHASES = ["release-load", "intent", "semantic-model", "semantic-retrieval", "stage-choice", "fresh-curation", "retrieval", "scene-match", "snapshot-adapter", "guide-first-grounded"] as const;
 export const EXPERIENCE_PHASES = [...CLIENT_EXPERIENCE_PHASES, ...SERVER_EXPERIENCE_PHASES] as const;
 export const EXPERIENCE_OUTCOMES = ["lookup-hit", "lookup-damaged", "pending-join", "restore-success", "restore-failure",
   "fresh-started", "fresh-succeeded", "fresh-failed", "fresh-degraded", "fresh-empty", "rerank-skipped", "rerank-accepted", "rerank-accepted-original",

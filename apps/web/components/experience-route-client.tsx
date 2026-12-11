@@ -28,7 +28,7 @@ function detailDestination(artworkId: string, position: ExperiencePosition, acti
   return { returnTo, href: `/artwork/${encodeURIComponent(artworkId)}?${params.toString()}` };
 }
 
-export function ExperienceRouteClient({ snapshot, initialPosition, sculptures, canonicalHref, observeExperience = false, freshCuration = false }: { snapshot: ExhibitionSnapshot; initialPosition: ExperiencePosition; sculptures: { works: SculptureWork[]; scenes: SculptureRoomScene[] }; canonicalHref?: string; observeExperience?: boolean; freshCuration?: boolean }) {
+export function ExperienceRouteClient({ snapshot, initialPosition, sculptures, canonicalHref, observeExperience = false, curationSource }: { snapshot: ExhibitionSnapshot; initialPosition: ExperiencePosition; sculptures: { works: SculptureWork[]; scenes: SculptureRoomScene[] }; canonicalHref?: string; observeExperience?: boolean; curationSource?: "fresh" | "lookup" | "restore" }) {
   const router = useRouter();
   const handwritingProvider = useHandwrittenKeepsake();
   const [restoredRoute] = useState(() => restoreExperienceRoute(snapshot, initialPosition, typeof window === "undefined" ? undefined : window.location.href));
@@ -112,8 +112,10 @@ export function ExperienceRouteClient({ snapshot, initialPosition, sculptures, c
   const enteredAt = useRef<number | undefined>(undefined);
   const onMilestone = useCallback<NonNullable<ComponentProps<typeof ExperienceShell>["onMilestone"]>>(phase => {
     if (phase === "preface-actionable" || phase === "empty-actionable") {
-      if (observeExperience && freshCuration) {
-        sendAnonymousExperienceDuration(true, phase === "preface-actionable" ? "submit-to-preface-actionable" : "submit-to-empty-actionable", takeRealExperienceSubmissionMs());
+      if (observeExperience && curationSource && curationSource !== "restore") {
+        const elapsed = takeRealExperienceSubmissionMs();
+        if (phase === "preface-actionable") sendAnonymousExperienceDuration(true, curationSource === "fresh" ? "fresh-to-preface" : "lookup-to-preface", elapsed);
+        sendAnonymousExperienceDuration(true, phase === "preface-actionable" ? "submit-to-preface-actionable" : "submit-to-empty-actionable", elapsed);
       }
       return;
     }
@@ -126,7 +128,7 @@ export function ExperienceRouteClient({ snapshot, initialPosition, sculptures, c
       sendAnonymousExperienceDuration(observeExperience, "enter-to-first-artwork-actionable", performance.now() - enteredAt.current);
       enteredAt.current = undefined;
     }
-  }, [freshCuration, observeExperience, snapshot.releaseVersion]);
+  }, [curationSource, observeExperience, snapshot.releaseVersion]);
   return <ExperienceShell
     memoryHref={(active, unitId) => appPath(experienceHrefForPosition(active, { phase: "walk", unitId }))}
     sculptureWorks={sculptures.works}

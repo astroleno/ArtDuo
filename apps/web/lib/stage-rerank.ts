@@ -97,7 +97,7 @@ export async function requestStageRerank(input: {
   const abort = new AbortController();
   const choose = async (): Promise<StageRerankResult> => {
     let text = "";
-    for await (const chunk of input.stream(messages, { json: true, signal: abort.signal, timeoutMs, maxTokens: 600 })) {
+    for await (const chunk of input.stream(messages, { json: true, kind: "rerank", signal: abort.signal, timeoutMs, maxTokens: 600 })) {
       if (abort.signal.aborted) return { status: "unavailable" };
       text += chunk;
       if (text.length > 8_000) return { status: "rejected" };

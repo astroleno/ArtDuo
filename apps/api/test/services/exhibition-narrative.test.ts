@@ -330,3 +330,11 @@ test("a lowered head does not establish a bent torso; keep only independently gr
   const bent = { ...reviewed, artworks: [{ ...reviewed.artworks[0], visualObservation: { ...reviewed.artworks[0].visualObservation, text: "两侧长者俯身而坐。" } }] };
   assert.equal(validateExhibitionNarrativePiece({ ...note, text: "两侧长者俯身。" }, bent).text, "两侧长者俯身。");
 });
+
+test("a preface retains its cited route and leaves an uncited first-work sentence to the label", async () => {
+  const scene = { ...input, artworks: [input.artworks[0]!, { ...input.artworks[0]!, id: "second" }, { ...input.artworks[0]!, id: "last" }] };
+  const raw = { kind: "preface", text: "第二幅的水面延向远岸。先看第一幅倾斜的身体。", evidenceIds: ["second", "last"] };
+  const pieces = [];
+  for await (const piece of generateExhibitionNarrative(scene, async function* () { yield JSON.stringify(raw); }, undefined, undefined, ["preface"])) pieces.push(piece);
+  assert.equal(pieces[0]?.text, "第二幅的水面延向远岸。");
+});

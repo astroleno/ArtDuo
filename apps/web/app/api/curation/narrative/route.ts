@@ -1,6 +1,6 @@
 import { loadWebReleaseCatalog } from "../../../../lib/release-catalog";
 import { readSavedCuration } from "../../../../lib/semantic-curator";
-import { getExhibitionNarrative } from "../../../../lib/exhibition-narrative-server";
+import { activeExhibitionNarrative, getExhibitionNarrative } from "../../../../lib/exhibition-narrative-server";
 import { enforcePublicRequest, publicRequestError } from "../../../../lib/public-runtime";
 
 export const runtime = "nodejs";
@@ -11,13 +11,14 @@ export async function GET(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const curationId = params.get("curationId") ?? "";
   const releaseVersion = params.get("releaseVersion") ?? "";
-  let catalog, curation;
-  try {
-    if (!releaseVersion) throw new Error("Missing release");
-    catalog = loadWebReleaseCatalog({ releaseVersion });
-    curation = readSavedCuration(catalog, curationId);
-  } catch { return Response.json({ error: "This saved exhibition is unavailable." }, { status: 404 }); }
-  const run = getExhibitionNarrative(catalog, curation);
+  let run = activeExhibitionNarrative(releaseVersion, curationId);
+  if (!run) {
+    try {
+      if (!releaseVersion) throw new Error("Missing release");
+      const catalog = loadWebReleaseCatalog({ releaseVersion });
+      run = getExhibitionNarrative(catalog, readSavedCuration(catalog, curationId));
+    } catch { return Response.json({ error: "This saved exhibition is unavailable." }, { status: 404 }); }
+  }
   const encoder = new TextEncoder();
   let cleanup = () => {};
   const body = new ReadableStream<Uint8Array>({

@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { ExperienceRouteClient } from "../../../../components/experience-route-client";
 import { enforcePublicRequest, RuntimeLimitError } from "../../../../lib/public-runtime";
 import { curateExhibition } from "../../../../lib/semantic-curator";
-import { curationNarrativeView, getExhibitionNarrative } from "../../../../lib/exhibition-narrative-server";
+import { curationNarrativeView, getExhibitionNarrative, prepareExhibitionNarrative } from "../../../../lib/exhibition-narrative-server";
 import { buildCurationNarrative } from "../../../../lib/curation-narrative";
 import { orderSearchForGrowth } from "../../../../lib/affective-negotiation";
 import { buildGallerySceneRoute } from "../../../../lib/gallery-route";
@@ -57,9 +57,10 @@ export default async function ImmersivePage({ searchParams }: ImmersivePageProps
   const requestedCuration = readSingle(queryParams, "curationId");
   const searchStartedAt = performance.now();
   let curation;
+  let curationSource: "fresh" | "lookup" | "restore" | undefined;
   try {
     if (!requestedCuration && recipeVersion !== "experience-v1") await enforcePublicRequest(await headers(), "curation");
-    curation = recipeVersion === "experience-v1" ? undefined : await curateExhibition({ catalog, query, curationId: requestedCuration });
+    curation = recipeVersion === "experience-v1" ? undefined : await curateExhibition({ catalog, query, curationId: requestedCuration, onSource: source => { curationSource = source; } });
   } catch (error) {
     if (error instanceof RuntimeLimitError) return <main className="artduo-experience experience-unavailable"><h1>这次展览还没有准备好</h1>
       <p>现在请求较多，请稍后再试。</p><a className="experience-primary" href={appPath(buildExperienceEntryHref(query))}>返回入口</a></main>;
@@ -68,8 +69,9 @@ export default async function ImmersivePage({ searchParams }: ImmersivePageProps
       <a className="experience-primary" href={appPath(buildExperienceEntryHref(query))}>返回入口</a></main>;
   }
   recordServerExperienceTiming("retrieval", performance.now() - searchStartedAt, catalog.releaseVersion);
-  if (curation?.assignments.length && !requestedCuration) getExhibitionNarrative(catalog, curation);
-  const preparedNarrative = curation ? curationNarrativeView(catalog, curation) : undefined;
+  const prepared = curation ? prepareExhibitionNarrative(catalog, curation) : undefined;
+  if (curation?.assignments.length && !requestedCuration) getExhibitionNarrative(catalog, curation, { prepared });
+  const preparedNarrative = curation ? curationNarrativeView(catalog, curation, prepared) : undefined;
   let search = curation?.search ?? searchReleaseCatalog(catalog, query, { limit: 12 });
   const narrative = preparedNarrative?.narrative ?? buildCurationNarrative(search);
   if (!curation) search = orderSearchForGrowth(search, narrative.growthForm);
@@ -111,6 +113,6 @@ export default async function ImmersivePage({ searchParams }: ImmersivePageProps
   return <>
     {canonicalHref ? <noscript><meta httpEquiv="refresh" content={`0;url=${appPath(canonicalHref)}`} /></noscript> : null}
     <ExperienceRouteClient key={snapshot.exhibitionId} initialPosition={position} snapshot={snapshot} sculptures={getExhibitionSculptures()} canonicalHref={canonicalHref}
-      observeExperience={Boolean(experienceObservabilityDirectory())} freshCuration={Boolean(curation && !requestedCuration)} />
+      observeExperience={Boolean(experienceObservabilityDirectory())} curationSource={curationSource} />
   </>;
 }
