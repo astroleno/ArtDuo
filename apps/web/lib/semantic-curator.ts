@@ -6,6 +6,7 @@ import { createLocalSemanticEncoder, type SemanticEncoder } from "@artduo/corpus
 import { sameSemanticSpace, semanticArtworkText, semanticFingerprint } from "@artduo/corpus/src/semantic-index";
 import { loadSemanticIndex } from "@artduo/corpus/src/semantic-loader";
 import { createCurationChatStream, readCurationChatConfig, type ChatStream } from "../../api/src/services/curation/chat-provider";
+import { simpleViewingPlan } from "../../api/src/services/curation/simple-viewing-plan";
 import { CURATION_INTENT_PLAN_VERSION, generateCurationIntent, requestedArtworkCount } from "../../api/src/services/curation/intent-planner";
 import { NARRATIVE_RECIPE_VERSION } from "../../api/src/services/curation/exhibition-narrative";
 import { runtimeDirectories } from "../../api/src/runtime/environment";
@@ -34,7 +35,8 @@ export interface CurationRecord {
   releaseVersion: string; query: string; plan: CurationIntentPlan;
   assignments: StageAssignment[]; retrievalModel: string; dimensions: number;
   intentModel: string; indexChecksum: string; degraded: string[];
-  intentPlanVersion?: typeof CURATION_INTENT_PLAN_VERSION;
+  localPlanVersion?: 1;
+  intentPlanVersion?: 2 | typeof CURATION_INTENT_PLAN_VERSION;
   closingTurnVersion?: 1;
   selectionVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | typeof VISUAL_CORRECTION_SELECTION_VERSION | 20 | 21 | typeof PEOPLE_EXCLUSION_SELECTION_VERSION | 23 | typeof SELECTION_VERSION | typeof OBSERVATION_SELECTION_VERSION | typeof ACTIVE_OBSERVATION_SELECTION_VERSION;
   observationChecksum?: string;
@@ -171,7 +173,8 @@ export async function curateExhibition(input: {
     catch { /* Diagnostics must never affect selection. */ }
   }
   const unrecordedPlatePolicy = query.includes(UNRECORDED_PLATE_ETCHING) ? true : undefined;
-  const key = semanticFingerprint(JSON.stringify({ intentPlanVersion: CURATION_INTENT_PLAN_VERSION, ...(observation && { closingTurnVersion: 1 }), recipe: CURATION_RECIPE_VERSION, selectionVersion, narrativeVersion: NARRATIVE_RECIPE_VERSION, visualEvidenceVersion: catalog.visualEvidenceVersion, appearanceVersion: catalog.appearanceVersion, release: catalog.releaseVersion, query, intentModel, indexChecksum, observationChecksum: observation?.checksum, wordBoundarySegmentation, unrecordedPlatePolicy }));
+  const localPlan = simpleViewingPlan(query);
+  const key = semanticFingerprint(JSON.stringify({ ...(localPlan && { localPlanVersion: 1 }), intentPlanVersion: CURATION_INTENT_PLAN_VERSION, ...(observation && { closingTurnVersion: 1 }), recipe: CURATION_RECIPE_VERSION, selectionVersion, narrativeVersion: NARRATIVE_RECIPE_VERSION, visualEvidenceVersion: catalog.visualEvidenceVersion, appearanceVersion: catalog.appearanceVersion, release: catalog.releaseVersion, query, intentModel, indexChecksum, observationChecksum: observation?.checksum, wordBoundarySegmentation, unrecordedPlatePolicy }));
   const directory = curationDirectory(rootDir);
   const lookup = path.join(directory, `request-${key}.json`);
   if (existsSync(lookup)) {
@@ -227,8 +230,9 @@ export async function curateExhibition(input: {
     const intentStartedAt = performance.now();
     let plan: CurationIntentPlan;
     try {
-      if (!stream) throw new Error("Intent provider unavailable");
-      plan = await generateCurationIntent(query, stream);
+      if (localPlan) plan = localPlan;
+      else if (stream) plan = await generateCurationIntent(query, stream);
+      else throw new Error("Intent provider unavailable");
     } catch { plan = fallbackCurationIntent(catalog, query); degraded.push("intent-unavailable"); }
     recordServerExperienceTiming("intent", performance.now() - intentStartedAt, catalog.releaseVersion, rootDir);
     const retrievalStartedAt = performance.now();
@@ -280,7 +284,7 @@ export async function curateExhibition(input: {
     const final = closing || ending;
     if (final) selection = materializeCurationSelection(catalog, query, plan, final, selection.search.model, selection.search.dimensions, { scopedRiverBank: true });
     const record: CurationRecord = { schemaVersion: 1, recipeVersion: CURATION_RECIPE_VERSION, releaseVersion: catalog.releaseVersion,
-      query, plan, intentPlanVersion: CURATION_INTENT_PLAN_VERSION, ...(observationApplied && { closingTurnVersion: 1 as const }), selectionVersion: observationApplied ? selectionVersion : SELECTION_VERSION,
+      query, plan, ...(localPlan && { localPlanVersion: 1 as const }), intentPlanVersion: CURATION_INTENT_PLAN_VERSION, ...(observationApplied && { closingTurnVersion: 1 as const }), selectionVersion: observationApplied ? selectionVersion : SELECTION_VERSION,
       ...(unrecordedPlatePolicy ? { unrecordedPlatePolicy } : {}),
       ...(observationApplied ? { observationChecksum: observation!.checksum } : {}), narrativeVersion: NARRATIVE_RECIPE_VERSION,
       ...(observationApplied && wordBoundarySegmentation ? { wordBoundarySegmentation } : {}),

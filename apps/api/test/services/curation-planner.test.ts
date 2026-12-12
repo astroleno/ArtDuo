@@ -65,3 +65,32 @@ test("a terminal usage-only frame records measured input, output and explicit ze
   assert.deepEqual(text, ["画"]);
   assert.deepEqual(usage, [{ inputTokens: 123, outputTokens: 12, cachedInputTokens: 0 }]);
 });
+
+test("the compact route carries movement independently of tension and still validates stage bounds", async () => {
+  const stages = ["threshold", "turn", "afterglow"].map(role =>
+    ["看向远处", role, "trees swaying", ["breezy"], 0.6, 0.8, 0.1, 0.3, 0.4, "hold"]);
+  const stream: ChatStream = async function* () {
+    yield JSON.stringify({ schemaVersion: 1, currentFeeling: "开心", desiredExperience: "看树梢", wantsRelief: false, pace: "medium", artworkCount: 6, stages });
+  };
+  const { stages: [first] } = await generateCurationIntent("今天很开心", stream);
+  assert.equal(first.arousal, .8); assert.equal(first.tension, .1);
+  stages[0][6] = 3;
+  await assert.rejects(generateCurationIntent("今天很开心", stream));
+  stages[0].pop();
+  await assert.rejects(generateCurationIntent("今天很开心", stream));
+});
+
+import { simpleViewingPlan } from "../../src/services/curation/simple-viewing-plan";
+
+test("only standalone wishes can bypass remote planning, with no forced change of mood", () => {
+  for (const query of ["今天也没发生什么，就是有点累。", "我很疲惫", "想静一静"]) {
+    const plan = simpleViewingPlan(query)!;
+    assert.equal(plan.wantsRelief, true);
+    assert.ok(plan.stages.every(stage => stage.tension < .2));
+  }
+  const happy = simpleViewingPlan("今天我很开心！")!;
+  assert.ok(happy.stages.at(-1)!.arousal >= happy.stages[0].arousal);
+  for (const query of ["我不累", "有点累，想热闹起来", "只想看两幅画", "今天很开心，想静一静", "我很累吗？", "想看安静的画，不要人物", "看《开心》"]) {
+    assert.equal(simpleViewingPlan(query), undefined);
+  }
+});

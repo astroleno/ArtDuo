@@ -6,6 +6,7 @@ import { artworkOffering, stageFit } from "./artwork-offering";
 import { DEPARTMENT_HAND_CAP, handOf } from "./artwork-hand";
 import { withCurationVisualCorrections } from "./curation-visual-corrections";
 import { STAGE_RERANK_POOL_SIZE, type StageCandidate } from "./stage-rerank";
+import { preferLighterSubjects } from "./subject-weight";
 import { isGalleryArtwork } from "./artwork-eligibility";
 import { selectBackgroundScene, type WebArtwork, type WebReleaseCatalog, type WebSearchResult } from "./release-catalog";
 import { depictsEvening, hasIntenseContent, matchesViewingIntent, mentionsMorning, parseViewingIntent, prefersRiverBank, reviewedLandscapeFocus, viewingIntentEvidence, viewingFocusEvidence, type ViewingIntentOptions } from "./viewing-intent";
@@ -107,7 +108,7 @@ export function selectForCurationStages(input: {
   /** How many recent exhibitions showed each work; fresh but equally fitting works come first. */
   recentExposure?: ReadonlyMap<string, number>;
   rankingExperiment?: StageVectorExperiment;
-  /** Explicitly injected by offline evaluation. Production selection leaves this unset. */
+  /** Optional visual word matches. Production only boosts the model shortlist. */
   visualPhraseScores?: ReadonlyMap<string, number>;
   wordBoundaryPools?: boolean;
   onRankedStages?: (stages: RankedStages) => void;
@@ -115,7 +116,9 @@ export function selectForCurationStages(input: {
   const { query, plan } = input;
   const catalog = withCurationVisualCorrections(input.catalog);
   const options = { scopedRiverBank: true };
-  const eligible = eligibleCurationArtworks(catalog, query, plan, options);
+  const admitted = eligibleCurationArtworks(catalog, query, plan, options);
+  const intent = parseViewingIntent(query, catalog.artworks.flatMap(artwork => artwork.artistDisplayName ? [artwork.artistDisplayName] : []), options);
+  const eligible = preferLighterSubjects(admitted, query, plan, intent);
   const semanticRecords = new Map(input.semantic?.index.records.map((record) => [record.artworkId, record.vector]));
   const experiment = input.semantic && input.rankingExperiment
     && (input.rankingExperiment.variant === "bounded" || input.rankingExperiment.observationVectors?.size)
@@ -125,7 +128,6 @@ export function selectForCurationStages(input: {
   const queries = input.semantic?.queries ?? plan.stages.map((stage) => embedText(stage.query, { dimensions }).vector);
   if (queries.length !== plan.stages.length || queries.some((vector) => vector.length !== dimensions || vector.some((value) => !Number.isFinite(value)))) throw new TypeError("Stage query vectors do not match their index");
   if (!input.semantic && catalog.embeddingRecords.some((record) => record.model !== "local-hash-embedding-v1")) throw new TypeError("Hash fallback requires a separate hash index");
-  const intent = parseViewingIntent(query, catalog.artworks.flatMap(artwork => artwork.artistDisplayName ? [artwork.artistDisplayName] : []), options);
   const phraseScores = input.visualPhraseScores && experiment?.variant === "observation" && !intent.artists.length && !intent.artworkTitles?.length
     && !eligible.some(artwork => exactName(artwork, query)) ? input.visualPhraseScores : undefined;
   const casual = !intent.allowIntense && !intent.rest && !intent.bright && !intent.spacious

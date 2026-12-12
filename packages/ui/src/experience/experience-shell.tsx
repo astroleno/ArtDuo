@@ -106,7 +106,15 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
   const closingIdentity = JSON.stringify([snapshot.exhibitionId, lastUnit?.artwork.id, lookback?.earlierId]);
   const presentedClosing = useStableNarrative(ending.block, ending.pending, closingIdentity,
     isClosing && viewing.hydrated && closingMedia?.exhibitionId === snapshot.exhibitionId);
-  const keepsake = useKeepsakeController(snapshot, lastUnit, handwritingProvider, {
+  const [cardChoice, setCardChoice] = useState<{ closing: string; unitId: string }>();
+  const chosen = isClosing && cardChoice?.closing === closingIdentity
+    ? snapshot.units.find(unit => unit.exhibition.unitId === cardChoice.unitId) : undefined;
+  const alternate = chosen && chosen !== lastUnit ? chosen : undefined;
+  useEffect(() => { if (!isClosing) setCardChoice(undefined); }, [isClosing]);
+  const keepsake = useKeepsakeController(snapshot, alternate ?? lastUnit, handwritingProvider, alternate ? {
+    block: alternate.closingObservation ?? alternate.curatorNote ?? alternate.caption,
+    pending: false, separateDraft: true,
+  } : {
     block: presentedClosing ?? ending.block,
     pending: isClosing ? !presentedClosing : ending.pending,
   });
@@ -418,6 +426,7 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
       key={closingIdentity}
       lastUnit={lastUnit}
       units={snapshot.units}
+      onPick={unitId => setCardChoice({ closing: closingIdentity, unitId })}
       originalNote={snapshot.query}
       exhibitionId={snapshot.curationId ?? snapshot.exhibitionId}
       memoryHref={memoryHref ? unitId => memoryHref(snapshot, unitId) : undefined}

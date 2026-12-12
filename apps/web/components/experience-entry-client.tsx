@@ -3,14 +3,15 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { ExperienceWaitingFrame, Threshold } from "@artduo/ui";
+import { appPath } from "@artduo/contracts";
+import { ExperienceWaitingFrame, Threshold, currentGallery, previousGalleries } from "@artduo/ui";
 import { beginExperienceTiming } from "../lib/experience-analytics";
 import { restoreExperienceEntryQuery } from "../lib/experience-navigation";
 
 const ENTRY_ACTION = "/gallery/local/immersive";
 const ENTRY_FIELDS = { view: "experience", recipeVersion: "experience-v2", phase: "preface" };
 
-export function ExperienceEntryClient({ initialQuery = "" }: { initialQuery?: string }) {
+export function ExperienceEntryClient({ initialQuery = "", openGallery }: { initialQuery?: string; openGallery?: boolean }) {
   const router = useRouter();
   const [entryQuery] = useState(() => restoreExperienceEntryQuery(initialQuery, typeof window === "undefined" ? undefined : window.location.href));
   const [busy, setBusy] = useState(false);
@@ -34,10 +35,14 @@ export function ExperienceEntryClient({ initialQuery = "" }: { initialQuery?: st
     // Prepare the client code while the server understands the request. This
     // loads static modules only; no draft or speculative curation is submitted.
     void import("./experience-route-client").catch(() => undefined);
+    if (previousGalleries.includes(location.origin)) {
+      window.location.assign(currentGallery + appPath(target));
+      return;
+    }
     router.push(target);
   };
   return <div className={busy ? "experience-entry is-leaving" : "experience-entry"}>
-    <Threshold busy={busy} formAction={ENTRY_ACTION} formFields={ENTRY_FIELDS} initialValue={entryQuery} onSubmit={onSubmit} />
+    <Threshold openGallery={openGallery} busy={busy} formAction={ENTRY_ACTION} formFields={ENTRY_FIELDS} initialValue={entryQuery} onSubmit={onSubmit} />
     {/* The same frame the loading route and the preface continue, so the hand-offs do not cut. */}
     {busy ? <div className="experience-entry-waiting"><ExperienceWaitingFrame arriving query={submitted} tier="normal" returnHref="" /></div> : null}
   </div>;

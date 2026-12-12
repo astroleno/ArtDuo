@@ -2,6 +2,7 @@ export interface ArtworkMemory {
   id: string;
   title: string;
   note: string;
+  detail?: string;
   image: string;
   href: string;
   savedAt: number;
