@@ -4,11 +4,21 @@
 
 主站为 [aitoshuu.art/ArtDuo](https://aitoshuu.art/ArtDuo)，腾讯源站使用 `/opt/artduo/current` 与本机 3240 端口。两个旧域名的首页现已 308 跳转到主站，原展深链与 `/ArtDuo/memories` 仍需在旧域名下工作，供用户在原浏览器找回留念。请保留这两条同源访问路径。来源配置为 `ARTDUO_PUBLIC_ORIGIN=https://aitoshuu.me` 和 `ARTDUO_PUBLIC_ORIGINS=https://tongye.me,https://aitoshuu.art`，手写服务继续检查请求的实际 Host。后续发布应先核对服务器实时配置、系统盘空间和[互动馆藏的来源及上一版恢复记录](../verification/artduo-brushes-2026-12-11/README.md)。
 
+### 2026-12-12 观展节奏与选画
+
+开发提交 `636ffd4`，发布提交 `a2a8309`，构建 `dyKcXhpvueTRQNVwprVRu`。腾讯源站的 `/opt/artduo/current` 指向 `/opt/artduo/releases/20261212-flow`。沿用 739 件馆藏、12 张互动底图与既有代理。新展用 `visualTermsVersion=1` 区分选画缓存，原展仍按原记录恢复。
+
+验收时先连续翻到最后两件，确认「下一件」不会打开画具。再从「试着画一笔」或作品目录进入，保存后在同一场的结语继续画。画具代码按需加载，发布时保留上一版静态资源，避免已打开的展厅找不到文件。跨画采样、旧站留念找回和原展续看的地址保持不变。
+
+本轮首次构建期间，共享源站的监控显示 CPU 达到 100%、内存利用率达到 98.7%，随后三个入口无法正常访问。经确认正常重启实例后，先验收旧版和邻站再继续。后续应错开其他构建，设置 `ARTDUO_LOW_MEMORY_BUILD=1` 和 `ARTDUO_DISABLE_BUILD_CACHE=1`，逐个构建工作区。用独立 systemd 单元限制构建资源，本次设置 `MemoryMax=960M`、`MemorySwapMax=390M` 和 `CPUQuota=80%`。持续检查主站健康、可用内存和内存压力，保留回滚目录。
+
+备份在 `/var/backups/artduo/20261212-flow`。核对 `snapshot.sha256` 和 `RESTORE.txt`，回退应用时使用 `/opt/artduo/releases/20261212-mix`，保留当前额度和实时任务。回退后复测本版含「浪花」等复合词的新展链接，旧版可能按旧规则校验选画。
+
 ### 2026-12-12 跨画采样与白纸创作
 
 [在《睡莲》上盖印《星月夜》的旋涡](https://aitoshuu.art/ArtDuo/memories?paint=lilies&from=starry&sample=3)和[从白纸开始](https://aitoshuu.art/ArtDuo/memories?paint=paper&from=starry&sample=3)共用长廊入口。代理需原样保留查询参数。`paint` 指定画布，`from` 选择来源，`sample` 选择第 1 到 4 枚采样。`tool=brush` 可直接借用来源画作的画笔和配色。
 
-开发提交 `35d01a8`，发布提交 `18069fe`，构建 `e7R0c11KEtbzDeTmOF3ft`。腾讯源站的 `/opt/artduo/current` 指向 `/opt/artduo/releases/20261212-mix`。保留 739 件馆藏、12 张互动底图、原代理及持久数据。发布时检查三站的底图和健康状态、展厅续看、旧入口留念找回及跨画作续画。
+开发提交 `35d01a8`，发布提交 `18069fe`，构建 `e7R0c11KEtbzDeTmOF3ft`。该版应用在 `/opt/artduo/releases/20261212-mix`。保留 739 件馆藏、12 张互动底图、原代理及持久数据。发布时检查三站的底图和健康状态、展厅续看、旧入口留念找回及跨画作续画。
 
 备份在 `/var/backups/artduo/20261212-mix`。核对 `snapshot.sha256` 与 `RESTORE.txt` 后，可将应用回退到 `/opt/artduo/releases/20261212-motifs`，保留实时任务和额度。画作只保存在原站点的浏览器里。回退后应暂停编辑本版的跨画作和白纸创作，旧版无法识别独立画布和各笔的采样来源。
 
