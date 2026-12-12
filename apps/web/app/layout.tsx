@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import "./globals.css";
 import "../../../packages/ui/src/experience/experience.css";
+import "../../../packages/ui/src/experience/artpad.css";
 import "../../../packages/ui/src/glass/glass-buttons.css";
 import { GlassButtonEffects } from "../components/glass-button-effects";
 

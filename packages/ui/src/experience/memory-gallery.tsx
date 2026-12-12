@@ -1,5 +1,8 @@
 "use client";
 
+import { works } from "@artduo/artpad";
+import { listCreations, removeCreation, type Creation } from "./artpad-collection";
+import { ArtpadRoom } from "./artpad-room";
 import { appPath } from "@artduo/contracts";
 import { useEffect, useRef, useState } from "react";
 import { readArtworkMemories, removeArtworkMemory, type ArtworkMemory } from "./artwork-memories";
@@ -16,6 +19,10 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
   disabled: boolean; initiallyOpen?: boolean; onDraft: (draft: string) => void;
 }) {
   const [memories, setMemories] = useState<ArtworkMemory[]>([]);
+  const [creations, setCreations] = useState<Creation[]>([]);
+  const [editing, setEditing] = useState<Creation>();
+  const [removing, setRemoving] = useState<string>();
+  const [drawingError, setDrawingError] = useState(false);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState(false);
   const [message, setMessage] = useState("");
@@ -56,6 +63,21 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
   }, [origin, legacy, open]);
+  useEffect(() => {
+    if (!open || editing) return;
+    let current = true;
+    listCreations().then(items => {
+      if (current) { setCreations(items); setDrawingError(false); }
+    }, () => { if (current) setDrawingError(true); });
+    return () => { current = false; };
+  }, [open, editing]);
+  async function removeDrawing(id: string) {
+    if (removing !== id) { setRemoving(id); return; }
+    try {
+      await removeCreation(id);
+      setCreations(rows => rows.filter(row => row.id !== id)); setRemoving(undefined);
+    } catch { setDrawingError(true); }
+  }
   function recover(site: string) {
     const tab = window.open(site + appPath("/memories"), "_blank");
     source.current = tab ? { tab, origin: site } : undefined;
@@ -75,9 +97,28 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
   return <><button type="button" disabled={disabled || !origin} aria-busy={!origin} className="memory-gallery-trigger" aria-haspopup="dialog"
     onClick={() => { refresh(); setOpen(true); dialog.current?.showModal(); }}>我的长廊</button>
     <dialog ref={dialog} className="artduo-gallery-dialog memory-dialog" aria-label="我的长廊" onClose={() => {
-      source.current = undefined; setMessage(""); setOpen(false);
+      source.current = undefined; setMessage(""); setOpen(false); setRemoving(undefined);
     }}>
       <header><h2>我的长廊</h2><button type="button" onClick={() => dialog.current?.close()}>关闭</button></header>
+      <section className="artpad-collection">
+        <h3>我的创作</h3>
+        {drawingError ? <p role="status">无法读取或更新本机创作。</p> : !creations.length
+          ? <p>在展厅遇见互动作品时，试着画一笔。保存后就能在这里继续画。</p>
+          : <p>创作只保存在这个浏览器里。下载 PNG 可以带走一份。</p>}
+        {open && creations.length > 0 && <div className="memory-gallery-grid">{creations.map(item => <article key={item.id}>
+          <button type="button" className="artpad-preview" onClick={() => setEditing(item)}>
+            <img src={item.preview} loading="lazy" alt={works[item.work].title} />
+          </button>
+          <time dateTime={new Date(item.savedAt).toISOString()}>{new Date(item.savedAt).toLocaleDateString("zh-CN")}</time>
+          <h3>{works[item.work].title}</h3>
+          <footer>
+            <button type="button" onClick={() => setEditing(item)}>继续画</button>
+            <button type="button" onClick={() => removeDrawing(item.id)}>{removing === item.id ? "确认移除创作" : "移除创作"}</button>
+            {removing === item.id && <button type="button" onClick={() => setRemoving(undefined)}>取消</button>}
+          </footer>
+        </article>)}</div>}
+      </section>
+      <h3>观展留念</h3>
       {error ? <p role="status">暂时无法读取或更新本设备的留念。</p> : !memories.length
         ? <p>长廊里还没有留念。</p> : null}
       {!error && !memories.length ? <p className="memory-context">看完一场展，选一幅想留下的画，写给那时的自己。留念只保存在这个浏览器里。</p> : null}
@@ -99,5 +140,7 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
           dialog.current?.close(); onDraft(nextVisit(item));
         }}>从这幅画再出发 →</button>
       </article>)}</div>
-    </dialog></>;
+    </dialog>
+    {editing && <ArtpadRoom work={editing.work} saved={editing} onClose={() => setEditing(undefined)} />}
+  </>;
 }
