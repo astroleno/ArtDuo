@@ -1,5 +1,5 @@
 import type { Motif } from "./motifs";
-export { motifs, sequence, resumeHistory, undoLimit, type Motif, type MotifBank } from "./motifs";
+export { bindBank, motifs, sequence, sourceWorks, resumeHistory, undoLimit, type Motif, type MotifBank } from "./motifs";
 
 export const works = {
   willow: {
@@ -193,6 +193,7 @@ export type Stroke = {
   sample?: Point;
   // Store the ordered source patches on this gesture, even if the bank later changes.
   motifs?: Motif[];
+  style?: Work;
   points: Point[];
   version?: 2;
   seed?: number;

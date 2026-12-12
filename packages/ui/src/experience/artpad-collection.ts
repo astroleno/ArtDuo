@@ -32,10 +32,12 @@ export function exhibitionWork(snapshot: ExhibitionSnapshot): Encounter | undefi
 export interface Creation {
   id: string;
   work: Work;
+  paper?: boolean;
   savedAt: number;
   strokes: Stroke[];
   tools?: {
     bank: MotifBank;
+    style?: Work;
     slot: number;
     print: "single" | "cycle" | undefined;
     mode: number;

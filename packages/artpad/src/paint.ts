@@ -147,26 +147,43 @@ function sampleTexture(original: HTMLImageElement, [x,y]: Point, radius: number)
   return stamp;
 }
 
-export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElement, work: Work) {
-  const w = canvas.width = original.naturalWidth, h = canvas.height = original.naturalHeight;
+export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElement, work: Work, paper = false) {
+  const w = canvas.width = paper ? 1600 : original.naturalWidth;
+  const h = canvas.height = paper ? 1200 : original.naturalHeight;
   const ctx = canvas.getContext("2d")!;
-  const colors = palette(original, work);
-  let cells = initialCells();
+  const sources = new Map<Work, { image: HTMLImageElement; aspect: number; colors: string[] }>();
+  function addSource(id: Work, image: HTMLImageElement) {
+    if (!sources.has(id)) {
+      sources.set(id,{ image, aspect:image.naturalWidth/image.naturalHeight, colors:palette(image,id) });
+    }
+  }
+  addSource(work, original);
+  const source = (id: Work) => sources.get(id)!;
+  const colors = source(work).colors;
+  const field = paper ? undefined : fields[work];
+  // The existing divisions belong only to Mondrian's original scan.
+  const freshCells = (): Cell[] => work === "grid" && !paper ? initialCells() : [field ?? [0,0,1,1]];
+  let cells = freshCells();
   const textures = new WeakMap<Motif, HTMLCanvasElement>();
-  function texture(source: Motif) {
-    let stamp = textures.get(source);
+  function texture(patch: Motif) {
+    let stamp = textures.get(patch);
     if (!stamp) {
-      stamp = sampleTexture(original, [source[0],source[1]], source[2]*w);
-      textures.set(source, stamp);
+      const image = source(patch[3] ?? work).image;
+      stamp = sampleTexture(image, [patch[0],patch[1]], patch[2]*image.naturalWidth);
+      textures.set(patch, stamp);
     }
     return stamp;
   }
-  const capture = (point: Point, size: number) => captureMotif(point, size, w/h, fields[work]);
+  function capture(point: Point, size: number, id = work): Motif {
+    const [x,y,r] = captureMotif(point,size,source(id).aspect,fields[id]);
+    return [x,y,r,id];
+  }
 
   const probe = document.createElement("canvas");
   probe.width = probe.height = 128;
   const flat = probe.getContext("2d")!;
-  flat.drawImage(original,0,0,128,128);
+  if (paper) { flat.fillStyle = "#fff"; flat.fillRect(0,0,128,128); }
+  else flat.drawImage(original,0,0,128,128);
   const ground = flat.getImageData(0,0,128,128).data;
   const index = (v:number) => Math.min(127,Math.max(0,Math.floor(v*128)));
   const surface = (x:number,y:number) => hex(ground,4*(index(x)+index(y)*128));
@@ -196,15 +213,19 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
   }
   function start(stroke: Stroke): Pen | undefined {
     settle();
-    const bounds=stroke.version===2 ? fields[work] : undefined;
+    const bounds = stroke.version === 2 ? field : undefined;
     if (bounds) {
       const [x,y]=stroke.points[0]!;
       if(x<bounds[0] || x>bounds[2] || y<bounds[1] || y>bounds[3]) return;
     }
     const patches = stroke.motifs?.length ? stroke.motifs.map(texture) : undefined;
-    if (stroke.version===2 && !stroke.sample && !patches) return work==="grid"
-      ? layGrid(ctx,cells,stroke,colors)
-      : layStroke(ctx,stroke,colors,brushes[work],surface,bounds);
+    if (stroke.version===2 && !stroke.sample && !patches) {
+      const style = stroke.style ?? work;
+      const pigments = source(style).colors;
+      return style === "grid"
+        ? layGrid(ctx,cells,stroke,pigments)
+        : layStroke(ctx,stroke,pigments,brushes[style],surface,bounds);
+    }
     // Original release and texture stamps stay pixel-compatible with archived work.
     const { mode, size, color, sample } = stroke;
     const radius = size * w / 1000;
@@ -260,8 +281,9 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
   }
   function replay(strokes: Stroke[]) {
     cancel();
-    cells = initialCells();
-    ctx.drawImage(original,0,0);
+    cells = freshCells();
+    if (paper) { ctx.fillStyle = "#fff"; ctx.fillRect(0,0,w,h); }
+    else ctx.drawImage(original,0,0);
     let legacyRipples = false;
     for (const stroke of strokes) {
       // Rasterize the old stroked ellipses before adding new filled marks, as
@@ -281,5 +303,5 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
     settle();
     return hex(ctx.getImageData(Math.min(w-1,Math.floor(x*w)), Math.min(h-1,Math.floor(y*h)),1,1).data,0);
   }
-  return { colors, aspect:w/h, capture, start, replay, pick, finish, settle, cancel };
+  return { colors, aspect:w/h, source, hasSource: (id: Work) => sources.has(id), addSource, capture, start, replay, pick, finish, settle, cancel };
 }

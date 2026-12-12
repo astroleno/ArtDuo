@@ -2,8 +2,25 @@ import type { Cell, Point, Stroke, Work } from "./index";
 
 // Source coordinates are normalized to the unmodified scan. Radius is a fraction
 // of its width, independent of the size at which the user later prints it.
-export type Motif = [x: number, y: number, radius: number];
+// Older saves omit the fourth element and refer to their own painting.
+export type Motif = [x: number, y: number, radius: number, work?: Work];
 export type MotifBank = [Motif, Motif, Motif, Motif];
+
+export function bindBank(bank: MotifBank, origin: Work): MotifBank {
+  const bind = ([x, y, r, source]: Motif): Motif => [x, y, r, source ?? origin];
+  return [bind(bank[0]), bind(bank[1]), bind(bank[2]), bind(bank[3])];
+}
+
+export function sourceWorks(base: Work, bank: MotifBank, style: Work, strokes: Stroke[]) {
+  const result = new Set<Work>([base, style]);
+  const include = (item: Motif) => result.add(item[3] ?? base);
+  bank.forEach(include);
+  for (const stroke of strokes) {
+    if (stroke.style) result.add(stroke.style);
+    stroke.motifs?.forEach(include);
+  }
+  return [...result];
+}
 export const motifs: Record<Work, MotifBank> = {
   starry: [
     [0.902, 0.171, 0.088],

@@ -134,7 +134,7 @@
   .artpad-tools { flex-wrap: wrap; justify-content: center; }
 }
 .artpad-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
-.artpad-list-heading h3 { margin: 0; font: 500 17px/1.5 "Songti SC",serif; }
+.artpad-list-heading h3 { margin: 0 auto 0 0; font: 500 17px/1.5 "Songti SC",serif; }
 .artpad-list-heading button {
   font: 14px/1.4 "Songti SC",serif; cursor: pointer; min-height: 42px; padding-inline: 16px;
   color: #fff8e9; background: #423324; border: 1px solid #604828; border-radius: 25px;
@@ -169,4 +169,100 @@
 }
 @media (max-width: 370px), (max-height: 510px) {
   .artpad-bank i { width: 23px; height: 23px; }
+}
+
+.artpad-list-heading .artpad-paper-entry {
+  background: transparent; border: 1px solid #80644588; color: #493825;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+}
+.artpad-paper-entry::before, .artpad-new-sheet i {
+  content: ""; display: inline-block; width: 16px; height: 13px; background: white;
+  border: 1px solid #998061; box-shadow: 1px 2px 3px #52371c26; transform: rotate(-7deg);
+}
+.artpad-frame[data-paper="true"] { width: min(100cqw, 133.3333cqh); aspect-ratio: 4/3; background: white; }
+.artpad-caption h2 button { min-height: 0; padding: 0 4px; font: inherit; letter-spacing: inherit; color: inherit; }
+.artpad-caption h2 button span { opacity: .8; font: 17px/1 system-ui; align-self: center; padding-bottom: 4px; }
+.artpad-note .artpad-source {
+  background: #2018129c; border-color: #e3bf8773; gap: 7px; font-size: 13px;
+  min-height: 36px; padding: 4px 12px 4px 5px; color: #ffe6bc;
+}
+.artpad-source img { width: 26px; height: 26px; object-fit: cover; border-radius: 50%; }
+.artpad-library {
+  position: fixed; inset: 0; margin: auto;
+  width: min(678px,94vw); max-width: none; max-height: min(90dvh,880px); padding: 0;
+  border: 1px solid #bf996453; border-radius: 20px; background: #251f19; color: #fae6c4;
+  box-shadow: 0 25px 80px #05030188; overscroll-behavior: contain; font-size: 14px;
+}
+.artpad-library::backdrop { background: #130f0bb8; backdrop-filter: blur(6px); }
+.artpad-library header { display: flex; gap: 5px; align-items: center; padding: 14px 20px 0; }
+.artpad-library header button { padding-inline: 15px; font-size: 15px; }
+.artpad-library header button:last-child { margin-left: auto; color: #e6ccaa; }
+.artpad-library-body { padding: 0 24px 20px; }
+.artpad-slots { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 8px 0 12px; color: #ceb9a0; }
+.artpad-slots button { border-radius: 10px; padding: 3px 6px; font-size: 12px; }
+.artpad-slots i { position: relative; width: 30px; aspect-ratio: 1; border-radius: 5px; overflow: hidden; }
+.artpad-library p { margin: 9px 0 15px; color: #ceb9a0; line-height: 1.6; font-size: 13px; }
+.artpad-library-works { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.artpad-library-works button {
+  display: grid; grid-template-columns: minmax(0,1fr); padding: 4px 4px 7px; gap: 7px;
+  border-radius: 9px; font-size: 13px; line-height: 1.3; color: #ebd9bc;
+}
+.artpad-library-works img { width: 100%; height: clamp(62px,10dvh,102px); border-radius: 6px; object-fit: cover; }
+.artpad-library-works span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.artpad-library .artpad-new-sheet { width: 100%; margin-bottom: 12px; border-color: var(--line); gap: 10px; }
+.artpad-new-sheet small { color: #d5bea1; }
+.artpad-library footer { padding: 16px 24px 20px; border-top: 1px solid var(--line); background: #191510; }
+.artpad-library-title { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
+.artpad-library-title strong { font: 500 19px/1.4 "Songti SC",serif; }
+.artpad-library-title small { color: #c0aa8b; }
+.artpad-details, .artpad-library-actions { display: flex; justify-content: center; gap: 12px; margin-top: 12px; }
+.artpad-details button { flex-direction: column; width: 21%; font-size: 13px; padding: 3px; border-radius: 12px; }
+.artpad-details i { position: relative; width: min(100%,80px); aspect-ratio: 1.45; border-radius: 8px; overflow: hidden; }
+.artpad-details img, .artpad-slots img { position: absolute; top: 50%; left: 50%; max-width: none; height: auto; }
+.artpad-library-actions button { border-color: #d8b57d61; padding-inline: 16px; }
+.artpad-library-actions button:last-child { color: #271b12; background: #f6dfb2; }
+@media (max-width: 620px) {
+  .artpad-list-heading { gap: 6px; flex-wrap: wrap; }
+  .artpad-list-heading button { padding-inline: 10px; font-size: 13px; }
+  .artpad-list-heading h3 { font-size: 15px; }
+  .artpad-note .artpad-source { font-size: 12px; gap: 4px; padding-right: 8px; }
+  .artpad-source img { width: 21px; height: 21px; }
+  .artpad-caption h2 button { font-size: inherit; }
+  .artpad-library header { padding: 12px 10px 0; }
+  .artpad-library header button { font-size: 14px; padding-inline: 10px; }
+  .artpad-slots { margin: 4px 0 8px; gap: 4px; font-size: 12px; }
+  .artpad-slots button { padding-inline: 4px; }
+  .artpad-slots i { width: 26px; }
+  .artpad-library-body, .artpad-library footer { padding: 0 12px 12px; }
+  .artpad-library footer { padding-top: 12px; }
+  .artpad-library-works { gap: 6px 4px; }
+  .artpad-library-works button { font-size: 12px; padding: 3px; gap: 4px; }
+  .artpad-library-works img { height: clamp(44px,7.2dvh,76px); }
+  .artpad-library-title strong { font-size: 16px; }
+  .artpad-library-title small { font-size: 11px; }
+  .artpad-details, .artpad-library-actions { gap: 6px; margin-top: 8px; }
+  .artpad-details button { width: 24%; font-size: 12px; }
+  .artpad-library-actions button { padding-inline: 10px; font-size: 13px; }
+}
+@media (max-width: 435px) {
+  .artpad-list-heading h3 { width: 100%; }
+  .artpad-list-heading button { flex: 1; padding-inline: 3px; }
+  .artpad-note strong { font-size: 11px; }
+}
+@media (max-height: 510px) {
+  .artpad-slots { margin: 2px 0; gap: 2px; font-size: 12px; }
+  .artpad-slots i { width: 22px; }
+  .artpad-note .artpad-source { min-height: 28px; padding: 2px 8px; font-size: 11px; }
+  .artpad-source img { width: 18px; height: 18px; }
+  .artpad-library[open] { display: grid; width: min(920px,96vw); grid-template-columns: 1.4fr 1fr; }
+  .artpad-library header { grid-column: 1/-1; padding: 6px 10px 0; }
+  .artpad-library-body { padding: 0 12px 8px; }
+  .artpad-library-body:last-child { grid-column: 1/-1; }
+  .artpad-library-works { gap: 2px; }
+  .artpad-library-works button { font-size: 11px; gap: 3px; padding: 2px; }
+  .artpad-library-works img { height: 11dvh; }
+  .artpad-library p { font-size: 11px; margin: 5px 0; }
+  .artpad-library footer { padding: 12px; border-top: 0; }
+  .artpad-details, .artpad-library-actions { gap: 4px; flex-wrap: wrap; }
+  .artpad-library-actions button { padding-inline: 7px; font-size: 12px; }
 }

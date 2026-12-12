@@ -94,3 +94,21 @@ test("continued drawings undo the last 80 gestures without dropping earlier pain
   assert.deepEqual(resumeHistory(strokes.slice(0,1)), [[],strokes.slice(0,1)]);
   assert.deepEqual(resumeHistory([]), [[]]);
 });
+
+test("mixed banks keep their original coordinates and load sources still needed by older strokes", async () => {
+  const { bindBank, motifs, sequence, sourceWorks } = await import("./motifs");
+  const bank = bindBank(motifs.lilies,"lilies");
+  bank[0] = bindBank(motifs.starry,"starry")[2];
+  bank[1] = bindBank(motifs.petals,"petals")[1];
+  const mix = sequence(bank,0,true);
+  const moved = bindBank(bank,"wave");
+  assert.deepEqual(moved,bank);
+  assert.equal(motifs.lilies[0].length,3);
+  bank[0] = bank[3];
+  assert.deepEqual(mix[0],[...motifs.starry[2],"starry"]);
+  const stroke = {color:"#123456",size:30,mode:0,points:[]};
+  const sources = sourceWorks("wave",bank,"grid",[
+    {...stroke,motifs:mix}, {...stroke,style:"willow"}, {...stroke,motifs:motifs.wave},
+  ]);
+  assert.deepEqual(sources,["wave","grid","lilies","petals","starry","willow"]);
+});
