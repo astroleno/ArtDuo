@@ -5,12 +5,12 @@ const recentKey = "artduo.artpad.recent.v1";
 function recent() {
   try {
     const parsed = JSON.parse(localStorage.getItem(recentKey) ?? "[]");
-    return Array.isArray(parsed) ? parsed.filter(isWork).slice(-2) : [];
+    return Array.isArray(parsed) ? parsed.filter(isWork).slice(-5) : [];
   } catch { return []; }
 }
 
 export function rememberWork(work: Work) {
-  try { localStorage.setItem(recentKey, JSON.stringify([...recent().filter(id => id !== work), work].slice(-2))); }
+  try { localStorage.setItem(recentKey, JSON.stringify([...recent().filter(id => id !== work), work].slice(-5))); }
   catch { /* The drawing surface does not require persistence. */ }
 }
 
