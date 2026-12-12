@@ -81,7 +81,7 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
   const settingsRef = useRef<HTMLDialogElement>(null);
   const settingsTrigger = useRef<HTMLButtonElement>(null);
   const restoreSettingsFocus = useRef(true);
-  const motion = useRoomMotion(reducedMotion, settingsOpen || state.overlay !== "none" || state.transitioning, mouseMotion);
+  const motion = useRoomMotion(reducedMotion, settingsOpen || routeOpen || state.overlay !== "none" || state.transitioning, mouseMotion);
   const closeSettings = useOverlayHistory(settingsOpen, sameView => {
     restoreSettingsFocus.current = sameView;
     setSettingsOpen(false); onReadingChange(false);
@@ -151,7 +151,7 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
         <button type="button" aria-pressed={!night} onClick={() => chooseLight(false)}>白厅</button>
         <button type="button" aria-pressed={night} onClick={() => chooseLight(true)}>夜展</button>
       </fieldset>
-      <label className="experience-motion-choice"><span>画面轻动<small>{reducedMotion ? "已遵循系统的减少动态效果设置" : "轻移画面，感受前后层次"}</small></span>
+      <label className="experience-motion-choice"><span>画面轻动<small>{reducedMotion ? "已遵循系统的减少动态效果设置" : "移动鼠标或轻拖空墙，感受展厅视差"}</small></span>
         <input type="checkbox" checked={mouseMotion && !reducedMotion} disabled={reducedMotion} onChange={event => onMouseMotionChange?.(event.target.checked)} /></label>
       {audioControl ? <div className="experience-settings-audio">{audioControl}
         <small>切到后台会关闭环境音，返回后可手动开启。</small>

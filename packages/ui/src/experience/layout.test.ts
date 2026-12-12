@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { calculateRoomLayout } from "./layout";
+import { calculateRoomLayout, roomPlaqueWidth } from "./layout";
 import { createMotionPolicy, motionDuration, resolvedTransitionFamily } from "./motion-policy";
 
 test("room layout projects mount zones through cover crop and keeps phone frame inside the viewport", () => {
@@ -165,5 +165,54 @@ test("label budgets remain separate for long text, off-centre mounts, paper and 
         assertLabelClear(layout, viewport);
       }
     }
+  }
+});
+
+test("measured labels and frames share the wall across screen sizes, safe areas and aspect ratios", () => {
+  for (const [width, height] of [[320, 568], [360, 640], [390, 844], [430, 932], [568, 320],
+    [667, 375], [844, 390], [768, 1024], [820, 1180], [1024, 768], [1366, 768], [1440, 900],
+    [1920, 1080], [2560, 1080]] as const) {
+    const viewport = { width, height };
+    const left = width > height && height < 500 ? 36 : 0;
+    const safeArea = { left, right: left, top: width < 440 ? 24 : 0, bottom: width < 900 ? 18 : 0 };
+    const plaqueSize = { width: roomPlaqueWidth({ width: width - left * 2, height }), height: height < 500 ? 100 : 132 };
+    for (const artworkAspectRatio of [.17, .57, .8, 1, 1.57, 2.6, 9.3]) {
+      for (const mountZone of [galleryWall, undefined]) {
+        for (const frameInset of [6, 32]) {
+          const layout = calculateRoomLayout({ viewport, safeArea, plaqueSize, artworkAspectRatio,
+            mountZone, frameInset, sceneSize: { width: 1672, height: 941 } });
+          assertLabelClear(layout, viewport);
+          const { frame, plaque, frameInset: inset } = layout;
+          assert.ok(Math.abs((frame.width - 2 * inset) / (frame.height - 2 * inset) - artworkAspectRatio) < .001);
+          assert.equal(plaque.height, plaqueSize.height);
+          for (const rect of [plaque, frame]) {
+            assert.ok(rect.x >= left + 20 - .001 && rect.x + rect.width <= width - left - 20 + .001);
+            assert.ok(rect.y >= safeArea.top + 72 && rect.y + rect.height <= height - safeArea.bottom - 88 + .001);
+          }
+          if (layout.plaquePlacement === "below") assert.ok(plaque.y >= frame.y + frame.height + 16 - .001);
+          else assert.ok(Math.max(frame.x - plaque.x - plaque.width, plaque.x - frame.x - frame.width) >= 24 - .001);
+        }
+      }
+    }
+  }
+});
+
+test("panoramas and their labels hang together away from the ceiling on a tall phone", () => {
+  const viewport = { width: 390, height: 844 };
+  const layout = calculateRoomLayout({ viewport, sceneSize: { width: 1672, height: 941 }, mountZone: galleryWall,
+    artworkAspectRatio: 4.5, frameInset: 32, plaqueSize: { width: roomPlaqueWidth(viewport), height: 112 } });
+  assert.ok(layout.frame.y > 220 && layout.frame.width > 330);
+  assert.ok(layout.plaque.y - layout.frame.y - layout.frame.height >= 30);
+  assert.ok(layout.frameInset < 12);
+});
+
+test("landscape phone labels stay on the same projected wall when both items fit", () => {
+  for (const viewport of [{ width: 568, height: 320 }, { width: 844, height: 390 }]) {
+    const { plaque, frame, mount } = calculateRoomLayout({
+      viewport, sceneSize: { width: 1672, height: 941 }, mountZone: galleryWall, navigationHeight: 64,
+      artworkAspectRatio: 1.04, frameInset: 6, plaqueSize: { width: roomPlaqueWidth(viewport), height: 82 },
+    });
+    assert.ok(plaque.x + plaque.width <= mount.x + mount.width + .001);
+    assert.ok(frame.x >= mount.x && plaque.x >= frame.x + frame.width + 24 - .001);
   }
 });

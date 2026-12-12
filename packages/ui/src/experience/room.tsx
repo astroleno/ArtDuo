@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { arriveAtArtwork } from "./artwork-transition";
 import { ImageLightbox } from "../immersive/image-lightbox";
 import type { ImmersiveGalleryUnit } from "../immersive/scene-orchestrator";
-import { calculateRoomLayout, sceneMountZone, type RoomPlaqueSize } from "./layout";
+import { calculateRoomLayout, roomPlaqueWidth, sceneMountZone, type RoomPlaqueSize } from "./layout";
 import { DepthParallaxCanvas } from "./depth-parallax-canvas";
 import type { DetailNavigation, ExperienceStage, ExperienceUnit } from "./types";
 import { AtmosphereLayer } from "./atmosphere-layer";
@@ -61,7 +61,8 @@ export function Room({ night = false, unit, index, count, routeNavigation, stage
   transitionSeq: number;
   pace?: ViewingPace;
 }) {
-  const [viewport, setViewport] = useState({ width: 1440, height: 900 });
+  const [viewport, setViewport] = useState({ width: 1440, height: 900, top: 0, right: 0, bottom: 0, left: 0 });
+  const wallDrag = useRef<{ id: number; x: number; y: number } | null>(null);
   const [loadedScene, setLoadedScene] = useState<{ url: string; currentSrc: string; width: number; height: number }>();
   const sceneSize = loadedScene && loadedScene.url === unit.media.backgroundUrl ? loadedScene
     : { width: unit.scene?.image_info.width ?? 1600, height: unit.scene?.image_info.height ?? 900 };
@@ -93,7 +94,7 @@ export function Room({ night = false, unit, index, count, routeNavigation, stage
   const previewShown = Boolean(decoded && shownPreview === decoded);
   const artworkSize = decoded?.size ?? null;
   const placeholderRgb = useMemo(() => artworkPlaceholderRgb(unit.artwork.metadata.colorTags, unit.appearance), [unit.artwork.metadata.colorTags, unit.appearance]);
-  const plaqueMeasureWidth = Math.max(1, Math.min(156, viewport.width - 40));
+  const plaqueMeasureWidth = roomPlaqueWidth({ width: viewport.width - viewport.left - viewport.right, height: viewport.height });
   const plaqueSize = measuredPlaque?.id === unit.artwork.id && measuredPlaque.size.width === plaqueMeasureWidth
     ? measuredPlaque.size : { width: plaqueMeasureWidth, height: 90 };
   const essentialReady = Boolean(artworkSize) && (!unit.media.backgroundUrl || backgroundFailed || loadedScene?.url === unit.media.backgroundUrl);
@@ -147,11 +148,23 @@ export function Room({ night = false, unit, index, count, routeNavigation, stage
       animations.forEach(animation => animation.cancel());
     };
   }, [transitionSeq, kind, direction, artworkMs, wallMs, wallOffsetPx, motionAllowed, consumeArrival]);
-  useEffect(() => {
-    const resize = () => setViewport({ width: window.innerWidth, height: window.innerHeight });
+  useLayoutEffect(() => {
+    const room = roomRef.current;
+    if (!room) return;
+    const resize = () => {
+      const style = getComputedStyle(room);
+      const inset = (side: string) => parseFloat(style.getPropertyValue("--safe-" + side)) || 0;
+      const next = { width: room.clientWidth, height: room.clientHeight,
+        top: inset("top"), right: inset("right"), bottom: inset("bottom"), left: inset("left") };
+      if (!next.width || !next.height) return;
+      setViewport(prev => prev.width === next.width && prev.height === next.height && prev.top === next.top
+        && prev.right === next.right && prev.bottom === next.bottom && prev.left === next.left ? prev : next);
+    };
     resize();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
+    observer?.observe(room);
     window.addEventListener("resize", resize, { passive: true });
-    return () => window.removeEventListener("resize", resize);
+    return () => { observer?.disconnect(); window.removeEventListener("resize", resize); };
   }, []);
   const imageReady = useCallback((size: { width: number; height: number }, proof: { source: string; image: HTMLImageElement; decodedAt: number }) => {
     if (currentSeq.current !== transitionSeq || proof.source !== previewSource) return;
@@ -233,8 +246,8 @@ export function Room({ night = false, unit, index, count, routeNavigation, stage
     : unit.scene?.id === "bg-004" ? 9 : 6;
   const layout = useMemo(() => calculateRoomLayout({
     viewport, sceneSize, mountZone: backgroundFailed ? undefined : sceneMountZone(unit.scene), artworkAspectRatio: artworkSize ? artworkSize.width / artworkSize.height : artworkAspectRatio(unit),
-    frameInset,
-    navigationHeight: viewport.width < 768 ? 80 : 76,
+    frameInset, safeArea: viewport,
+    navigationHeight: viewport.height <= 500 ? 64 : 80,
     plaqueSize,
   }), [viewport, sceneSize.width, sceneSize.height, unit, artworkSize, backgroundFailed, frameInset, plaqueSize.width, plaqueSize.height]);
   const viewUnit: ImmersiveGalleryUnit = {
@@ -269,7 +282,12 @@ export function Room({ night = false, unit, index, count, routeNavigation, stage
   useLayoutEffect(() => {
     if (settledPreview && settledPreview.seq === transitionSeq) arriveAtArtwork(unit.artwork.id, "wall", settledPreview.image);
   }, [settledPreview, transitionSeq, unit.artwork.id]);
-  const plaqueTop = layout.plaque.y;
+  const wallActive = motionAllowed && !lightboxExpanded && !plaqueOpen && !backgroundFailed && Boolean(unit.media.backgroundUrl);
+  const releaseWall = (id: number) => {
+    if (wallDrag.current?.id !== id) return;
+    wallDrag.current = null;
+    motion.setPointer({ x: 0, y: 0 }, true);
+  };
 
   return <section
     className={`experience-room ${layout.staticFallback ? "is-static-fallback" : ""} ${reducedMotion ? "is-reduced-motion" : ""} ${transitioning ? "is-transitioning" : ""}`}
@@ -303,24 +321,41 @@ export function Room({ night = false, unit, index, count, routeNavigation, stage
       "--room-mobile-surround-alpha": roomMobileSurroundAlpha(lightingMood.exposure),
       "--room-fallback-shade-alpha": fallbackShade.alpha, "--room-fallback-shade-stop": `${fallbackShade.stop}%` } as CSSProperties}
     ref={roomRef}
-    onPointerMove={(event) => {
-      if (reducedMotion || !mouseMotion || event.pointerType !== "mouse" || lightboxExpanded) return;
-      const bounds = event.currentTarget.getBoundingClientRect();
-      motion.setPointer({ x: ((event.clientX - bounds.left) / bounds.width - 0.5) * 2, y: ((event.clientY - bounds.top) / bounds.height - 0.5) * 2 });
+    onPointerDown={event => {
+      if (!wallActive || motion.enabled || event.pointerType !== "touch" || !event.isPrimary
+        || (event.target as Element).closest("a, button, nav, header, dialog, .experience-frame-shadow, .experience-plaque-position")) return;
+      wallDrag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      event.currentTarget.setPointerCapture(event.pointerId);
     }}
+    onPointerMove={event => {
+      if (!motionAllowed || lightboxExpanded || motion.enabled) return;
+      if (event.pointerType === "touch") {
+        const start = wallDrag.current;
+        if (start?.id !== event.pointerId) return;
+        const distance = Math.min(viewport.width, viewport.height) * .28;
+        motion.setPointer({ x: (start.x - event.clientX) / distance, y: (start.y - event.clientY) / distance });
+        return;
+      }
+      motion.setPointer({ x: event.clientX / viewport.width * 2 - 1, y: event.clientY / viewport.height * 2 - 1 });
+    }}
+    onPointerUp={event => releaseWall(event.pointerId)}
+    onPointerCancel={event => releaseWall(event.pointerId)}
+    onLostPointerCapture={event => releaseWall(event.pointerId)}
     onPointerLeave={() => motion.setPointer({ x: 0, y: 0 }, true)}
   >
     {unit.media.backgroundUrl && !experiencePrewarm.ready(unit.media.backgroundUrl) ? <link rel="preload" as="image" crossOrigin="anonymous" href={unit.media.backgroundUrl} imageSrcSet={roomImageSrcSet(unit.media.backgroundUrl, unit.media.backgroundUrlSmall)} imageSizes={ROOM_IMAGE_SIZES} fetchPriority="high" /> : null}
-    <div aria-hidden="true" className="experience-room-backdrop experience-room-fallback" />
-    {unit.media.backgroundUrl && !backgroundFailed ? <RoomBackdrop reducedMotion={!motionAllowed} url={unit.media.backgroundUrl} smallUrl={unit.media.backgroundUrlSmall} onError={sourceUrl => {
-      if (sourceUrl !== unit.media.backgroundUrl) return;
-      setFailedBackgroundUrl(sourceUrl);
-      window.dispatchEvent(new CustomEvent("artduo:experience-degraded", { detail: { reason: "background-scene-unavailable", artworkId: unit.artwork.id } }));
-    }} onReady={(size, sourceUrl) => {
-      if (sourceUrl === unit.media.backgroundUrl) setLoadedScene({ ...size, url: sourceUrl });
-    }} /> : null}
-    <RoomLightingLayer key={lightingKey} imageUrl={lightingImage} profile={lightProfile} input={motion.input} mood={lightingMood}
-      active={lightingActive} onState={setLightingState} />
+    <div className="experience-wall-plane" data-parallax={wallActive ? "on" : "off"} aria-hidden="true">
+      <div aria-hidden="true" className="experience-room-backdrop experience-room-fallback" />
+      {unit.media.backgroundUrl && !backgroundFailed ? <RoomBackdrop reducedMotion={!motionAllowed} url={unit.media.backgroundUrl} smallUrl={unit.media.backgroundUrlSmall} onError={sourceUrl => {
+        if (sourceUrl !== unit.media.backgroundUrl) return;
+        setFailedBackgroundUrl(sourceUrl);
+        window.dispatchEvent(new CustomEvent("artduo:experience-degraded", { detail: { reason: "background-scene-unavailable", artworkId: unit.artwork.id } }));
+      }} onReady={(size, sourceUrl) => {
+        if (sourceUrl === unit.media.backgroundUrl) setLoadedScene({ ...size, url: sourceUrl });
+      }} /> : null}
+      <RoomLightingLayer key={lightingKey} imageUrl={lightingImage} profile={lightProfile} input={motion.input} mood={lightingMood}
+        active={lightingActive} onState={setLightingState} />
+    </div>
     <div aria-hidden="true" className="experience-room-shade" />
     <AtmosphereLayer reducedMotion={!motionAllowed} tone={unit.scene?.visual_profile.lighting[0] ?? "warm"} />
     <header className="experience-room-header">
@@ -341,7 +376,7 @@ export function Room({ night = false, unit, index, count, routeNavigation, stage
       <DepthParallaxCanvas active={motion.depthInputAvailable && enhancementsReady && decoded !== null && settledPreview === decoded && mouseMotion && !lightboxExpanded && !plaqueOpen && !mediaFailed && Boolean(unit.media.depthMapUrl)} depthMapUrl={unit.media.depthMapUrl ? experienceImageSource(unit.media.depthMapUrl) : undefined} imageUrl={previewSource} pointer={pointer} reducedMotion={reducedMotion} />
     </div>}
     <div className={`experience-plaque-position ${layout.mobilePlaque ? "is-mobile" : ""}`} data-placement={layout.plaquePlacement} style={{
-      left: `${layout.plaque.x}px`, top: `${plaqueTop}px`, width: `${layout.plaque.width}px`,
+      left: `${layout.plaque.x}px`, top: `${layout.plaque.y}px`, width: `${layout.plaque.width}px`,
       height: `${layout.plaque.height}px`,
       "--plaque-max-height": `${layout.plaque.height}px`,
     } as CSSProperties}>

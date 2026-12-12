@@ -17,25 +17,24 @@ async function openRoom(page: Page, url: string) {
   await page.keyboard.press("Tab");
 }
 
-test("museum labels stay small, grow on hover and keep commentary in the reader", async ({ page }) => {
+test("museum labels reserve space, stay fixed on hover and keep commentary in the reader", async ({ page }) => {
   mkdirSync(evidence, { recursive: true });
   await page.setViewportSize({ width: 1440, height: 900 });
   await openRoom(page, scroll);
   const label = page.locator(".experience-plaque");
   const base = await label.boundingBox();
-  expect(base!.width).toBeLessThanOrEqual(125);
-  expect(base!.height).toBeLessThanOrEqual(90);
-  await expect(page.locator(".experience-plaque-heading")).toContainText("Sha Fu");
-  await expect(page.locator(".experience-plaque-period")).not.toBeEmpty();
-  await expect(page.locator(".experience-plaque-heading .experience-curator-note")).toHaveCount(0);
+  expect(base!.width).toBeGreaterThanOrEqual(200);
+  expect(base!.width).toBeLessThanOrEqual(236);
+  expect(base!.height).toBeLessThanOrEqual(170);
+  await expect(page.locator(".experience-plaque .experience-plaque-heading")).toContainText("Sha Fu");
+  await expect(page.locator(".experience-plaque .experience-plaque-period")).not.toBeEmpty();
+  await expect(page.locator(".experience-plaque .experience-plaque-heading .experience-curator-note")).toHaveCount(0);
   await expect(page.locator(".experience-rail")).toHaveCount(0);
   await page.screenshot({ path: resolve(evidence, "label-rest-desktop.png") });
   await label.hover();
-  await expect.poll(async () => (await label.boundingBox())!.width).toBeGreaterThan(base!.width * 1.3);
-  const enlarged = await label.boundingBox();
-  expect(enlarged!.x).toBeGreaterThanOrEqual(0); expect(enlarged!.y).toBeGreaterThanOrEqual(0);
+  expect(await label.boundingBox()).toEqual(base);
   await page.screenshot({ path: resolve(evidence, "label-hover-desktop.png") });
-  await page.locator(".experience-plaque-heading").click();
+  await page.locator(".experience-plaque .experience-plaque-heading").click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByRole("dialog")).toContainText("Sha Fu");
   await expect(page.getByRole("dialog")).toContainText("媒材");
@@ -91,7 +90,7 @@ test("a lost graphics context, missing light maps and reduced motion retain the 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".experience-room-lighting")).toHaveCount(0);
   await expect(page.locator(".experience-depth-canvas")).toHaveCount(0);
-  await page.locator(".experience-plaque-heading").click();
+  await page.locator(".experience-plaque .experience-plaque-heading").click();
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
@@ -110,31 +109,41 @@ test.describe("phone gallery lighting", () => {
     await expect(page.getByTestId("experience-room")).toHaveAttribute("data-relighting-state", "ready", { timeout: 25_000 });
     expect(await page.evaluate(() => (window as unknown as { motionRequests: number }).motionRequests)).toBe(0);
     const before = await page.locator(".experience-frame-shadow").boundingBox();
-    await page.getByRole("button", { name: "开启画廊随设备轻动" }).click();
+    await page.getByRole("button", { name: "观展设置", exact: true }).click();
+    await page.getByRole("button", { name: "开启手机感应" }).click();
     await expect(page.getByTestId("experience-room")).toHaveAttribute("data-room-motion-state", "calibrating");
-    await page.evaluate(async () => {
-      for (let i = 0; i < 7; i++) { dispatchEvent(new DeviceOrientationEvent("deviceorientation", { beta: 0, gamma: 0 })); await new Promise<void>((resolve) => requestAnimationFrame(() => resolve())); }
+    // Start the sensor before closing settings, as on a real phone. The room
+    // subscribes after the dialog has closed and calibrates at the resting grip.
+    await page.evaluate(() => {
+      const timer = setInterval(() => {
+        const tilted = document.querySelector(".experience-room")?.getAttribute("data-room-motion-state") === "on";
+        dispatchEvent(new DeviceOrientationEvent("deviceorientation", tilted ? { beta: 4, gamma: 12 } : { beta: 0, gamma: 0 }));
+      }, 40);
+      window.addEventListener("pagehide", () => clearInterval(timer), { once: true });
     });
+    await page.getByRole("button", { name: "关闭观展设置" }).click();
     await expect(page.getByTestId("experience-room")).toHaveAttribute("data-room-motion-state", "on");
-    await page.evaluate(async () => {
-      for (let i = 0; i < 22; i++) { dispatchEvent(new DeviceOrientationEvent("deviceorientation", { beta: 4, gamma: 12 })); await new Promise<void>((resolve) => requestAnimationFrame(() => resolve())); }
-    });
+    await expect.poll(() => page.locator(".experience-wall-plane").evaluate(el => new DOMMatrixReadOnly(getComputedStyle(el).transform).m41)).toBeLessThan(-1);
     await expect.poll(async () => Number(await page.locator(".experience-room-lighting").getAttribute("data-light-x"))).toBeGreaterThan(.5);
     expect(await page.locator(".experience-frame-shadow").boundingBox()).toEqual(before);
     expect(await page.locator(".immersive-preview-image").evaluate((image) => getComputedStyle(image).filter)).toBe("none");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     await page.screenshot({ path: resolve(evidence, "gallery-motion-390.png") });
-    await page.getByRole("button", { name: "关闭画廊随设备轻动" }).click();
+    await page.getByRole("button", { name: "观展设置", exact: true }).click();
+    await page.getByRole("button", { name: "关闭手机感应" }).click();
+    await page.getByRole("button", { name: "关闭观展设置" }).click();
     await expect(page.getByTestId("experience-room")).toHaveAttribute("data-room-motion-state", "off");
   });
 
   test("a denied motion request leaves the gallery readable and navigable", async ({ page }) => {
     await page.addInitScript(() => Object.defineProperty(DeviceOrientationEvent, "requestPermission", { configurable: true, value: async () => "denied" }));
     await openRoom(page, bedroom);
-    await page.getByRole("button", { name: "开启画廊随设备轻动" }).click();
+    await page.getByRole("button", { name: "观展设置", exact: true }).click();
+    await page.getByRole("button", { name: "开启手机感应" }).click();
+    await page.getByRole("button", { name: "关闭观展设置" }).click();
     await expect(page.getByTestId("experience-room")).toHaveAttribute("data-room-motion-state", "denied");
     await expect(page.getByRole("status")).toContainText("可照常观展");
-    await page.locator(".experience-plaque-heading").click();
+    await page.locator(".experience-plaque .experience-plaque-heading").click();
     await expect(page.getByRole("dialog")).toBeVisible();
   });
 });
