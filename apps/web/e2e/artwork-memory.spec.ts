@@ -59,3 +59,15 @@ test("touch navigation remains usable after pausing and a draft never submits th
     expect(page.url()).not.toContain("query=");
   } finally { await context.close(); }
 });
+
+test("server-rendered memory controls do not accept a choice before the browser is ready", async ({ page }) => {
+  await page.goto("/gallery/local/immersive?view=experience&recipeVersion=experience-v1&phase=closing&query=quiet");
+  const composer = page.locator(".artduo-memory-composer");
+  await expect(composer).toHaveAttribute("aria-busy", "false");
+  await page.route("**/*.js*", route => route.abort());
+  await page.reload({waitUntil: "domcontentloaded"});
+  await expect(composer).toHaveAttribute("aria-busy", "true");
+  await expect(page.getByRole("button", { name: "留在我的长廊" })).toBeDisabled();
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "我的长廊" })).toBeDisabled();
+});

@@ -72,7 +72,7 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
     try { removeArtworkMemory(localStorage, id); refresh(); }
     catch { setError(true); }
   }
-  return <><button type="button" disabled={disabled} className="memory-gallery-trigger" aria-haspopup="dialog"
+  return <><button type="button" disabled={disabled || !origin} aria-busy={!origin} className="memory-gallery-trigger" aria-haspopup="dialog"
     onClick={() => { refresh(); setOpen(true); dialog.current?.showModal(); }}>我的长廊</button>
     <dialog ref={dialog} className="artduo-gallery-dialog memory-dialog" aria-label="我的长廊" onClose={() => {
       source.current = undefined; setMessage(""); setOpen(false);
