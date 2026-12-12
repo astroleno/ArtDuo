@@ -668,6 +668,10 @@
   }
   .experience-walk-controls button { text-shadow: 0 1px 4px #110c08, 0 0 9px #110c08; }
 }
+.memory-gallery-trigger[aria-busy="true"], .artduo-memory-composer[aria-busy="true"] {
+  opacity: .55; cursor: progress;
+}
+.artduo-memory-composer[aria-busy="true"] button { cursor: progress; }
 .memory-dialog .memory-context, .memory-recovery, .memory-dialog [role="status"] {
   font-size: 14px; line-height: 1.75; color: #645542; margin-block: 12px;
 }

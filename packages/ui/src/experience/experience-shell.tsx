@@ -426,6 +426,7 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
       key={closingIdentity}
       lastUnit={lastUnit}
       units={snapshot.units}
+      selectionReady={viewing.hydrated && closingMedia?.exhibitionId === snapshot.exhibitionId}
       onPick={unitId => setCardChoice({ closing: closingIdentity, unitId })}
       originalNote={snapshot.query}
       exhibitionId={snapshot.curationId ?? snapshot.exhibitionId}

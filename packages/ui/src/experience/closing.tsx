@@ -11,13 +11,14 @@ import { recordedArtworkCreditLines } from "./artwork-credits";
 import { displaySourceCredit } from "./reading-copy";
 import { observeClosingImage, type ClosingImageState } from "./closing-image";
 
-export function Closing({ closing, omittedUnitCount, lastUnit, units, originalNote, exhibitionId, memoryHref, onPick, reducedMotion, onRevisit, onRestart, keepsake, noScriptText, lookback }: {
+export function Closing({ closing, omittedUnitCount, lastUnit, units, originalNote, exhibitionId, memoryHref, onPick, selectionReady = true, reducedMotion, onRevisit, onRestart, keepsake, noScriptText, lookback }: {
   closing: NarrativeBlock | null;
   omittedUnitCount: number;
   lastUnit?: ExperienceUnit;
   units?: ExperienceUnit[];
   originalNote?: string;
   exhibitionId?: string;
+  selectionReady?: boolean;
   onPick?: (unitId: string) => void;
   memoryHref?: (unitId: string) => string;
   reducedMotion: boolean;
@@ -128,7 +129,7 @@ export function Closing({ closing, omittedUnitCount, lastUnit, units, originalNo
         <p id="experience-lookback-title">{lookback.title}</p>
       </dialog> : null}
     </> : null}
-    {Boolean(units?.length) && units && memoryHref ? <fieldset className="artduo-memory-composer" disabled={shareState === "generating"}>
+    {Boolean(units?.length) && units && memoryHref ? <fieldset className="artduo-memory-composer" aria-busy={!selectionReady} disabled={!selectionReady || shareState === "generating"}>
       <legend>选一幅想留下的画</legend>
       {units.length > 1 ? <ArtworkStrip units={units} current={selected?.exhibition.unitId ?? ""} onSelect={unit => {
         setPicked(unit.exhibition.unitId); onPick?.(unit.exhibition.unitId); changed();
