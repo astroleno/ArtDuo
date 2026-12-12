@@ -35,3 +35,27 @@ for (const width of [390, 1440]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("touch navigation remains usable after pausing and a draft never submits the private note", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+  try {
+    const page = await context.newPage();
+    await page.goto("/gallery/local/immersive?view=experience&recipeVersion=experience-v1&phase=preface&query=quiet");
+    await page.getByRole("button", { name: "进入展厅" }).tap();
+    await expect(page.getByTestId("experience-shell")).toHaveAttribute("data-chrome-visible", "false", { timeout: 12000 });
+    await page.getByRole("button", { name: "下一件作品" }).tap();
+    await page.getByRole("button", { name: /查看本场作品/ }).tap();
+    await page.getByRole("dialog", { name: "本场作品" }).locator(".artduo-artwork-strip button").last().tap();
+    await page.getByRole("button", { name: /看完了/ }).tap();
+    await page.locator(".artduo-memory-composer .artduo-artwork-strip button").nth(1).tap();
+    await page.getByLabel("写给此刻的自己").fill("私人的笔记");
+    await page.getByRole("button", { name: "留在我的长廊" }).tap();
+    await page.getByRole("link", { name: "打开我的长廊" }).tap();
+    await expect(page.getByText("私人的笔记")).toBeVisible();
+    await page.getByRole("button", { name: /从这幅画再出发/ }).tap();
+    const draft = page.locator("#experience-query");
+    await expect(draft).toHaveValue(/再看几幅/);
+    expect(await draft.inputValue()).not.toContain("私人的笔记");
+    expect(page.url()).not.toContain("query=");
+  } finally { await context.close(); }
+});

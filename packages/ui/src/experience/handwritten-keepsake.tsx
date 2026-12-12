@@ -27,7 +27,7 @@ export function keepsakeTextEdit(previous: string | undefined, field: keyof Form
 }
 
 export function useKeepsakeController(snapshot: ExhibitionSnapshot, lastUnit: ExperienceUnit | undefined, provider: HandwritingProvider | undefined,
-  ending: { block: ExhibitionSnapshot["closing"]; pending: boolean }) {
+  ending: { block: ExhibitionSnapshot["closing"]; pending: boolean; separateDraft?: boolean }) {
   const sourceClosing = ending.block.text;
   const artworkIdentity = JSON.stringify([snapshot.exhibitionId, lastUnit?.artwork.id]);
   const identity = JSON.stringify([artworkIdentity, sourceClosing]);
@@ -47,7 +47,8 @@ export function useKeepsakeController(snapshot: ExhibitionSnapshot, lastUnit: Ex
   const controller = useRef<AbortController | undefined>(undefined), currentJob = useRef<HandwritingJob | undefined>(undefined), request = useRef<Saved | undefined>(undefined);
   const formRef = useRef(form); formRef.current = form; currentJob.current = job;
   const identityRef = useRef(identity); identityRef.current = identity;
-  const storageKey = `artduo.handwritten.v1:${snapshot.releaseVersion}:${snapshot.exhibitionId}`;
+  const storageKey = `artduo.handwritten.v1:${snapshot.releaseVersion}:${snapshot.exhibitionId}`
+    + (ending.separateDraft ? `:${lastUnit?.artwork.id}` : "");
   const persist = useCallback((record: Saved) => { request.current = record; try { localStorage.setItem(storageKey, JSON.stringify(record)); } catch { /* The active task still works without local storage. */ } }, [storageKey]);
   const readyText = boundIdentity === identity && !ending.pending && Boolean(sourceClosing.trim()) && Boolean(lastUnit);
   const textLength = Array.from(form.closingText).length, signatureLength = Array.from(form.viewerSignature).length;

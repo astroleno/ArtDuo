@@ -20,6 +20,7 @@ export { replaceExperienceHistory } from "./experience/overlay-history";
 export * from "./experience/layout";
 export * from "./experience/motion-policy";
 export * from "./experience/threshold";
+export { currentGallery, previousGalleries } from "./experience/memory-transfer";
 export * from "./experience/preface";
 export * from "./experience/waiting-frame";
 export * from "./experience/walk";

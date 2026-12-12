@@ -140,7 +140,7 @@ test("739 museum print evidence checks the five audited errors and survives curr
     assert.ok(offered.length > 1 && offered.every(id => matchesViewingIntent(museum.artworkById.get(id)!, parseViewingIntent(query))));
     assert.deepEqual(fresh.record.degraded, ["stage-choice-invalid"]);
     assert.notEqual(fresh.assignments[0]?.artworkId, "met-336007");
-    const { observationChecksum: _, ...historical } = fresh.record;
+    const { observationChecksum: _, wordBoundarySegmentation: __, ...historical } = fresh.record;
     const previous = { ...historical, selectionVersion: 23 as const, degraded: [],
       assignments: [{ ...fresh.record.assignments[0]!, artworkId: "met-336007" }] };
     const oldId = semanticFingerprint(JSON.stringify(previous));

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ARTWORK_SOURCE_LABELS } from "@artduo/contracts";
+import { appPath, ARTWORK_SOURCE_LABELS } from "@artduo/contracts";
 
 import { saveArtworkMemory } from "./artwork-memories";
 import { ArtworkStrip } from "./artwork-strip";
@@ -11,13 +11,14 @@ import { recordedArtworkCreditLines } from "./artwork-credits";
 import { displaySourceCredit } from "./reading-copy";
 import { observeClosingImage, type ClosingImageState } from "./closing-image";
 
-export function Closing({ closing, omittedUnitCount, lastUnit, units, originalNote, exhibitionId, memoryHref, reducedMotion, onRevisit, onRestart, keepsake, noScriptText, lookback }: {
+export function Closing({ closing, omittedUnitCount, lastUnit, units, originalNote, exhibitionId, memoryHref, onPick, reducedMotion, onRevisit, onRestart, keepsake, noScriptText, lookback }: {
   closing: NarrativeBlock | null;
   omittedUnitCount: number;
   lastUnit?: ExperienceUnit;
   units?: ExperienceUnit[];
   originalNote?: string;
   exhibitionId?: string;
+  onPick?: (unitId: string) => void;
   memoryHref?: (unitId: string) => string;
   reducedMotion: boolean;
   onRevisit: () => void;
@@ -36,7 +37,7 @@ export function Closing({ closing, omittedUnitCount, lastUnit, units, originalNo
     if (!selected || !exhibitionId || !memoryHref) return;
     try {
       saveArtworkMemory(localStorage, { id: JSON.stringify([exhibitionId, selected.artwork.id]), title: selected.artwork.metadata.title,
-        note: note.trim(), image: selected.media.previewUrl, href: memoryHref(selected.exhibition.unitId), savedAt: Date.now() });
+        note: note.trim(), detail: selected.closingObservation?.text, image: selected.media.previewUrl, href: memoryHref(selected.exhibition.unitId), savedAt: Date.now() });
       setSaved("saved");
     } catch { setSaved("failed"); }
   }
@@ -130,11 +131,12 @@ export function Closing({ closing, omittedUnitCount, lastUnit, units, originalNo
     {Boolean(units?.length) && units && memoryHref ? <fieldset className="artduo-memory-composer" disabled={shareState === "generating"}>
       <legend>选一幅想留下的画</legend>
       {units.length > 1 ? <ArtworkStrip units={units} current={selected?.exhibition.unitId ?? ""} onSelect={unit => {
-        setPicked(unit.exhibition.unitId); changed();
+        setPicked(unit.exhibition.unitId); onPick?.(unit.exhibition.unitId); changed();
       }} /> : null}
       <label>写给此刻的自己<textarea maxLength={240} rows={2} value={note} onChange={event => { setNote(event.target.value); changed(); }} /></label>
       <button type="button" onClick={save}>留在我的长廊</button>
       <small role="status">{saved === "saved" ? "已保存，可从入口打开我的长廊。" : saved === "failed" ? "本设备暂时无法保存，可以导出分享图。" : "留念仅保存在当前浏览器。"}</small>
+      {saved === "saved" ? <a className="memory-open" href={appPath("/memories")}>打开我的长廊</a> : null}
     </fieldset> : <p className="experience-closing-meta">可以回看，也可以把最后一件作品保存下来。</p>}
     <div className="experience-closing-actions">
       <button onClick={onRevisit} type="button">回看最后一件</button>

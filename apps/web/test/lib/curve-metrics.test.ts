@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { parseCurationIntentPlan } from "@artduo/contracts";
-import { measureCurves, type CurveSlot } from "../../scripts/curve-metrics";
+import { arousalDirectionMismatches, measureCurves, type CurveSlot } from "../../scripts/curve-metrics";
 import { readTrackedCurveFixture, sha256 } from "../../scripts/stage-fit-curve-fixture";
 
 const slot = (id: string, stageIndex: number, arousal: number, flash?: number, rules?: number): CurveSlot => ({
@@ -23,6 +23,17 @@ test("both floating-point .10 boundaries qualify; same, opposite and flat stay d
     exhibition: "ex", from: 4, to: 5, fromArtworkId: "d", toArtworkId: "e", fromStage: 3, toStage: 3,
   });
   assert.equal(axis.rules.adjacency.all.valid, 0);
+});
+
+test("direction diagnostics identify actual opposite and flat pairs without joining missing readings", () => {
+  const slots = [slot("a", 0, .2, .2, .25), slot("b", 1, .3, .4, .35), slot("c", 2, .2, .5, .3),
+    slot("d", 3, .3, .5), slot("e", 4, .4), slot("f", 5, .5, .1), slot("g", 6, .59, .05)];
+  assert.deepEqual(arousalDirectionMismatches([{ id: "ex", requestedWorks: 9, slots }]), [
+    { exhibition: "ex", from: 2, to: 3, fromArtworkId: "b", toArtworkId: "c", fromStage: 1, toStage: 2, targetDelta: -.1,
+      rules: { delta: -.05, direction: "same" }, flash: { delta: .1, direction: "opposite" } },
+    { exhibition: "ex", from: 3, to: 4, fromArtworkId: "c", toArtworkId: "d", fromStage: 2, toStage: 3, targetDelta: .1,
+      rules: { delta: null, direction: "missing" }, flash: { delta: 0, direction: "flat" } },
+  ]);
 });
 
 test("missing readings never connect non-adjacent slots or promote an earlier work to the ending", () => {

@@ -39,6 +39,26 @@ function observationPairs(exhibitions: CurveExhibition[], axis: Axis, source?: S
 }
 type Pair = ReturnType<typeof observationPairs>[number];
 
+function curveDirection(delta: number | undefined, targetDelta: number) {
+  if (delta === undefined) return "missing";
+  if (Math.abs(delta) <= EPSILON) return "flat";
+  return Math.sign(delta) === Math.sign(targetDelta) ? "same" : "opposite";
+}
+
+/** Exposes the actual edges behind the arousal direction count for image review. */
+export function arousalDirectionMismatches(exhibitions: CurveExhibition[]) {
+  const rulePairs = observationPairs(exhibitions, "arousal", "rules");
+  return observationPairs(exhibitions, "arousal", "flash").flatMap((pair, index) => {
+    if (pair.delta === undefined || Math.abs(pair.targetDelta) + EPSILON < MATERIAL_CHANGE) return [];
+    const flashDirection = curveDirection(pair.delta, pair.targetDelta);
+    if (flashDirection !== "opposite" && flashDirection !== "flat") return [];
+    const rulesDelta = rulePairs[index]!.delta;
+    return [{ ...pair.position, targetDelta: round(pair.targetDelta),
+      rules: { delta: rulesDelta === undefined ? null : round(rulesDelta), direction: curveDirection(rulesDelta, pair.targetDelta) },
+      flash: { delta: round(pair.delta), direction: flashDirection } }];
+  });
+}
+
 function changes(pairs: Pair[]) {
   const valid = pairs.flatMap(pair => pair.delta === undefined ? [] : [{ value: Math.abs(pair.delta), pair }])
     .sort((a, b) => a.value - b.value);
@@ -47,11 +67,9 @@ function changes(pairs: Pair[]) {
   const eligible = pairs.filter(pair => Math.abs(pair.targetDelta) + EPSILON >= MATERIAL_CHANGE);
   const directions = { eligible: eligible.length, valid: 0, missing: 0, same: 0, opposite: 0, flat: 0 };
   for (const { delta, targetDelta } of eligible) {
-    if (delta === undefined) { directions.missing++; continue; }
-    directions.valid++;
-    if (Math.abs(delta) <= EPSILON) directions.flat++;
-    else if (Math.sign(delta) === Math.sign(targetDelta)) directions.same++;
-    else directions.opposite++;
+    const direction = curveDirection(delta, targetDelta);
+    directions[direction]++;
+    if (direction !== "missing") directions.valid++;
   }
   return {
     pairs: pairs.length, valid: valid.length, missing: pairs.length - valid.length,

@@ -1,10 +1,40 @@
 import type { WebReleaseCatalog } from "../lib/release-catalog";
+import type { RankedStages } from "../lib/semantic-selection";
 import { judge, verifiedHoldoutArtwork } from "./stage-holdout-evidence";
 import { hash, type readHoldoutFixture } from "./stage-holdout-fixture";
 import { CUTOFFS, type HoldoutStage } from "./stage-holdout-metrics";
 
 type Fixture = ReturnType<typeof readHoldoutFixture>;
 type Label = ReturnType<typeof judge>["label"];
+type RecallOutcome = "returned" | "hard-ineligible" | "stage-fit-filtered" | "rank-beyond-six" | "shortlist-merge" | "no-active-pool";
+const emptyRecallCounts = (): Record<RecallOutcome, number> => ({
+  returned: 0, "hard-ineligible": 0, "stage-fit-filtered": 0, "rank-beyond-six": 0, "shortlist-merge": 0, "no-active-pool": 0,
+});
+
+export function summarizeRecallMisses(stages: HoldoutStage[], labels: ReadonlyMap<string, ReadonlyMap<string, Label>>,
+  rankings: ReadonlyMap<string, RankedStages>) {
+  const strata: Record<string, Record<RecallOutcome, number>> = {};
+  const rows = stages.filter(stage => stage.requested).map(stage => {
+    const ranks = rankings.get(stage.caseId)?.[stage.stageIndex];
+    if (!ranks) throw new Error(`Missing rank diagnostics for ${stage.caseId}/${stage.stageIndex}`);
+    const byId = new Map(ranks.map((work, index) => [work.artworkId, index + 1]));
+    const pool = new Set(stage.pool.slice(0, 6));
+    const counts = emptyRecallCounts();
+    const aggregate = strata[stage.stratum] ??= emptyRecallCounts();
+    for (const [id, label] of labels.get(stage.caseId) ?? []) {
+      if (label !== "positive") continue;
+      const rank = byId.get(id);
+      const outcome: RecallOutcome = pool.has(id) ? "returned" : !stage.allowed.has(id) ? "hard-ineligible"
+        : !pool.size ? "no-active-pool" : rank === undefined ? "stage-fit-filtered"
+          : rank <= 6 ? "shortlist-merge" : "rank-beyond-six";
+      counts[outcome]++;
+      aggregate[outcome]++;
+    }
+    return { caseId: stage.caseId, stageIndex: stage.stageIndex, ...counts };
+  });
+  return { strata, rows, unrequestedStages: stages.length - rows.length };
+}
+
 const EXPECTED_UNIVERSE = "1a721073024256539c6c8ffe6e0cf6633a5544485e4eb91ff1fe13182b91f9e3";
 const BLIND_SEED = "artduo-stage-holdout-image-audit-v1";
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
