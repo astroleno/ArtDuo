@@ -1,11 +1,9 @@
 "use client";
 
 import { motifs, works, workIds, type Motif, type MotifBank, type Work } from "@artduo/artpad";
-import { appPath } from "@artduo/contracts";
+import { artUrl } from "./artpad-assets";
 import { useEffect, useRef, useState } from "react";
 import { useOverlayHistory } from "./use-overlay-history";
-
-export const artUrl = (work: Work) => appPath("/artpad/" + works[work].file);
 
 const details: Record<Work, [string,string,string,string]> = {
   starry: ["弯月", "金星", "旋涡", "星晕"],

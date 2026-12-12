@@ -439,3 +439,92 @@ test("a voluntary painting stays editable at closing and returns to the same end
   await pad(page).getByRole("button",{name:"返回结语"}).click();
   await expect(resume).toBeVisible();
 });
+
+test("the walk prepares only the selected painting and opens it without a second transfer", async ({page}) => {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await enter(page);
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(k=>k.startsWith("artduo.artpad.visit.v1."))!;
+    localStorage.setItem(key, JSON.stringify({work:"lilies",after:3}));
+  });
+  const scans: string[] = [];
+  // Interception disables the HTTP cache: an accidental second <img> load
+  // cannot hide behind a locally cached response.
+  await page.route("**/artpad/*", async route => {
+    scans.push(new URL(route.request().url()).pathname.split("/").pop()!);
+    await route.continue();
+  });
+  await page.reload();
+  await readyAt(page,1);
+  await expect.poll(()=>scans).toEqual(["lilies.webp"]);
+  for (let n=2; n<=4 && !await page.locator(".experience-paint-invitation").count(); n++) {
+    await page.keyboard.press("ArrowRight");
+    await readyAt(page,n);
+  }
+  await page.locator(".experience-paint-invitation").click();
+  await expect(picture(page)).toBeVisible();
+  await expect(pad(page).locator(".artpad-frame img")).toHaveAttribute("src", /^blob:/);
+  await picture(page).click();
+  await expect(pad(page).getByRole("button",{name:"保存创作"})).toBeEnabled();
+  expect(scans).toEqual(["lilies.webp"]);
+});
+
+test("a direct borrowed brush opens only its two scans and replays a wind path around a star", async ({page}) => {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  const scans = new Set<string>();
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (path.includes("/artpad/")) scans.add(path.split("/").pop()!);
+  });
+  await page.goto("/memories?paint=lilies&from=starry&tool=brush");
+  const canvas = picture(page);
+  await expect(canvas).toBeVisible();
+  const click = (name: string) => pad(page).getByRole("button",{name,exact:true}).click();
+  await click("星光");
+  await canvas.click();
+  const star = await pixels(page);
+  await click("流风");
+  await click("画中取色 2");
+  const r = (await canvas.boundingBox())!;
+  await page.mouse.move(r.x+r.width*.23,r.y+r.height*.49);
+  await page.mouse.down();
+  await page.mouse.move(r.x+r.width*.78,r.y+r.height*.49,{steps:32});
+  await page.mouse.up();
+  const wind = await pixels(page);
+  expect(wind).not.toBe(star);
+  await click("撤销");
+  expect(await pixels(page)).toBe(star);
+  await click("重做");
+  expect(await pixels(page)).toBe(wind);
+  await click("保存创作");
+  await expect(pad(page).getByRole("button",{name:"已保存"})).toBeVisible();
+  expect([...scans].sort()).toEqual(["lilies.webp","starry.jpg"]);
+  await page.goto("/memories");
+  await page.getByRole("button",{name:"继续画"}).click();
+  await expect(canvas).toBeVisible();
+  expect(await pixels(page)).toBe(wind);
+});
+
+test("save-data visits load painting scans only after an explicit action", async ({page}) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "connection", {
+    value: {saveData:true, effectiveType:"4g"}, configurable:true,
+  }));
+  const scans: string[] = [];
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (path.includes("/artpad/")) scans.push(path);
+  });
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await enter(page);
+  const invite = page.locator(".experience-paint-invitation");
+  for (let i=1; i<=await workCount(page); i++) {
+    await readyAt(page,i);
+    if (await invite.count()) break;
+    await page.keyboard.press("ArrowRight");
+  }
+  await invite.focus();
+  expect(scans).toEqual([]);
+  await invite.click();
+  await expect(picture(page)).toBeVisible();
+  expect(scans.length).toBeGreaterThan(0);
+});

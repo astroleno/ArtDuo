@@ -4,6 +4,8 @@ import { layStroke, type Pen } from "./brush";
 import { bamboo, geese, mist, willow } from "./ink";
 import { etch, jatte, petals, starry, wheat } from "./pigment";
 import { lilies, wave } from "./water";
+import { oilField } from "./oil-flow";
+import { impasto } from "./impasto";
 import { layGrid } from "./grid";
 import { captureMotif, type Motif } from "./motifs";
 
@@ -185,6 +187,7 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
   if (paper) { flat.fillStyle = "#fff"; flat.fillRect(0,0,128,128); }
   else flat.drawImage(original,0,0,128,128);
   const ground = flat.getImageData(0,0,128,128).data;
+  const flow = oilField(w, h, ground, work === "starry", paper);
   const index = (v:number) => Math.min(127,Math.max(0,Math.floor(v*128)));
   const surface = (x:number,y:number) => hex(ground,4*(index(x)+index(y)*128));
 
@@ -213,15 +216,18 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
   }
   function start(stroke: Stroke): Pen | undefined {
     settle();
-    const bounds = stroke.version === 2 ? field : undefined;
+    const bounds = stroke.version ? field : undefined;
     if (bounds) {
       const [x,y]=stroke.points[0]!;
       if(x<bounds[0] || x>bounds[2] || y<bounds[1] || y>bounds[3]) return;
     }
     const patches = stroke.motifs?.length ? stroke.motifs.map(texture) : undefined;
-    if (stroke.version===2 && !stroke.sample && !patches) {
+    if (stroke.version && !stroke.sample && !patches) {
       const style = stroke.style ?? work;
       const pigments = source(style).colors;
+      if (stroke.version === 3 && (style === "starry" || (style === "wheat" && stroke.mode === 1))) {
+        return layStroke(ctx, stroke, pigments, impasto(flow, style === "wheat", stroke.mode), surface, bounds);
+      }
       return style === "grid"
         ? layGrid(ctx,cells,stroke,pigments)
         : layStroke(ctx,stroke,pigments,brushes[style],surface,bounds);
@@ -281,6 +287,7 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
   }
   function replay(strokes: Stroke[]) {
     cancel();
+    flow.clear();
     cells = freshCells();
     if (paper) { ctx.fillStyle = "#fff"; ctx.fillRect(0,0,w,h); }
     else ctx.drawImage(original,0,0);
@@ -288,7 +295,7 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
     for (const stroke of strokes) {
       // Rasterize the old stroked ellipses before adding new filled marks, as
       // happens when reopening an old drawing and continuing in a later frame.
-      if (legacyRipples && stroke.version === 2) {
+      if (legacyRipples && stroke.version) {
         ctx.getImageData(0, 0, 1, 1);
         legacyRipples = false;
       }
