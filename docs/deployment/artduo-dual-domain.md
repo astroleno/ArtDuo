@@ -2,7 +2,7 @@
 
 ## 2026-12-11 现行入口
 
-主站为 [aitoshuu.art/ArtDuo](https://aitoshuu.art/ArtDuo)，腾讯源站使用 `/opt/artduo/current` 与本机 3240 端口。两个旧域名的首页现已 308 跳转到主站，原展深链与 `/ArtDuo/memories` 仍需在旧域名下工作，供用户在原浏览器找回留念。请保留这两条同源访问路径。来源配置为 `ARTDUO_PUBLIC_ORIGIN=https://aitoshuu.me` 和 `ARTDUO_PUBLIC_ORIGINS=https://tongye.me,https://aitoshuu.art`，手写服务继续检查请求的实际 Host。后续发布应先核对服务器实时配置、系统盘空间和[最新验收及恢复记录](../verification/artduo-artpad-2026-12-11/README.md)。
+主站为 [aitoshuu.art/ArtDuo](https://aitoshuu.art/ArtDuo)，腾讯源站使用 `/opt/artduo/current` 与本机 3240 端口。两个旧域名的首页现已 308 跳转到主站，原展深链与 `/ArtDuo/memories` 仍需在旧域名下工作，供用户在原浏览器找回留念。请保留这两条同源访问路径。来源配置为 `ARTDUO_PUBLIC_ORIGIN=https://aitoshuu.me` 和 `ARTDUO_PUBLIC_ORIGINS=https://tongye.me,https://aitoshuu.art`，手写服务继续检查请求的实际 Host。后续发布应先核对服务器实时配置、系统盘空间和[最新验收及恢复记录](../verification/artduo-brushes-2026-12-11/README.md)。
 
 ## 早期双域名部署记录
 
