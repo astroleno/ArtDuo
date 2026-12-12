@@ -1,8 +1,8 @@
 "use client";
 
-import { isWork, works, workIds, type Work } from "@artduo/artpad";
+import { isWork, works, workIds } from "@artduo/artpad";
 import { listCreations, removeCreation, type Creation } from "./artpad-collection";
-import { ArtpadRoom } from "./artpad-room";
+import { ArtpadRoom, type Painting } from "./artpad-room";
 import { appPath } from "@artduo/contracts";
 import { useEffect, useRef, useState } from "react";
 import { readArtworkMemories, removeArtworkMemory, type ArtworkMemory } from "./artwork-memories";
@@ -21,7 +21,7 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
   const [memories, setMemories] = useState<ArtworkMemory[]>([]);
   const [creations, setCreations] = useState<Creation[]>([]);
   const [picking, setPicking] = useState(false);
-  const [chosen, setChosen] = useState<{ work: Work; sampler?: boolean }>();
+  const [chosen, setChosen] = useState<Painting>();
   const [editing, setEditing] = useState<Creation>();
   const [removing, setRemoving] = useState<string>();
   const [drawingError, setDrawingError] = useState(false);
@@ -42,8 +42,17 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
     if (initiallyOpen) {
       const params = new URLSearchParams(location.search);
       const piece = params.get("paint");
-      if (piece === "all" || isWork(piece)) setPicking(true);
-      if (isWork(piece)) setChosen({work:piece, sampler:params.get("tool") === "sample"});
+      const paper = piece === "paper";
+      const from = params.get("from");
+      const donor = isWork(from) ? from : undefined;
+      const sample = params.get("sample") ?? "";
+      const tool = params.get("tool");
+      if (piece === "all" || paper || isWork(piece)) setPicking(true);
+      if (isWork(piece) || paper) setChosen({
+        work: isWork(piece) ? piece : donor ?? "starry",
+        paper, donor, initialSlot:/^[1-4]$/.test(sample) ? Number(sample)-1 : 0,
+        startSampling: tool === "sample" || (tool !== "brush" && (paper || !!donor)),
+      });
       setOpen(true);
       dialog.current?.showModal();
     }
@@ -111,6 +120,8 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
       <header><h2>我的长廊</h2><button type="button" onClick={() => dialog.current?.close()}>关闭</button></header>
       <div className="artpad-list-heading">
         <h3>{picking ? "互动馆藏" : "我的创作"}</h3>
+        <button type="button" className="artpad-paper-entry" onClick={() =>
+          setChosen({work:"starry",paper:true,startSampling:true})}>白纸创作</button>
         <button type="button" aria-expanded={picking} onClick={() => setPicking(!picking)}>
           {picking ? "返回我的创作" : `挑一幅画 · ${workIds.length} 件`}
         </button>
@@ -131,10 +142,10 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
           : <p>创作只保存在这个浏览器里。下载 PNG 可以带走一份。</p>}
         {open && creations.length > 0 && <div className="memory-gallery-grid">{creations.map(item => <article key={item.id}>
           <button type="button" className="artpad-preview" onClick={() => setEditing(item)}>
-            <img src={item.preview} loading="lazy" alt={works[item.work].title} />
+            <img src={item.preview} loading="lazy" alt={item.paper ? "白纸创作" : works[item.work].title} />
           </button>
           <time dateTime={new Date(item.savedAt).toISOString()}>{new Date(item.savedAt).toLocaleDateString("zh-CN")}</time>
-          <h3>{works[item.work].title}</h3>
+          <h3>{item.paper ? "白纸创作" : works[item.work].title}</h3>
           <footer>
             <button type="button" onClick={() => setEditing(item)}>继续画</button>
             <button type="button" onClick={() => removeDrawing(item.id)}>{removing === item.id ? "确认移除创作" : "移除创作"}</button>
@@ -166,7 +177,7 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
       </article>)}</div>
       </div>
     </dialog>
-    {chosen && <ArtpadRoom work={chosen.work} startSampling={chosen.sampler} fromCollection onClose={() => setChosen(undefined)} />}
-    {editing && <ArtpadRoom work={editing.work} saved={editing} onClose={() => setEditing(undefined)} />}
+    {chosen && <ArtpadRoom {...chosen} fromCollection onClose={() => setChosen(undefined)} />}
+    {editing && <ArtpadRoom work={editing.work} paper={editing.paper} saved={editing} fromCollection onClose={() => setEditing(undefined)} />}
   </>;
 }
