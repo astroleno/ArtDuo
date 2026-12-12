@@ -5,6 +5,7 @@ import { bamboo, geese, mist, willow } from "./ink";
 import { etch, jatte, petals, starry, wheat } from "./pigment";
 import { lilies, wave } from "./water";
 import { layGrid } from "./grid";
+import { captureMotif, type Motif } from "./motifs";
 
 // Visible painted fields of the mounted scans, excluding borders and silk.
 const fields: Partial<Record<Work,Cell>> = {
@@ -151,6 +152,16 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
   const ctx = canvas.getContext("2d")!;
   const colors = palette(original, work);
   let cells = initialCells();
+  const textures = new WeakMap<Motif, HTMLCanvasElement>();
+  function texture(source: Motif) {
+    let stamp = textures.get(source);
+    if (!stamp) {
+      stamp = sampleTexture(original, [source[0],source[1]], source[2]*w);
+      textures.set(source, stamp);
+    }
+    return stamp;
+  }
+  const capture = (point: Point, size: number) => captureMotif(point, size, w/h, fields[work]);
 
   const probe = document.createElement("canvas");
   probe.width = probe.height = 128;
@@ -190,14 +201,15 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
       const [x,y]=stroke.points[0]!;
       if(x<bounds[0] || x>bounds[2] || y<bounds[1] || y>bounds[3]) return;
     }
-    if (stroke.version===2 && !stroke.sample) return work==="grid"
+    const patches = stroke.motifs?.length ? stroke.motifs.map(texture) : undefined;
+    if (stroke.version===2 && !stroke.sample && !patches) return work==="grid"
       ? layGrid(ctx,cells,stroke,colors)
       : layStroke(ctx,stroke,colors,brushes[work],surface,bounds);
     // Original release and texture stamps stay pixel-compatible with archived work.
     const { mode, size, color, sample } = stroke;
     const radius = size * w / 1000;
     let last = stroke.points[0]!;
-    if (work === "grid" && !sample) {
+    if (work === "grid" && !sample && !patches) {
       const cell = divide(cells, last, mode, size / 4200);
       if (!cell) return;
       const [l,t,r,b] = cell;
@@ -208,7 +220,8 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
       return { move: (_p: Point) => {} };
     }
     const stamp = sample && sampleTexture(original, sample, radius*1.45);
-    const spacing = stamp ? .39 : work === "starry" ? [.28,1.75,.39][mode]
+    const spacing = patches ? (patches.length > 1 ? 2.15 : .52)
+      : stamp ? .39 : work === "starry" ? [.28,1.75,.39][mode]
       : work === "lilies" ? [1.35,.3,1.66][mode]
       : work === "wave" ? [.72,.46,.37][mode] : undefined;
     if (!spacing) return;
@@ -221,7 +234,10 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
         ctx.beginPath();ctx.rect(l*w,t*h,(r-l)*w,(b-t)*h);ctx.clip();
       }
       ctx.translate(x,y);
-      if (stamp) ctx.drawImage(stamp,-stamp.width/2,-stamp.height/2);
+      if (patches) {
+        const r = radius * 1.45;
+        ctx.drawImage(patches[count % patches.length]!, -r, -r, 2*r, 2*r);
+      } else if (stamp) ctx.drawImage(stamp,-stamp.width/2,-stamp.height/2);
       else {
         ctx.scale(radius, radius);
         if (work !== "lilies") ctx.rotate(angle);
@@ -231,7 +247,7 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
       count++;
     }
     print(last[0]*w,last[1]*h,0);
-    return { move(p: Point) {
+    return { impressions: () => count, move(p: Point) {
       const dx = (p[0]-last[0])*w, dy = (p[1]-last[1])*h;
       const distance = Math.hypot(dx,dy);
       while (untilNext <= distance) {
@@ -265,5 +281,5 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
     settle();
     return hex(ctx.getImageData(Math.min(w-1,Math.floor(x*w)), Math.min(h-1,Math.floor(y*h)),1,1).data,0);
   }
-  return { colors, start, replay, pick, finish, settle, cancel };
+  return { colors, aspect:w/h, capture, start, replay, pick, finish, settle, cancel };
 }
