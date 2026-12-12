@@ -1,8 +1,16 @@
 # ArtDuo 双域名部署
 
-## 2026-12-11 现行入口
+## 2026-12-12 现行入口
 
-主站为 [aitoshuu.art/ArtDuo](https://aitoshuu.art/ArtDuo)，腾讯源站使用 `/opt/artduo/current` 与本机 3240 端口。两个旧域名的首页现已 308 跳转到主站，原展深链与 `/ArtDuo/memories` 仍需在旧域名下工作，供用户在原浏览器找回留念。请保留这两条同源访问路径。来源配置为 `ARTDUO_PUBLIC_ORIGIN=https://aitoshuu.me` 和 `ARTDUO_PUBLIC_ORIGINS=https://tongye.me,https://aitoshuu.art`，手写服务继续检查请求的实际 Host。后续发布应先核对服务器实时配置、系统盘空间和[最新验收及恢复记录](../verification/artduo-brushes-2026-12-11/README.md)。
+主站为 [aitoshuu.art/ArtDuo](https://aitoshuu.art/ArtDuo)，腾讯源站使用 `/opt/artduo/current` 与本机 3240 端口。两个旧域名的首页现已 308 跳转到主站，原展深链与 `/ArtDuo/memories` 仍需在旧域名下工作，供用户在原浏览器找回留念。请保留这两条同源访问路径。来源配置为 `ARTDUO_PUBLIC_ORIGIN=https://aitoshuu.me` 和 `ARTDUO_PUBLIC_ORIGINS=https://tongye.me,https://aitoshuu.art`，手写服务继续检查请求的实际 Host。后续发布应先核对服务器实时配置、系统盘空间和[互动馆藏的来源及上一版恢复记录](../verification/artduo-brushes-2026-12-11/README.md)。
+
+### 2026-12-12 原画采样与续画
+
+[互动馆藏](https://aitoshuu.art/ArtDuo/memories?paint=all)和[《星月夜》采样](https://aitoshuu.art/ArtDuo/memories?paint=starry&tool=sample)使用原长廊路径。代理须保留查询参数。每幅的四处预设来自相同的馆藏底图。本轮保留十二个底图文件及旧版本笔迹算法。续画需要同域名、同浏览器的 IndexedDB 数据，服务器备份不含这些记录。切回旧版时应暂停编辑新版采样作品，旧版无法解释多枚纹理序列。
+
+开发提交 `79a8db9`，发布提交 `236a7cb`，构建 `r-mMyUjNt1KPKg5UTRKYY`。当前应用在 `/opt/artduo/releases/20261212-motifs`，上一版在 `/opt/artduo/releases/20261211-brushes`。保留原代理、环境配置及 739 件馆藏。复核了三站的图片和健康检查、原展深链、旧入口留念找回、触屏模拟及主站续画。
+
+备份为 `/var/backups/artduo/20261212-motifs`，先核对 `snapshot.sha256` 与 `RESTORE.txt`。本轮按当前状态重新归档了 `.local`，不要直接复用含旧 pnpm 缓存的历史压缩包。代码回退时保留持久状态、任务和额度。
 
 ## 早期双域名部署记录
 
