@@ -159,6 +159,14 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
     stateRef.current = next;
     setState(next);
   }, [audio.navigate]);
+  const openScheduledPainting = useCallback(() => {
+    const current = stateRef.current;
+    if (!pad || padVisited.current || current.act !== "walk"
+      || current.unitId !== snapshotRef.current.units[pad.after - 1]?.exhibition.unitId) return false;
+    padVisited.current = true;
+    setPadOpen("walk");
+    return true;
+  }, [pad]);
   const dispatch = useCallback((event: ExperienceEvent) => {
     const isLightboxNavigation = event.type === "LIGHTBOX_NEXT" || event.type === "LIGHTBOX_PREVIOUS";
     const isNavigation = isLightboxNavigation || event.type === "NEXT" || event.type === "PREVIOUS" || event.type === "SELECT_UNIT";
@@ -169,12 +177,7 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
     flushObservation();
     const isForward = event.type === "NEXT" || event.type === "LIGHTBOX_NEXT";
     const anchorId = isForward ? snapshotRef.current.units.find(unit => unit.exhibition.unitId === current.unitId)?.artwork.id : undefined;
-    if (pad && !padVisited.current && event.type === "NEXT" && current.act === "walk"
-      && current.unitId === snapshotRef.current.units[pad.after - 1]?.exhibition.unitId) {
-      padVisited.current = true;
-      setPadOpen("walk");
-      return;
-    }
+    if (event.type === "NEXT" && openScheduledPainting()) return;
     if (anchorId) {
       const updated = viewing.commit((session) => applyPendingPreference(session, baseSnapshot, anchorId));
       snapshotRef.current = snapshotForSession(baseSnapshot, updated);
@@ -226,7 +229,7 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
     // work over the visible one after the overlay has closed.
     if (event.type === "LIGHTBOX_RESTORE" && next !== current) onPositionChange(positionOfExperienceState(next), snapshotRef.current);
     setState(next);
-  }, [pad, audio.navigate, baseSnapshot, closingMedia?.preview, viewing.commit, viewing.hydrated, viewing.ref, flushObservation, readyUnitId, readingOpen, reducedMotion, encounter.pass, onPositionChange, rawDispatch]);
+  }, [openScheduledPainting, audio.navigate, baseSnapshot, closingMedia?.preview, viewing.commit, viewing.hydrated, viewing.ref, flushObservation, readyUnitId, readingOpen, reducedMotion, encounter.pass, onPositionChange, rawDispatch]);
 
   const openSculptureEncounter = useCallback(() => {
     const current = stateRef.current;
@@ -250,9 +253,10 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
     setReadingOpen(false);
     if (next) {
       focusAfterEncounter.current = next.exhibition.unitId;
+      if (openScheduledPainting()) return;
       rawDispatch({ type: "SELECT_UNIT", unitId: next.exhibition.unitId });
     }
-  }, [encounter.finish, rawDispatch]);
+  }, [encounter.finish, openScheduledPainting, rawDispatch]);
 
   useEffect(() => {
     if (!focusAfterEncounter.current || focusAfterEncounter.current !== state.unitId || encounterActive || state.transitioning) return;

@@ -114,3 +114,37 @@ for (const [index,work] of ["grid","lilies","wave","starry"].entries()) {
     } finally { await context.close(); }
   });
 }
+
+test("the route picker waits for the interactive exhibit on direct entry", async ({page}) => {
+  const walk = start.replace("phase=preface","phase=walk");
+  await page.route("**/*.js*", handler => handler.abort());
+  await page.goto(walk, {waitUntil:"domcontentloaded"});
+  await expect(routeButton(page)).toBeDisabled();
+  await page.unroute("**/*.js*");
+  await page.reload({waitUntil:"domcontentloaded"});
+  await open(page);
+  await page.goBack();
+  await expect(pad(page)).toBeHidden();
+  await expect(routeButton(page)).toBeEnabled();
+});
+
+test("returning from a sculpture at the same position still offers the painting once",async ({page}) => {
+  await enter(page);
+  const exhibitionId = await page.getByTestId("experience-shell").getAttribute("data-exhibition-id");
+  await routeButton(page).click();
+  await page.locator(".artduo-artwork-strip button").nth(2).click();
+  await page.waitForURL(url => url.searchParams.get("route")?.split(",")[2] === url.searchParams.get("artworkId"));
+  const ids = new URL(page.url()).searchParams.get("route")!.split(",");
+  await page.evaluate(({exhibitionId,ids})=>{
+    localStorage["artduo.artpad.visit.v1."+exhibitionId] = JSON.stringify({work:"starry",after:3});
+    sessionStorage["artduo.sculpture-encounter.v1."+exhibitionId] = JSON.stringify({
+      version:2,exhibitionId,status:"active",modelId:"alexander-helios",roomId:"bg-034",anchorArtworkId:ids[2],nextArtworkId:ids[3],
+    });
+  },{exhibitionId,ids});
+  await page.reload();
+  await page.getByRole("button",{name:"继续观展",exact:true}).click();
+  await expect(pad(page)).toHaveAttribute("data-work","starry");
+  await pad(page).getByRole("button",{name:/下一件/}).click();
+  await expect(routeButton(page)).toHaveAccessibleName(/第 4 件/);
+  await expect(pad(page)).toBeHidden();
+});
