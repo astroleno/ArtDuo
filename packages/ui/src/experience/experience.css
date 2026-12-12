@@ -173,6 +173,23 @@
   .experience-sculpture-plaque { left: calc(50% + 160px); top: 63%; width: 138px; }
 }
 .experience-room { position: relative; width: 100%; height: 100svh; min-height: 560px; overflow: hidden; isolation: isolate; background: #191714; }
+/* Keep the wall and its light maps registered. Overscan exceeds the longest
+   camera shift, even when an input reaches the very edge of the viewport. */
+.experience-room[data-frame-material] {
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  height: 100dvh;
+  min-height: 0;
+}
+.experience-room:has(.experience-wall-plane[data-parallax="on"]) { touch-action: pinch-zoom; }
+.experience-wall-plane { position: absolute; inset: 0; z-index: -3; pointer-events: none; }
+.experience-wall-plane .experience-room-backdrop { position: absolute; }
+.experience-wall-plane[data-parallax="on"] {
+  transform: translate3d(calc(var(--room-light-x,0) * max(-1.3vw,-16px)), calc(var(--room-light-y,0) * max(-1.1dvh,-10px)), 0) scale(1.032);
+  transition: transform 240ms ease-out;
+}
 @keyframes experience-room-fade-in { from { opacity: 0; } to { opacity: 1; } }
 .experience-room-backdrop { position: fixed; z-index: -3; inset: 0; width: 100%; height: 100%; object-fit: cover;  }
 .experience-room-backdrop.is-loading-wall { opacity: 0; }
@@ -190,7 +207,7 @@
       rgba(19,18,16,var(--room-mobile-surround-alpha, 0)) 52%, rgba(19,18,16,0) 100%), var(--room-base-shade);
   }
 }
-.experience-room-header { position: absolute; z-index: 5; inset: max(20px, env(safe-area-inset-top)) 84px auto 28px; display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 36px; color: #ddd3c1; font: 12px/1.5 "IBM Plex Mono", monospace; letter-spacing: .03em; }
+.experience-room-header { position: absolute; z-index: 5; inset: max(20px, env(safe-area-inset-top)) calc(84px + env(safe-area-inset-right)) auto max(28px, env(safe-area-inset-left)); display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 36px; color: #ddd3c1; font: 12px/1.5 "IBM Plex Mono", monospace; letter-spacing: .03em; }
 .experience-mark { color: #e5ddcf; text-decoration: none; white-space: nowrap; }
 .experience-mark span { margin-inline: 7px; color: #a64d3b; }
 .experience-room-meta { display: flex; gap: 18px; align-items: center; color: #c8bdab; }
@@ -246,8 +263,8 @@
 .experience-art-lightbox:hover .immersive-enter-cue, .experience-art-lightbox:focus-within .immersive-enter-cue { opacity: 1; }
 .experience-depth-canvas { position: absolute; z-index: 2; inset: var(--frame-inset, 8px); width: calc(100% - var(--frame-inset, 8px) * 2); height: calc(100% - var(--frame-inset, 8px) * 2); pointer-events: none; }
 .experience-depth-canvas:not([data-depth-state="ready"]) { visibility: hidden; }
-.experience-room[data-display-mode="object-case"] .experience-frame-shadow { padding: 16px 28px 12px; border-radius: 3px; background: linear-gradient(135deg, rgba(216, 201, 175, .78), rgba(100, 91, 75, .25)); box-shadow: 0 23px 62px rgba(0,0,0,.56), inset 0 0 0 1px rgba(255,255,255,.18); }
-.experience-room:has(.experience-art-lightbox[data-display-mode="architecture-flat"]) .experience-frame-shadow { border-color: rgba(225, 220, 206, .35); padding: 4px; background: rgba(14, 13, 11, .42); }
+.experience-room[data-display-mode="object-case"] .experience-frame-shadow { padding: var(--frame-inset); border-radius: 3px; background: linear-gradient(135deg, rgba(216, 201, 175, .78), rgba(100, 91, 75, .25)); box-shadow: 0 23px 62px rgba(0,0,0,.56), inset 0 0 0 1px rgba(255,255,255,.18); }
+.experience-room:has(.experience-art-lightbox[data-display-mode="architecture-flat"]) .experience-frame-shadow { border-color: rgba(225, 220, 206, .35); padding: var(--frame-inset); background: rgba(14, 13, 11, .42); }
 .experience-plaque-position { position: absolute; z-index: 7; overflow: visible; }
 .experience-plaque { position: absolute; right: 0; bottom: 0; width: 100%; max-width: 100%; border: 0; color: #29251e; background: #eeebe3; box-shadow: 0 1px 2px rgba(42,33,21,.15); transition: box-shadow .16s ease, background-color .16s ease; }
 .experience-plaque-position[data-placement="right"] .experience-plaque { left: 0; right: auto; }
@@ -261,6 +278,41 @@
 .experience-plaque-heading strong { display: -webkit-box; max-width: 100%; overflow: hidden; color: #28241e; font-size: 12px; font-weight: 500; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .experience-plaque-heading > span { display: -webkit-box; max-width: 100%; overflow: hidden; color: #625d53; font-size: 11px; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
 .experience-plaque-heading > .experience-plaque-period { color: #797267; font-size: 10px; }
+/* Both the invisible measure and the actual button share this grid. */
+.experience-room[data-frame-material] .experience-plaque-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: safe center;
+  align-items: baseline;
+  gap: 6px 10px;
+  padding: clamp(13px, 1.12vw, 18px) clamp(15px, 1.23vw, 20px);
+}
+.experience-room[data-frame-material] .experience-plaque-heading strong {
+  grid-column: 1 / -1;
+  font-size: clamp(14px, 1.08vw, 16px);
+  line-height: 1.4;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.experience-room[data-frame-material] .experience-plaque-artist {
+  grid-column: 1 / -1;
+  font-size: clamp(12px, .92vw, 14px);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+}
+.experience-room[data-frame-material] .experience-plaque-period {
+  color: #655e51;
+  font-size: clamp(11px, .86vw, 13px);
+  font-variant-numeric: tabular-nums;
+}
+.experience-room[data-frame-material] .experience-plaque-period[role="status"] { grid-column: 1 / -1; }
+.experience-room[data-frame-material] .artduo-read-cue { grid-column: 2; font-size: clamp(11px, .84vw, 13px); white-space: nowrap; }
+@media (max-height: 500px) {
+  .experience-room[data-frame-material] .experience-plaque-heading { padding: 10px 12px; gap: 4px 7px; }
+  .experience-room[data-frame-material] .experience-plaque-heading strong { font-size: 13px; }
+  .experience-room[data-frame-material] .experience-plaque-artist { -webkit-line-clamp: 1; }
+}
 .experience-plaque:focus-within { box-shadow: 0 2px 8px rgba(42,33,21,.18); background: #f5f2eb; }
 @media (hover: hover) and (pointer: fine) {
   .experience-plaque:hover { box-shadow: 0 2px 8px rgba(42,33,21,.18); background: #f5f2eb; }
@@ -308,6 +360,8 @@
 .experience-text-button:hover, .experience-text-button:focus-visible { color: #59281e; }
 .experience-walk-controls { position: fixed; z-index: 10; right: max(24px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); left: max(24px, env(safe-area-inset-left)); display: flex; justify-content: space-between; pointer-events: none; }
 .experience-walk-controls button { min-width: 44px; min-height: 44px; padding: 8px 4px; border: 1px solid transparent; color: #e2d6c4; background: transparent; cursor: pointer; pointer-events: auto; font: 12px/1.5 "IBM Plex Mono", monospace; }
+.experience-room[data-frame-material] .experience-walk-controls button { font-size: clamp(12px, 1.02vw, 15px); }
+.experience-room[data-frame-material] .experience-room-header { font-size: clamp(12px, .94vw, 15px); }
 .experience-walk-controls button:hover, .experience-walk-controls button:focus-visible { border-color: rgba(229,215,192,.62); background: rgba(25,23,19,.92); }
 .experience-walk-controls button:disabled { opacity: .42; cursor: not-allowed; }
 .experience-walk-controls .experience-next { color: #f1e6d8; }
@@ -511,7 +565,7 @@
   .experience-reading-header { padding-inline: 20px; }
   .experience-reading-body { grid-column: 1; grid-row: 3; padding: 24px 24px max(32px, env(safe-area-inset-bottom)); }
   .experience-room { min-height: 100svh; height: 100svh; }
-  .experience-room-header { inset: max(16px, env(safe-area-inset-top)) 66px auto 20px; display: flex; align-items: center; gap: 8px; padding-inline: 0; font-size: 12px; }
+  .experience-room-header { inset: max(16px, env(safe-area-inset-top)) calc(70px + env(safe-area-inset-right)) auto max(20px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 8px; padding-inline: 0; font-size: 12px; }
   .experience-room-meta { min-width: 0; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
   .experience-room-meta span:first-child { max-width: clamp(66px, 24vw, 106px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .experience-room-meta span:last-child { white-space: nowrap; }
@@ -521,7 +575,7 @@
   .experience-route-notes summary { font-size: 12px; }
   .experience-route-notes summary::after { margin-left: 6px; }
   .experience-route-panel { left: -82px; }
-  .experience-walk-controls { right: 20px; bottom: max(8px, env(safe-area-inset-bottom)); left: 20px; }
+  .experience-walk-controls { right: max(20px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); left: max(20px, env(safe-area-inset-left)); }
   .experience-walk-controls button { min-height: 46px; padding: 8px 4px; font-size: 12px; }
   .experience-plaque-position { right: auto; }
   .experience-plaque-heading { min-height: 70px; padding: 10px 12px; }
@@ -549,9 +603,9 @@
 
 @media (max-height: 620px) and (min-width: 768px) {
   .experience-room { min-height: 100svh; }
-  .experience-room-header { top: 8px; }
+  .experience-room-header { top: max(8px, env(safe-area-inset-top)); }
   .experience-scene-title { top: 15%; }
-  .experience-walk-controls { bottom: 7px; }
+  .experience-walk-controls { bottom: max(7px, env(safe-area-inset-bottom)); }
   .experience-plaque-heading { min-height: 60px; }
 }
 
@@ -564,7 +618,7 @@
   }
   .experience-threshold-atmosphere span, .experience-atmosphere-dust { display: none; }
   .experience-question-flip > span > span { transition: none !important; }
-  .experience-room-backdrop, .experience-frame-shadow { transform: none !important; }
+  .experience-wall-plane, .experience-room-backdrop, .experience-frame-shadow { transform: none !important; }
 }
 
 @media (max-width: 899px) and (orientation: landscape) {

@@ -90,6 +90,16 @@ export function sceneMountZone(scene: BackgroundSceneRecord | null): NormalizedZ
   return scene?.stage_profile.primary_mount_zone;
 }
 
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
+
+/** Measure the actual label at its final width before deciding where to hang it. */
+export function roomPlaqueWidth({ width, height }: RoomLayoutInput["viewport"]) {
+  const short = height <= 500 && width > height;
+  const preferred = short ? clamp(width * .23, 152, 182)
+    : Math.max(clamp(width * .53, 176, 208), Math.min(width * .15, 236));
+  return Math.max(1, Math.min(Math.round(preferred), width - 40));
+}
+
 export function calculateRoomLayout(input: RoomLayoutInput): RoomLayout {
   const { viewport, sceneSize } = input;
   const safe = input.safeArea ?? {};
@@ -99,7 +109,7 @@ export function calculateRoomLayout(input: RoomLayoutInput): RoomLayout {
   const safeBottom = Math.max(0, safe.bottom ?? 0) + 24;
   const safeWidth = Math.max(1, viewport.width - safeLeft - safeRight);
   const safeHeight = Math.max(1, viewport.height - safeTop - safeBottom);
-  const preferBelow = viewport.width < 768 && viewport.height >= viewport.width;
+  const preferBelow = safeWidth <= 900 && viewport.height >= viewport.width;
   const scale = Math.max(viewport.width / Math.max(sceneSize.width, 1), viewport.height / Math.max(sceneSize.height, 1));
   const offsetX = (viewport.width - sceneSize.width * scale) / 2;
   const offsetY = (viewport.height - sceneSize.height * scale) / 2;
@@ -134,51 +144,79 @@ export function calculateRoomLayout(input: RoomLayoutInput): RoomLayout {
   let staticFallback = !projected || !Object.values(candidate).every(Number.isFinite) || candidate.width < 96 || candidate.height < 96;
   let mount = staticFallback ? { x: safeLeft, y: safeTop, width: safeWidth, height: safeHeight } : candidate;
   const aspect = Number.isFinite(input.artworkAspectRatio) && input.artworkAspectRatio > 0 ? input.artworkAspectRatio : 1.2;
-  const fitFrame = (areaHeight: number, below: boolean) => {
-    const maxWidth = Math.max(1, Math.min(mount.width * .9, safeWidth * (below ? .92 : .72)));
-    const maxHeight = Math.max(1, Math.min(Math.max(1, areaHeight) * .9, viewport.height * .62));
-    const inset = Math.max(0, Math.min(input.frameInset ?? 0, (Math.min(maxWidth, maxHeight) - 1) / 2));
-    const imageWidth = Math.min(maxWidth - inset * 2, (maxHeight - inset * 2) * aspect);
-    const width = imageWidth + inset * 2;
-    const height = imageWidth / aspect + inset * 2;
-    return { frame: { x: mount.x + (mount.width - width) / 2, y: mount.y + (below ? 0 : Math.max(0, (areaHeight - height) / 2)), width, height }, inset };
-  };
+  const edge = Math.min(clamp(safeWidth * .046, 20, 88), (safeWidth - plaqueWidth) / 2);
+  const labelLeft = safeLeft + edge;
+  const labelRight = viewport.width - safeRight - edge;
+  const sideGap = clamp(safeWidth * .036, 24, 60);
+  const stackGap = clamp(contentHeight * .047, 16, 34);
+
+  // The mat lives outside the image. Thin scrolls and panoramas should not
+  // lose most of their short edge to the same mat used for a square print.
+  function fit(maxWidth: number, maxHeight: number) {
+    const width = Math.max(1, maxWidth), height = Math.max(1, maxHeight);
+    const shortSide = Math.min(width, height * aspect) / Math.max(1, aspect);
+    const inset = clamp(input.frameInset ?? 0, 0, Math.min((Math.min(width, height) - 1) / 2, Math.max(4, shortSide * .12)));
+    const imageWidth = Math.min(width - inset * 2, (height - inset * 2) * aspect);
+    return { width: imageWidth + inset * 2, height: imageWidth / aspect + inset * 2, inset };
+  }
   const result = (frame: RoomRect, frameInset: number, plaque: RoomRect, plaquePlacement: RoomLayout["plaquePlacement"]): RoomLayout => ({
     frame, frameInset, plaque, plaquePlacement, mount, mobilePlaque: plaquePlacement === "below", staticFallback,
     compactPlaqueWidth: Math.min(plaque.width, Math.max(100, Math.min(124, frame.width * .26))),
   });
-  const labelLeft = safeLeft + 20;
-  const labelRight = viewport.width - safeRight - 20;
-  if (!preferBelow && mount.y < contentBottom) {
-    const { frame, inset } = fitFrame(Math.min(mount.y + mount.height, contentBottom) - mount.y, false);
-    const y = Math.max(safeTop, Math.min(contentBottom - plaqueHeight, frame.y + frame.height - plaqueHeight));
-    const rightX = frame.x + frame.width + 20;
-    const leftX = frame.x - 20 - plaqueWidth;
-    if (rightX + plaqueWidth <= labelRight) return result(frame, inset, { x: rightX, y, width: plaqueWidth, height: plaqueHeight }, "right");
-    if (leftX >= labelLeft) return result(frame, inset, { x: leftX, y, width: plaqueWidth, height: plaqueHeight }, "left");
-    // A small shift within the same wall keeps landscape phones from becoming a
-    // tiny image above a tall label. Never shift the work outside its mount.
-    const rightShift = rightX + plaqueWidth - labelRight;
-    if (frame.x - rightShift >= mount.x) {
-      return result({ ...frame, x: frame.x - rightShift }, inset, { x: labelRight - plaqueWidth, y, width: plaqueWidth, height: plaqueHeight }, "right");
-    }
-    const leftShift = labelLeft - leftX;
-    if (frame.x + frame.width + leftShift <= mount.x + mount.width) {
-      return result({ ...frame, x: frame.x + leftShift }, inset, { x: labelLeft, y, width: plaqueWidth, height: plaqueHeight }, "left");
+
+  const wallHeight = Math.min(mount.y + mount.height, contentBottom) - mount.y;
+  if (!preferBelow && wallHeight >= 96) {
+    // Reserve space for both the label and the outside margin. Choose the
+    // side requiring the least displacement from the wall's optical centre.
+    const maxWidth = Math.min(mount.width * .84, safeWidth * .64);
+    const maxHeight = Math.min(wallHeight * .82, viewport.height * .55);
+    const natural = fit(maxWidth, maxHeight);
+    const left = Math.max(labelLeft, mount.x);
+    const right = Math.min(labelRight, mount.x + mount.width);
+    const space = plaqueWidth + sideGap;
+    // A label straddling the photographed corner looks detached. Prefer the
+    // projected wall whenever that preserves at least 80% of the frame width.
+    const onWall = right - left - space >= natural.width * .8;
+    const rightLimit = Math.min(right, (onWall ? right : labelRight) - space);
+    const leftLimit = Math.max(left, (onWall ? left : labelLeft) + space);
+    const sideWidth = Math.max(rightLimit - left, right - leftLimit);
+    // Short landscape screens cannot stack a measured label and a frame.
+    // Allow a narrower side-by-side panorama before clipping the label.
+    const canStack = contentHeight - plaqueHeight - stackGap >= Math.min(96, contentHeight * .35);
+    if (sideWidth >= natural.width * .8 || (!canStack && sideWidth >= 96)) {
+      const { width, height, inset } = fit(Math.min(maxWidth, sideWidth), maxHeight);
+      const centerX = mount.x + (mount.width - width) / 2;
+      const xRight = clamp(centerX, left, rightLimit - width);
+      const xLeft = clamp(centerX, leftLimit, right - width);
+      const toRight = xRight + width <= rightLimit + .001
+        && (xLeft + width > right + .001 || Math.abs(xRight - centerX) <= Math.abs(xLeft - centerX) + .001);
+      const x = toRight ? xRight : xLeft;
+      const y = mount.y + (wallHeight - height) / 2;
+      const labelY = clamp(y + height - plaqueHeight, safeTop, contentBottom - plaqueHeight);
+      return result({ x, y, width, height }, inset, {
+        x: toRight ? x + width + sideGap : x - space, y: labelY, width: plaqueWidth, height: plaqueHeight,
+      }, toRight ? "right" : "left");
     }
   }
+
   const minimumFrameHeight = Math.min(96, contentHeight * .35);
-  let areaHeight = Math.min(mount.y + mount.height, contentBottom - plaqueHeight - 12) - mount.y;
+  let areaHeight = Math.min(mount.y + mount.height, contentBottom - plaqueHeight - stackGap) - mount.y;
   if (areaHeight < minimumFrameHeight) {
     staticFallback = true;
     mount = { x: safeLeft, y: safeTop, width: safeWidth, height: contentHeight };
-    plaqueHeight = Math.min(plaqueHeight, Math.max(1, contentHeight - minimumFrameHeight - 12));
-    areaHeight = Math.max(1, contentHeight - plaqueHeight - 12);
+    plaqueHeight = Math.min(plaqueHeight, Math.max(1, contentHeight - minimumFrameHeight - stackGap));
+    areaHeight = Math.max(1, contentHeight - plaqueHeight - stackGap);
   }
-  const { frame, inset } = fitFrame(areaHeight, true);
-  const plaque = {
-    x: Math.max(labelLeft, Math.min(labelRight - plaqueWidth, frame.x + frame.width - plaqueWidth)),
-    y: frame.y + frame.height + 12, width: plaqueWidth, height: plaqueHeight,
-  };
-  return result(frame, inset, plaque, "below");
+  // Hang the frame and label as one group. A wide picture on a tall phone
+  // can move down the wall, while the image itself stays inside the mount.
+  const { width, height, inset } = fit(Math.min(mount.width * .88, safeWidth - 2 * edge),
+    Math.min(areaHeight * .9, viewport.height * .54));
+  const x = mount.x + (mount.width - width) / 2;
+  const groupHeight = height + stackGap + plaqueHeight;
+  const y = clamp(safeTop + (contentHeight - groupHeight) * .40, mount.y, mount.y + areaHeight - height);
+  const labelX = width > plaqueWidth + stackGap ? x + width - plaqueWidth : x + (width - plaqueWidth) / 2;
+  return result({ x, y, width, height }, inset, {
+    x: clamp(labelX, labelLeft, labelRight - plaqueWidth),
+    y: y + height + stackGap, width: plaqueWidth, height: plaqueHeight,
+  }, "below");
 }
