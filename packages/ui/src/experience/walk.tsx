@@ -1,5 +1,6 @@
 "use client";
 
+import { appPath } from "@artduo/contracts";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { ExperienceEvent, ExperienceState } from "./state";
@@ -14,7 +15,7 @@ import { roomImageCandidate } from "./room-assets";
 import { useOverlayHistory } from "./use-overlay-history";
 import { stageTransitionProfile } from "./stage-transition";
 
-export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, dispatch, onDetail, detailNavigation, onMediaRetry, onArtworkReady, reducedMotion, mouseMotion = true, onMouseMotionChange, audioControl, viewingSession, onPreference, onCancelPreference, onReadingChange, onTogglePace, onClearObservations, storageAvailable, pace, onSculptureInvitation }: {
+export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, dispatch, onDetail, detailNavigation, onMediaRetry, onArtworkReady, reducedMotion, mouseMotion = true, onMouseMotionChange, audioControl, viewingSession, onPreference, onCancelPreference, onReadingChange, onTogglePace, onClearObservations, storageAvailable, pace, interactiveWork, onSculptureInvitation }: {
   snapshot: ExhibitionSnapshot;
   preface: NarrativeBlock | null;
   onPrefaceVisibilityChange: (visible: boolean) => void;
@@ -24,6 +25,7 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
   detailNavigation?: DetailNavigation;
   onMediaRetry: (artworkId: string) => void;
   onArtworkReady: (unitId: string, preview: { image: HTMLImageElement; source: string }) => void;
+  interactiveWork?: { title: string; file: string; open: () => void };
   onSculptureInvitation?: () => void;
   reducedMotion: boolean;
   mouseMotion?: boolean;
@@ -165,9 +167,16 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
         routeDialog.current?.close();
         dispatch({ type: "SELECT_UNIT", unitId: selected.exhibition.unitId });
       }} /> : null}
+      {routeOpen && interactiveWork && <button className="artpad-invitation" type="button" onClick={() => {
+        routeDialog.current?.close(); interactiveWork.open();
+      }}>
+        <img src={appPath("/artpad/"+interactiveWork.file)} alt="" />
+        <span><strong>互动作品 · {interactiveWork.title}</strong>这幅画，可以由你继续。</span>
+        <span aria-hidden="true">→</span>
+      </button>}
     </dialog>
     <Room night={night}
-      routeNavigation={snapshot.units.length > 1 ? <button type="button" className="artduo-route-trigger" aria-label={`查看本场作品，第 ${index + 1} 件，共 ${snapshot.units.length} 件`}
+      routeNavigation={snapshot.units.length > 1 || interactiveWork ? <button type="button" className="artduo-route-trigger" aria-label={`查看本场作品，第 ${index + 1} 件，共 ${snapshot.units.length} 件`}
         aria-haspopup="dialog" onClick={() => { setRouteOpen(true); onReadingChange(true); routeDialog.current?.showModal(); }}>
         {String(index + 1).padStart(2, "0")} / {String(snapshot.units.length).padStart(2, "0")} ⌄
       </button> : undefined}

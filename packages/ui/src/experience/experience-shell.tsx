@@ -1,5 +1,8 @@
 "use client";
 
+import { works, type Encounter } from "@artduo/artpad";
+import { exhibitionWork } from "./artpad-collection";
+import { ArtpadRoom } from "./artpad-room";
 import { appPath } from "@artduo/contracts";
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -72,6 +75,15 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
   snapshotRef.current = snapshot;
   const [state, setState] = useState(() => createExperienceState(snapshot, initialPosition));
   const encounter = useSculptureEncounter(snapshot, sculptureWorks, sculptureScenes, viewing.hydrated);
+  const [pad, setPad] = useState<Encounter>();
+  const [padOpen, setPadOpen] = useState<"route" | "walk">();
+  const padVisited = useRef(false);
+  const visitId = baseSnapshot.curationId ?? baseSnapshot.exhibitionId;
+  useEffect(() => {
+    padVisited.current = false;
+    setPadOpen(undefined);
+    setPad(exhibitionWork(snapshotRef.current));
+  }, [visitId]);
   const currentArtworkId = snapshot.units.find(unit => unit.exhibition.unitId === state.unitId)?.artwork.id;
   useEffect(() => {
     if (!onPrepareDetail || state.overlay !== "plaque" || state.act !== "walk" || !state.unitId || !currentArtworkId) return;
@@ -132,7 +144,7 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
   const trackUrl = ambientTrack(baseSnapshot.exhibitionId, baseSnapshot.stages, baseSnapshot.audioTracks);
   const audio = useAmbientAudio(readingOpen || state.overlay === "plaque", activeMood.audioGain, trackUrl, isClosing);
   const flushObservation = useViewingObservation({ controller: viewing, state, snapshot, readyUnitId, readingOpen,
-    paused: encounterActive || sculptureWorks.length > 0 && !encounter.value });
+    paused: Boolean(padOpen) || encounterActive || sculptureWorks.length > 0 && !encounter.value });
   const pace = observedPace(viewing.session);
   const previousUnitRef = useRef(state.unitId);
   const firstWalkMarkedRef = useRef(false);
@@ -157,6 +169,12 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
     flushObservation();
     const isForward = event.type === "NEXT" || event.type === "LIGHTBOX_NEXT";
     const anchorId = isForward ? snapshotRef.current.units.find(unit => unit.exhibition.unitId === current.unitId)?.artwork.id : undefined;
+    if (pad && !padVisited.current && event.type === "NEXT" && current.act === "walk"
+      && current.unitId === snapshotRef.current.units[pad.after - 1]?.exhibition.unitId) {
+      padVisited.current = true;
+      setPadOpen("walk");
+      return;
+    }
     if (anchorId) {
       const updated = viewing.commit((session) => applyPendingPreference(session, baseSnapshot, anchorId));
       snapshotRef.current = snapshotForSession(baseSnapshot, updated);
@@ -208,7 +226,7 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
     // work over the visible one after the overlay has closed.
     if (event.type === "LIGHTBOX_RESTORE" && next !== current) onPositionChange(positionOfExperienceState(next), snapshotRef.current);
     setState(next);
-  }, [audio.navigate, baseSnapshot, closingMedia?.preview, viewing.commit, viewing.hydrated, viewing.ref, flushObservation, readyUnitId, readingOpen, reducedMotion, encounter.pass, onPositionChange, rawDispatch]);
+  }, [pad, audio.navigate, baseSnapshot, closingMedia?.preview, viewing.commit, viewing.hydrated, viewing.ref, flushObservation, readyUnitId, readingOpen, reducedMotion, encounter.pass, onPositionChange, rawDispatch]);
 
   const openSculptureEncounter = useCallback(() => {
     const current = stateRef.current;
@@ -326,7 +344,7 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
         rawDispatch({ type: "CLOSE_OVERLAY" });
         return;
       }
-      if (state.act !== "walk" || state.overlay !== "none" || readingOpen || keepsake.open || encounterActive) return;
+      if (padOpen || state.act !== "walk" || state.overlay !== "none" || readingOpen || keepsake.open || encounterActive) return;
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
       const target = event.target;
       if (target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
@@ -338,7 +356,7 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [dispatch, state.act, state.overlay, readingOpen, detailNavigation, keepsake.open, encounterActive]);
+  }, [dispatch, state.act, state.overlay, readingOpen, detailNavigation, keepsake.open, encounterActive, padOpen]);
 
   const choosePreference = (preference: ViewingPreference) => {
     const currentId = snapshot.units.find((unit) => unit.exhibition.unitId === state.unitId)?.artwork.id;
@@ -398,6 +416,11 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
           audioControl: <AudioButton onToggle={() => void toggleAudio()} state={audio.state} /> }} />
     </Suspense></SculptureBoundary> : null}
     {state.act === "walk" && !encounterWork ? <Walk
+      interactiveWork={pad && { ...works[pad.work], open: () => {
+        flushObservation();
+        padVisited.current = true;
+        setPadOpen("route");
+      } }}
       onSculptureInvitation={sculptureInvitation ? openSculptureEncounter : undefined}
       preface={presentedPreface}
       onPrefaceVisibilityChange={setShowSettingsPreface}
@@ -422,6 +445,12 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
       storageAvailable={viewing.storageAvailable}
       pace={pace}
     /> : null}
+    {state.act === "walk" && pad && padOpen && <ArtpadRoom work={pad.work}
+      onward={padOpen === "walk" ? (pad.after === snapshot.units.length ? "进入结语" : "下一件") : undefined}
+      onClose={advance => {
+        setPadOpen(undefined);
+        if (advance) dispatch({ type: "NEXT" });
+      }} />}
     {isClosing ? <Closing
       key={closingIdentity}
       lastUnit={lastUnit}
