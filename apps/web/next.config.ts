@@ -8,6 +8,11 @@ const basePath = normalizeAppBasePath(process.env.ARTDUO_BASE_PATH ?? process.en
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  // On the shared origin, release the webpack heap before type checking and
+  // prerender one page at a time. Leave ordinary builds and development alone.
+  ...(process.env.ARTDUO_LOW_MEMORY_BUILD === "1" && {
+    experimental: { webpackBuildWorker: true, cpus: 1, staticGenerationMaxConcurrency: 1 },
+  }),
   basePath,
   env: { NEXT_PUBLIC_ARTDUO_BASE_PATH: basePath },
   distDir: process.env.ARTDUO_DIST_DIR || ".next",
