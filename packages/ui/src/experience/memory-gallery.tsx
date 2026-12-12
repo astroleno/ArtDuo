@@ -1,6 +1,6 @@
 "use client";
 
-import { works, workIds, type Work } from "@artduo/artpad";
+import { isWork, works, workIds, type Work } from "@artduo/artpad";
 import { listCreations, removeCreation, type Creation } from "./artpad-collection";
 import { ArtpadRoom } from "./artpad-room";
 import { appPath } from "@artduo/contracts";
@@ -21,7 +21,7 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
   const [memories, setMemories] = useState<ArtworkMemory[]>([]);
   const [creations, setCreations] = useState<Creation[]>([]);
   const [picking, setPicking] = useState(false);
-  const [chosen, setChosen] = useState<Work>();
+  const [chosen, setChosen] = useState<{ work: Work; sampler?: boolean }>();
   const [editing, setEditing] = useState<Creation>();
   const [removing, setRemoving] = useState<string>();
   const [drawingError, setDrawingError] = useState(false);
@@ -39,7 +39,14 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
   useEffect(() => {
     refresh();
     setOrigin(location.origin);
-    if (initiallyOpen) { setOpen(true); dialog.current?.showModal(); }
+    if (initiallyOpen) {
+      const params = new URLSearchParams(location.search);
+      const piece = params.get("paint");
+      if (piece === "all" || isWork(piece)) setPicking(true);
+      if (isWork(piece)) setChosen({work:piece, sampler:params.get("tool") === "sample"});
+      setOpen(true);
+      dialog.current?.showModal();
+    }
     window.addEventListener("storage", refresh);
     window.addEventListener("pageshow", refresh);
     return () => { window.removeEventListener("storage", refresh); window.removeEventListener("pageshow", refresh); };
@@ -111,7 +118,7 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
       {picking && open ? <div className="artpad-shelf">
         {workIds.map(key => {
           const art = works[key];
-          return <button type="button" key={key} data-piece={key} onClick={() => setChosen(key)}>
+          return <button type="button" key={key} data-piece={key} onClick={() => setChosen({work:key})}>
             <img loading="lazy" alt="" src={appPath("/artpad/"+art.file)} />
             <strong>{art.title}</strong><small>{art.brushes.join(" · ")}</small>
           </button>;
@@ -159,7 +166,7 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
       </article>)}</div>
       </div>
     </dialog>
-    {chosen && <ArtpadRoom work={chosen} fromCollection onClose={() => setChosen(undefined)} />}
+    {chosen && <ArtpadRoom work={chosen.work} startSampling={chosen.sampler} fromCollection onClose={() => setChosen(undefined)} />}
     {editing && <ArtpadRoom work={editing.work} saved={editing} onClose={() => setEditing(undefined)} />}
   </>;
 }

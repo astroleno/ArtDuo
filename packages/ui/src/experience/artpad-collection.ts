@@ -1,4 +1,4 @@
-import { isWork, planEncounter, type Encounter, type Stroke, type Work } from "@artduo/artpad";
+import { isWork, planEncounter, type Encounter, type MotifBank, type Stroke, type Work } from "@artduo/artpad";
 import type { ExhibitionSnapshot } from "./types";
 
 const recentKey = "artduo.artpad.recent.v1";
@@ -34,6 +34,14 @@ export interface Creation {
   work: Work;
   savedAt: number;
   strokes: Stroke[];
+  tools?: {
+    bank: MotifBank;
+    slot: number;
+    print: "single" | "cycle" | undefined;
+    mode: number;
+    color: string;
+    size: number;
+  };
   preview: string;
 }
 

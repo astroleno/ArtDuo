@@ -61,3 +61,36 @@ test("speed narrows a stroke, pressure loads it and seeds are repeatable",async(
   const r=randomSource(178),replay=randomSource(178);
   for(let i=0;i<100;i++)assert.equal(r(),replay());
 });
+
+test("each work provides four distinct source patches, with a stable cycle per stroke", async () => {
+  const { motifs, sequence } = await import("./motifs");
+  for (const work of workIds) {
+    const bank = motifs[work];
+    assert.equal(new Set(bank.map(item => item.join())).size, 4);
+    for (const [x,y,r] of bank) assert.ok(r > 0 && x >= r && x <= 1-r && y > 0 && y < 1);
+    assert.deepEqual(sequence(bank, 2, false), [bank[2]]);
+    assert.deepEqual(sequence(bank, 2, true), [bank[2],bank[3],bank[0],bank[1]]);
+  }
+});
+
+test("sample area stays inside a mounted scan at any edge and aspect ratio", async () => {
+  const { captureMotif } = await import("./motifs");
+  for (const aspect of [.68, 1, 1.56]) {
+    for (const x of [0,.5,1]) for (const y of [0,.5,1]) {
+      const [cx,cy,r] = captureMotif([x,y],86,aspect,[.02,.175,.98,.81]);
+      assert.ok(cx-r >= .02-1e-10 && cx+r <= .98+1e-10);
+      assert.ok(cy-r*aspect >= .175-1e-10 && cy+r*aspect <= .81+1e-10);
+    }
+  }
+});
+
+test("continued drawings undo the last 80 gestures without dropping earlier paint", async () => {
+  const { resumeHistory } = await import("./motifs");
+  const strokes = Array.from({length:100}, (_,seed) => ({color:"#123456",points:[],mode:0,size:30,seed}));
+  const stack = resumeHistory(strokes);
+  assert.equal(stack.length,81);
+  assert.equal(stack.at(-1),strokes);
+  assert.deepEqual(stack[0], strokes.slice(0,20));
+  assert.deepEqual(resumeHistory(strokes.slice(0,1)), [[],strokes.slice(0,1)]);
+  assert.deepEqual(resumeHistory([]), [[]]);
+});

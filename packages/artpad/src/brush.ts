@@ -3,7 +3,7 @@ import type { Point, Stroke, Cell } from "./index";
 export type Context = CanvasRenderingContext2D;
 export const TAU = Math.PI * 2;
 export const clamp = (x: number) => Math.max(0, Math.min(1, x));
-export type Pen = { move: (point: Point) => void; lift?: () => (() => void)[] };
+export type Pen = { move: (point: Point) => void; lift?: () => (() => void)[]; impressions?: () => number };
 
 export type Tip = {
   ctx: Context;

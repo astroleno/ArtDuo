@@ -1,3 +1,6 @@
+import type { Motif } from "./motifs";
+export { motifs, sequence, resumeHistory, undoLimit, type Motif, type MotifBank } from "./motifs";
+
 export const works = {
   willow: {
     file: "willow.webp",
@@ -188,6 +191,8 @@ export type Stroke = {
   color: string;
   size: number;
   sample?: Point;
+  // Store the ordered source patches on this gesture, even if the bank later changes.
+  motifs?: Motif[];
   points: Point[];
   version?: 2;
   seed?: number;
