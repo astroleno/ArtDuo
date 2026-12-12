@@ -1,6 +1,6 @@
 "use client";
 
-import { works } from "@artduo/artpad";
+import { works, workIds, type Work } from "@artduo/artpad";
 import { listCreations, removeCreation, type Creation } from "./artpad-collection";
 import { ArtpadRoom } from "./artpad-room";
 import { appPath } from "@artduo/contracts";
@@ -20,6 +20,8 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
 }) {
   const [memories, setMemories] = useState<ArtworkMemory[]>([]);
   const [creations, setCreations] = useState<Creation[]>([]);
+  const [picking, setPicking] = useState(false);
+  const [chosen, setChosen] = useState<Work>();
   const [editing, setEditing] = useState<Creation>();
   const [removing, setRemoving] = useState<string>();
   const [drawingError, setDrawingError] = useState(false);
@@ -64,13 +66,13 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
     return () => window.removeEventListener("message", receive);
   }, [origin, legacy, open]);
   useEffect(() => {
-    if (!open || editing) return;
+    if (!open || editing || chosen) return;
     let current = true;
     listCreations().then(items => {
       if (current) { setCreations(items); setDrawingError(false); }
     }, () => { if (current) setDrawingError(true); });
     return () => { current = false; };
-  }, [open, editing]);
+  }, [open, editing, chosen]);
   async function removeDrawing(id: string) {
     if (removing !== id) { setRemoving(id); return; }
     try {
@@ -96,14 +98,29 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
   }
   return <><button type="button" disabled={disabled || !origin} aria-busy={!origin} className="memory-gallery-trigger" aria-haspopup="dialog"
     onClick={() => { refresh(); setOpen(true); dialog.current?.showModal(); }}>我的长廊</button>
-    <dialog ref={dialog} className="artduo-gallery-dialog memory-dialog" aria-label="我的长廊" onClose={() => {
-      source.current = undefined; setMessage(""); setOpen(false); setRemoving(undefined);
+    <dialog ref={dialog} className="artduo-gallery-dialog memory-dialog" aria-label="我的长廊" data-picking={picking} onClose={() => {
+      source.current = undefined; setMessage(""); setOpen(false); setRemoving(undefined); setPicking(false);
     }}>
       <header><h2>我的长廊</h2><button type="button" onClick={() => dialog.current?.close()}>关闭</button></header>
+      <div className="artpad-list-heading">
+        <h3>{picking ? "互动馆藏" : "我的创作"}</h3>
+        <button type="button" aria-expanded={picking} onClick={() => setPicking(!picking)}>
+          {picking ? "返回我的创作" : `挑一幅画 · ${workIds.length} 件`}
+        </button>
+      </div>
+      {picking && open ? <div className="artpad-shelf">
+        {workIds.map(key => {
+          const art = works[key];
+          return <button type="button" key={key} data-piece={key} onClick={() => setChosen(key)}>
+            <img loading="lazy" alt="" src={appPath("/artpad/"+art.file)} />
+            <strong>{art.title}</strong><small>{art.brushes.join(" · ")}</small>
+          </button>;
+        })}
+      </div> : null}
+      <div hidden={picking}>
       <section className="artpad-collection">
-        <h3>我的创作</h3>
         {drawingError ? <p role="status">无法读取或更新本机创作。</p> : !creations.length
-          ? <p>在展厅遇见互动作品时，试着画一笔。保存后就能在这里继续画。</p>
+          ? <p>挑一幅喜欢的画，或在观展途中遇见它。保存后可以在这里继续画。</p>
           : <p>创作只保存在这个浏览器里。下载 PNG 可以带走一份。</p>}
         {open && creations.length > 0 && <div className="memory-gallery-grid">{creations.map(item => <article key={item.id}>
           <button type="button" className="artpad-preview" onClick={() => setEditing(item)}>
@@ -140,7 +157,9 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
           dialog.current?.close(); onDraft(nextVisit(item));
         }}>从这幅画再出发 →</button>
       </article>)}</div>
+      </div>
     </dialog>
+    {chosen && <ArtpadRoom work={chosen} fromCollection onClose={() => setChosen(undefined)} />}
     {editing && <ArtpadRoom work={editing.work} saved={editing} onClose={() => setEditing(undefined)} />}
   </>;
 }

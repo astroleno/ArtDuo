@@ -1,4 +1,18 @@
-import { divide, initialCells, works, type Point, type Stroke, type Work } from "./index";
+import { divide, initialCells, works, type Point, type Stroke, type Work, type Cell } from "./index";
+
+import { layStroke, type Pen } from "./brush";
+import { bamboo, geese, mist, willow } from "./ink";
+import { etch, jatte, petals, starry, wheat } from "./pigment";
+import { lilies, wave } from "./water";
+import { layGrid } from "./grid";
+
+// Visible painted fields of the mounted scans, excluding borders and silk.
+const fields: Partial<Record<Work,Cell>> = {
+  willow:[.054,.059,.948,.936], bamboo:[0,.056,1,.958], mist:[.021,.175,.981,.81],
+  wheat:[.03,.036,.97,.963], etch:[.046,.039,.954,.956], grid:[.023,.021,.982,.977],
+};
+
+const brushes = {bamboo, geese, mist, willow, etch, jatte, petals, starry, wheat, lilies, wave};
 
 type Context = CanvasRenderingContext2D;
 const tau = 2 * Math.PI;
@@ -138,8 +152,48 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
   const colors = palette(original, work);
   let cells = initialCells();
 
-  // Both live gestures and saved gestures use the same arc-length sampling.
-  function start(stroke: Stroke) {
+  const probe = document.createElement("canvas");
+  probe.width = probe.height = 128;
+  const flat = probe.getContext("2d")!;
+  flat.drawImage(original,0,0,128,128);
+  const ground = flat.getImageData(0,0,128,128).data;
+  const index = (v:number) => Math.min(127,Math.max(0,Math.floor(v*128)));
+  const surface = (x:number,y:number) => hex(ground,4*(index(x)+index(y)*128));
+
+  let pending: (()=>void)[] = [], frame = 0, next = 0;
+  function cancel() {
+    if (frame) cancelAnimationFrame(frame);
+    pending=[]; next=frame=0;
+    canvas.dataset.growing="false";
+  }
+  function settle() {
+    while(next<pending.length) pending[next++]!();
+    cancel();
+  }
+  function finish(pen:Pen) {
+    pending=pen.lift?.() ?? [];
+    if(!pending.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { settle(); return; }
+    canvas.dataset.growing="true";
+    const startTime=performance.now();
+    function grow(time:number) {
+      const limit=Math.min(pending.length,Math.ceil((time-startTime)/20));
+      while(next<limit)pending[next++]!();
+      if(next===pending.length)cancel();
+      else frame=requestAnimationFrame(grow);
+    }
+    frame=requestAnimationFrame(grow);
+  }
+  function start(stroke: Stroke): Pen | undefined {
+    settle();
+    const bounds=stroke.version===2 ? fields[work] : undefined;
+    if (bounds) {
+      const [x,y]=stroke.points[0]!;
+      if(x<bounds[0] || x>bounds[2] || y<bounds[1] || y>bounds[3]) return;
+    }
+    if (stroke.version===2 && !stroke.sample) return work==="grid"
+      ? layGrid(ctx,cells,stroke,colors)
+      : layStroke(ctx,stroke,colors,brushes[work],surface,bounds);
+    // Original release and texture stamps stay pixel-compatible with archived work.
     const { mode, size, color, sample } = stroke;
     const radius = size * w / 1000;
     let last = stroke.points[0]!;
@@ -154,13 +208,18 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
       return { move: (_p: Point) => {} };
     }
     const stamp = sample && sampleTexture(original, sample, radius*1.45);
-    const spacing = stamp ? .39 : ({
-      starry: [.28,1.75,.39], lilies: [1.35,.3,1.66], wave: [.72,.46,.37], grid: [],
-    })[work][mode]!;
+    const spacing = stamp ? .39 : work === "starry" ? [.28,1.75,.39][mode]
+      : work === "lilies" ? [1.35,.3,1.66][mode]
+      : work === "wave" ? [.72,.46,.37][mode] : undefined;
+    if (!spacing) return;
     const step = Math.max(3, spacing*radius);
     let count = 0, untilNext = step;
     function print(x: number, y: number, angle: number) {
       ctx.save();
+      if(bounds){
+        const [l,t,r,b]=bounds;
+        ctx.beginPath();ctx.rect(l*w,t*h,(r-l)*w,(b-t)*h);ctx.clip();
+      }
       ctx.translate(x,y);
       if (stamp) ctx.drawImage(stamp,-stamp.width/2,-stamp.height/2);
       else {
@@ -184,15 +243,27 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
     }};
   }
   function replay(strokes: Stroke[]) {
+    cancel();
     cells = initialCells();
     ctx.drawImage(original,0,0);
+    let legacyRipples = false;
     for (const stroke of strokes) {
+      // Rasterize the old stroked ellipses before adding new filled marks, as
+      // happens when reopening an old drawing and continuing in a later frame.
+      if (legacyRipples && stroke.version === 2) {
+        ctx.getImageData(0, 0, 1, 1);
+        legacyRipples = false;
+      }
+      if (work === "lilies" && !stroke.version && !stroke.sample && !stroke.mode) legacyRipples = true;
       const pen = start(stroke);
-      if (pen) for (let i=1; i<stroke.points.length; i++) pen.move(stroke.points[i]!);
+      if (!pen) continue;
+      for (let i=1; i<stroke.points.length; i++) pen.move(stroke.points[i]!);
+      pen.lift?.().forEach(lay=>lay());
     }
   }
   function pick([x,y]: Point) {
+    settle();
     return hex(ctx.getImageData(Math.min(w-1,Math.floor(x*w)), Math.min(h-1,Math.floor(y*h)),1,1).data,0);
   }
-  return { colors, start, replay, pick };
+  return { colors, start, replay, pick, finish, settle, cancel };
 }

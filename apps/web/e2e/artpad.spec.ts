@@ -47,22 +47,31 @@ test("normal walking offers one extra painting, preserves the next artwork and r
   await expect(routeButton(page)).toHaveAccessibleName(next);
 });
 
-for (const [index,work] of ["grid","lilies","wave","starry"].entries()) {
+for (const [index,work] of ["grid","lilies","wave","starry","willow","bamboo","mist","jatte","petals","geese","wheat","etch"].entries()) {
   test(work+" supports painting, sampling, undo, original, export and continuation",async ({browser})=>{
-    const touch = index < 2;
+    const touch = index < 2 || (index >= 4 && index % 2 === 0);
+    const collection = index >= 4;
     const context = await browser.newContext({viewport:{width:touch ? 390 : 1440,height:844},
       isMobile:touch, hasTouch:touch, reducedMotion:"reduce"});
     try {
       const page = await context.newPage();
       const errors: string[] = [];
       page.on("pageerror",e=>errors.push(e.message));
-      await enter(page);
-      await page.evaluate(work => {
-        const key = Object.keys(localStorage).find(k=>k.startsWith("artduo.artpad.visit.v1."))!;
-        localStorage[key] = JSON.stringify({work,after:2});
-      },work);
-      await page.reload();
-      await open(page);
+      if (collection) {
+        await page.goto("/memories");
+        await page.getByRole("button",{name:/挑一幅画/}).click();
+        await expect(page.locator(".artpad-shelf button")).toHaveCount(12);
+        await page.locator('[data-piece="'+work+'"]').click();
+        await expect(picture(page)).toBeVisible();
+      } else {
+        await enter(page);
+        await page.evaluate(work => {
+          const key = Object.keys(localStorage).find(k=>k.startsWith("artduo.artpad.visit.v1."))!;
+          localStorage[key] = JSON.stringify({work,after:2});
+        },work);
+        await page.reload();
+        await open(page);
+      }
       const room = pad(page);
       const click = (name: string) => room.getByRole("button",{name,exact:true}).click();
       await expect(room).toHaveAttribute("data-work",work);
@@ -96,12 +105,12 @@ for (const [index,work] of ["grid","lilies","wave","starry"].entries()) {
       const painted = await pixels(page);
       await click("恢复原画"); expect(await pixels(page)).toBe(original);
       await click("撤销"); expect(await pixels(page)).toBe(painted);
-      await click("返回展厅");
+      await click(collection ? "返回长廊" : "返回展厅");
       await page.getByRole("button",{name:"继续画"}).click();
       await click("保存创作"); await expect(room.getByRole("button",{name:"已保存"})).toBeVisible();
       const download = page.waitForEvent("download");
       await click("下载 PNG"); expect((await download).suggestedFilename()).toContain(".png");
-      await click("返回展厅");
+      await click(collection ? "返回长廊" : "返回展厅");
       await page.goto("/memories");
       await page.getByRole("button",{name:"继续画"}).click();
       await expect(picture(page)).toBeVisible();
@@ -147,4 +156,33 @@ test("returning from a sculpture at the same position still offers the painting 
   await pad(page).getByRole("button",{name:/下一件/}).click();
   await expect(routeButton(page)).toHaveAccessibleName(/第 4 件/);
   await expect(pad(page)).toBeHidden();
+});
+
+test("brush growth is part of one gesture, including an immediate save", async ({page}) => {
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.goto("/memories");
+  await page.getByRole("button",{name:/挑一幅画/}).click();
+  await page.locator('[data-piece="willow"]').click();
+  const canvas = picture(page);
+  await expect(canvas).toBeVisible();
+  const before = await pixels(page);
+  await canvas.click();
+  await expect(canvas).toHaveAttribute("data-growing","true");
+  await expect(canvas).toHaveAttribute("data-growing","false");
+  const first = await pixels(page);
+  expect(first).not.toBe(before);
+  const box=(await canvas.boundingBox())!;
+  await canvas.click({position:{x:box.width*.32,y:box.height*.37}});
+  await pad(page).getByRole("button",{name:"保存创作"}).click();
+  await expect(canvas).toHaveAttribute("data-growing","false");
+  const saved = await pixels(page);
+  await pad(page).getByRole("button",{name:"撤销"}).click();
+  expect(await pixels(page)).toBe(first);
+  await pad(page).getByRole("button",{name:"重做"}).click();
+  expect(await pixels(page)).toBe(saved);
+  await pad(page).getByRole("button",{name:"返回长廊"}).click();
+  await page.getByRole("button",{name:"返回我的创作"}).click();
+  await page.getByRole("button",{name:"继续画"}).click();
+  await expect(canvas).toBeVisible();
+  expect(await pixels(page)).toBe(saved);
 });

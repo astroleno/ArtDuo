@@ -1,6 +1,6 @@
 "use client";
 
-import { createPainter, works, type Point, type Stroke, type Work } from "@artduo/artpad";
+import { createPainter, startingPigment, works, type Point, type Stroke, type Work } from "@artduo/artpad";
 import { appPath } from "@artduo/contracts";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { rememberWork, saveCreation, type Creation } from "./artpad-collection";
@@ -20,21 +20,22 @@ function Icon({ name }: { name: keyof typeof paths }) {
 }
 
 type Painter = ReturnType<typeof createPainter>;
-type Pen = { id: number; stroke: Stroke; move: (p: Point) => void };
+type Pen = { id: number; stroke: Stroke; brush: NonNullable<ReturnType<Painter["start"]>>; time:number };
 function point(e: PointerEvent<HTMLCanvasElement>): Point {
   const rect = e.currentTarget.getBoundingClientRect();
   const unit = (n: number) => Math.round(Math.max(0,Math.min(1,n))*10000)/10000;
   return [unit((e.clientX-rect.left)/rect.width),unit((e.clientY-rect.top)/rect.height)];
 }
 
-export function ArtpadRoom({ work, saved, onward, onClose }: {
-  work: Work; saved?: Creation; onward?: string; onClose: (advance: boolean) => void;
+export function ArtpadRoom({ work, saved, onward, onClose, fromCollection }: {
+  work: Work; fromCollection?: boolean; saved?: Creation; onward?: string; onClose: (advance: boolean) => void;
 }) {
   const art = works[work];
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pen = useRef<Pen | null>(null);
   const [painter, setPainter] = useState<Painter>();
+  useEffect(() => () => painter?.cancel(), [painter]);
   const [failed, setFailed] = useState(false);
   const [mode, setMode] = useState(0);
   const [size, setSize] = useState(43);
@@ -91,30 +92,35 @@ export function ArtpadRoom({ work, saved, onward, onClose }: {
       else setSample(p);
       setPicking(undefined); return;
     }
-    const stroke: Stroke = { mode, color, size, sample, points: [p] };
+    const stroke: Stroke = { version:2, seed:crypto.getRandomValues(new Uint32Array(1))[0], mode, color, size, sample,
+      points:[p], dynamics:[[0,e.pressure || .5]] };
     const brush = painter.start(stroke);
-    if (!brush) { setNotice("在色块中间轻点，给分割线留一点空间"); return; }
+    if (!brush) { setNotice(work === "grid" ? "在色块中间轻点，给分割线留一点空间" : "请在装裱内的画面上落笔"); return; }
     e.currentTarget.setPointerCapture(e.pointerId);
-    pen.current = { id: e.pointerId, stroke, move: brush.move };
+    pen.current = { id: e.pointerId, stroke, brush, time:e.timeStamp };
     setDrawing(true);
   }
   function move(e: PointerEvent<HTMLCanvasElement>) {
     const active = pen.current;
-    if (!active || active.id !== e.pointerId || (work === "grid" && !sample)) return;
+    if (!active || active.id !== e.pointerId) return;
     const p = point(e), last = active.stroke.points.at(-1)!;
     if (Math.hypot(p[0]-last[0],p[1]-last[1]) < .001) return;
-    active.stroke.points.push(p); active.move(p);
+    active.stroke.dynamics!.push([Math.max(1,Math.round(e.timeStamp-active.time)),e.pointerType==="pen" ? e.pressure : .5]);
+    active.time=e.timeStamp;
+    active.stroke.points.push(p); active.brush.move(p);
   }
   function finish(e: PointerEvent<HTMLCanvasElement>) {
     const active = pen.current;
     if (!active || active.id !== e.pointerId) return;
     if (e.type === "pointerup") move(e);
+    painter?.finish(active.brush);
     pen.current = null; setDrawing(false); commit([...strokes, active.stroke]);
   }
   async function save() {
     if (!canSave) return;
     setBusy(true);
     try {
+      painter?.settle();
       const c = canvas.current!, thumb = document.createElement("canvas");
       thumb.width = 420; thumb.height = Math.round(c.height*420/c.width);
       thumb.getContext("2d")!.drawImage(c,0,0,thumb.width,thumb.height);
@@ -126,6 +132,7 @@ export function ArtpadRoom({ work, saved, onward, onClose }: {
     finally { setBusy(false); }
   }
   function download() {
+    painter?.settle();
     const a = document.createElement("a");
     a.download = "ArtDuo · " + art.title + " · 我的创作.png";
     a.href = canvas.current!.toDataURL("image/png"); a.click();
@@ -144,8 +151,8 @@ export function ArtpadRoom({ work, saved, onward, onClose }: {
       if (onward && e.key === "ArrowRight" && !e.repeat && !(e.target instanceof HTMLInputElement)) dismiss(true);
     }}>
     <div className="artpad-top" inert={leave !== undefined}>
-      <button type="button" className="artpad-back" aria-label={saved ? "返回长廊" : "返回展厅"} onClick={() => dismiss(false)}>
-        <Icon name="back" /><span>{saved ? "返回长廊" : "返回展厅"}</span>
+      <button type="button" className="artpad-back" aria-label={saved || fromCollection ? "返回长廊" : "返回展厅"} onClick={() => dismiss(false)}>
+        <Icon name="back" /><span>{saved || fromCollection ? "返回长廊" : "返回展厅"}</span>
       </button>
       <div className="artpad-caption"><h2>{art.title}</h2><small>{art.artist} · {art.year}</small></div>
       <div>
@@ -160,7 +167,7 @@ export function ArtpadRoom({ work, saved, onward, onClose }: {
             try {
               const engine = createPainter(canvas.current!, e.currentTarget, work);
               engine.replay(strokes);
-              setColor(engine.colors[work === "grid" ? 2 : 3]!); setPainter(engine);
+              setColor(engine.colors[startingPigment[work]]!); setPainter(engine);
             } catch { setFailed(true); }
           }} />
         <canvas ref={canvas} aria-label={"在《"+art.title+"》上创作"} data-original={compare || picking === "texture"}
@@ -189,7 +196,7 @@ export function ArtpadRoom({ work, saved, onward, onClose }: {
         <button type="button" title="采样原画纹理" aria-label="采样原画纹理" aria-pressed={picking === "texture" || !!sample}
           onClick={() => { setPicking(picking === "texture" || sample ? undefined : "texture"); setSample(undefined); setNotice(""); setCompare(false); }}><Icon name="sample" /><span>采样</span></button>
       </div>
-      <div className="artpad-width"><input type="range" min={12} max={86} value={size} aria-label="笔触大小" disabled={work === "grid" && !mode && !sample}
+      <div className="artpad-width"><input type="range" min={12} max={86} value={size} aria-label="笔触大小"
         onChange={e => setSize(Number(e.target.value))} /></div>
       <div className="artpad-revert">
         <button type="button" disabled={!strokes.length} aria-pressed={compare} title="对照原画" aria-label="对照原画" onClick={() => { setCompare(!compare); setPicking(undefined); }}><Icon name="eye" /></button>
