@@ -3,6 +3,7 @@
 import { isWork, works, workIds } from "@artduo/artpad";
 import { listCreations, removeCreation, type Creation } from "./artpad-collection";
 import { ArtpadRoom, type Painting } from "./artpad-room";
+import { artUrl, prepareArtpad, prepareBrushes } from "./artpad-assets";
 import { appPath } from "@artduo/contracts";
 import { useEffect, useRef, useState } from "react";
 import { readArtworkMemories, removeArtworkMemory, type ArtworkMemory } from "./artwork-memories";
@@ -120,7 +121,7 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
       <header><h2>我的长廊</h2><button type="button" onClick={() => dialog.current?.close()}>关闭</button></header>
       <div className="artpad-list-heading">
         <h3>{picking ? "互动馆藏" : "我的创作"}</h3>
-        <button type="button" className="artpad-paper-entry" onClick={() =>
+        <button type="button" className="artpad-paper-entry" onPointerEnter={() => prepareArtpad("starry")} onFocus={() => prepareArtpad("starry")} onClick={() =>
           setChosen({work:"starry",paper:true,startSampling:true})}>白纸创作</button>
         <button type="button" aria-expanded={picking} onClick={() => setPicking(!picking)}>
           {picking ? "返回我的创作" : `挑一幅画 · ${workIds.length} 件`}
@@ -129,8 +130,9 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
       {picking && open ? <div className="artpad-shelf">
         {workIds.map(key => {
           const art = works[key];
-          return <button type="button" key={key} data-piece={key} onClick={() => setChosen({work:key})}>
-            <img loading="lazy" alt="" src={appPath("/artpad/"+art.file)} />
+          return <button type="button" key={key} data-piece={key} onFocus={prepareBrushes} onPointerEnter={prepareBrushes} onClick={() => setChosen({work:key})}>
+            {/* A direct painting link opens over this shelf. Do not fetch eleven hidden scans. */}
+            {!chosen && <img loading="lazy" alt="" src={artUrl(key)} />}
             <strong>{art.title}</strong><small>{art.brushes.join(" · ")}</small>
           </button>;
         })}

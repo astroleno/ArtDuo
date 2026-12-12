@@ -75,7 +75,7 @@ export const works = {
     year: "1889",
     palette: ["24453a", "6e9159", "91b4c5", "e8bd57", "e7ddbb"],
     brushes: ["麦穗", "厚涂", "柏树"],
-    hints: ["横扫种下麦穗，越快风越大", "转动笔锋，堆出有棱角的油彩", "从树根向上拉，提笔收成树尖"],
+    hints: ["横扫种下麦穗，越快风越大", "顺着麦浪慢推，叠出有厚度的油彩", "从树根向上拉，提笔收成树尖"],
     mood: /麦|风|田野|柏树|金|丰收|田园|自然|wheat|field/i,
     artwork: "met-436535",
   },
@@ -97,7 +97,7 @@ export const works = {
     year: "1889",
     palette: ["182952", "3d70ae", "91bcd1", "f5c235", "f0e7b5"],
     brushes: ["旋涡", "星光", "流风"],
-    hints: ["画出风向，抬笔让夜空卷起旋涡", "点亮一颗星，或拖出一串星光", "顺着夜空的方向，拖出一缕风"],
+    hints: ["画出风向，抬笔让夜空卷起旋涡", "点亮一颗星，或拖出一串星光", "从星光旁划过，让风绕着星星流动"],
     mood: /星|夜|梦|想象|孤独|宇宙|night|dream/i,
     artwork: "",
   },
@@ -195,7 +195,8 @@ export type Stroke = {
   motifs?: Motif[];
   style?: Work;
   points: Point[];
-  version?: 2;
+  // Version 3 keeps wet-oil strokes distinct from the second edition.
+  version?: 2 | 3;
   seed?: number;
   // Milliseconds from the previous sample and normalized stylus pressure.
   dynamics?: [number, number][];

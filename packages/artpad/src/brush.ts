@@ -12,6 +12,10 @@ export type Tip = {
   ground: string;
   rand: () => number;
   mode: number;
+  // Centre and brush radius in canvas pixels, independent of the CSS size.
+  x: number;
+  y: number;
+  radius: number;
   depth: number;
   i: number;
   angle: number;
@@ -65,6 +69,7 @@ export function layStroke(
     colors,
     mode: stroke.mode,
     rand: randomSource(stroke.seed ?? 1),
+    x: 0, y: 0, radius,
     depth: 0,
     back: [0, 0],
     normal: [0, 1],
@@ -84,6 +89,7 @@ export function layStroke(
     previousY = last[1] * h,
     heading = 0;
   function apply(x: number, y: number, paint: () => void) {
+    tip.x = x; tip.y = y;
     tip.depth = y / h;
     tip.ground = surface(x / w, y / h);
     ctx.save();

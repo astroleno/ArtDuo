@@ -37,6 +37,7 @@ export function createPrewarmQueue<T = void>(load: (url: string) => Promise<T>, 
     }
   };
   return {
+    has: (url: string) => known.has(url),
     ready: (url: string) => known.get(url)?.ready === true,
     get(url: string): T | undefined {
       const item = known.get(url);
@@ -76,7 +77,7 @@ export function createPrewarmQueue<T = void>(load: (url: string) => Promise<T>, 
 
 interface PrewarmedImage { url: string; image: HTMLImageElement }
 
-export const experiencePrewarm = createPrewarmQueue<PrewarmedImage>(async (url) => {
+export async function decodeWarmImage(url: string): Promise<PrewarmedImage> {
   const response = await fetch(url, { credentials: "omit", signal: AbortSignal.timeout(15_000), priority: "low" } as RequestInit);
   if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) throw new Error("Prewarm image unavailable");
   const blob = await response.blob();
@@ -94,6 +95,10 @@ export const experiencePrewarm = createPrewarmQueue<PrewarmedImage>(async (url) 
     return { url: source, image };
   } catch (error) { URL.revokeObjectURL(source); image.removeAttribute("src"); throw error; }
   finally { clearTimeout(timer); }
-}, 2, 12, resource => { resource.image.removeAttribute("src"); URL.revokeObjectURL(resource.url); });
+}
+
+export const experiencePrewarm = createPrewarmQueue(decodeWarmImage, 2, 12, resource => {
+  resource.image.removeAttribute("src"); URL.revokeObjectURL(resource.url);
+});
 
 export function experienceImageSource(url: string): string { return experiencePrewarm.get(url)?.url ?? url; }

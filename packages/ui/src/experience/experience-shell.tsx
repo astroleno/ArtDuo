@@ -414,7 +414,7 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
           audioControl: <AudioButton onToggle={() => void toggleAudio()} state={audio.state} /> }} />
     </Suspense></SculptureBoundary> : null}
     {state.act === "walk" && !encounterWork ? <Walk
-      interactiveWork={pad && { ...works[pad.work], invite: offerPainting, open: origin => {
+      interactiveWork={pad && { work: pad.work, stop, title: works[pad.work].title, invite: offerPainting, open: origin => {
         flushObservation();
         setPadOpen(origin);
       } }}

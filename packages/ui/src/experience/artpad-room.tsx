@@ -6,7 +6,8 @@ import {
 } from "@artduo/artpad";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { rememberWork, saveCreation, type Creation } from "./artpad-collection";
-import { ArtpadLibrary, artUrl, type LibraryPage, type Borrow } from "./artpad-library";
+import { artUrl, loadArt, drawingUrl } from "./artpad-assets";
+import { ArtpadLibrary, type LibraryPage, type Borrow } from "./artpad-library";
 import { useOverlayHistory } from "./use-overlay-history";
 
 const paths = {
@@ -50,13 +51,6 @@ type Tools = NonNullable<Creation["tools"]>;
 type RoomProps = Painting & {
   fromCollection?: boolean; fromClosing?: boolean; saved?: Creation; onSaved?: (creation: Creation) => void; onward?: string; onClose: (advance: boolean) => void;
 };
-
-async function loadArt(id: Work) {
-  const image = new Image();
-  image.src = artUrl(id);
-  await image.decode();
-  return image;
-}
 
 export function ArtpadRoom(props: RoomProps) {
   const [next, setNext] = useState<{ work: Work; paper: boolean; tools: Tools }>();
@@ -227,7 +221,8 @@ function Drawing({ work, saved, onward, onClose, fromCollection, fromClosing, on
       }
       return;
     }
-    const stroke: Stroke = { version:2, seed:crypto.getRandomValues(new Uint32Array(1))[0], mode, color, size,
+    const oil = !print && (style === "starry" || (style === "wheat" && mode === 1));
+    const stroke: Stroke = { version:oil ? 3 : 2, seed:crypto.getRandomValues(new Uint32Array(1))[0], mode, color, size,
       style:print ? undefined : style, motifs:print && sequence(bank,slot,print==="cycle"),
       points:[p], dynamics:[[0,e.pressure || .5]] };
     const brush = painter.start(stroke);
@@ -327,7 +322,7 @@ function Drawing({ work, saved, onward, onClose, fromCollection, fromClosing, on
     </div>
     <div className="artpad-stage" inert={leave !== undefined}>
       <div className="artpad-frame" data-ready={!!painter} data-paper={onPaper}>
-        {!onPaper && <img draggable={false} src={artUrl(sampling ? samplingFrom : work)}
+        {!onPaper && <img draggable={false} src={drawingUrl(sampling ? samplingFrom : work)}
           alt={sampling ? "采样来源 · "+works[samplingFrom].title : art.artist+"《"+art.title+"》"} />}
         <canvas ref={canvas} aria-label={paper ? "在白纸上创作" : "在《"+title+"》上创作"} data-original={compare || sampling}
           onContextMenu={e => e.preventDefault()} onPointerDown={start} onPointerMove={move}
@@ -340,7 +335,7 @@ function Drawing({ work, saved, onward, onClose, fromCollection, fromClosing, on
         <button type="button" className="artpad-source" disabled={!painter || busy || drawing}
           title={"当前来源 · "+works[activeSource].title} aria-label="跨画采样" aria-haspopup="dialog"
           onClick={() => setLibrary("sources")}>
-          <img src={artUrl(activeSource)} alt="" />跨画采样
+          <img src={drawingUrl(activeSource)} alt="" />跨画采样
         </button>}
       <span role="status">{painter && !notice && !picking && !compare && (paper || activeSource !== work) &&
         <strong>{works[activeSource].title}</strong>}{hint}</span>
