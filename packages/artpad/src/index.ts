@@ -232,4 +232,5 @@ export function divide(cells: Cell[], [x, y]: Point, mode: number, gap: number) 
   stripe[axis + 2] = cut + gap;
   return stripe;
 }
-export { createPainter } from "./paint";
+// Keep the brush engine off the viewing path. The room loads it with the scans.
+export const loadPainter = () => import("./paint");

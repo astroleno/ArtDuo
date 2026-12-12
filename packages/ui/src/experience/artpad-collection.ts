@@ -29,6 +29,28 @@ export function exhibitionWork(snapshot: ExhibitionSnapshot): Encounter | undefi
   return chosen;
 }
 
+// Keep the saved work and its random seed. Place its invitation in a quiet
+// part of the walk, away from the final pair and an optional sculpture.
+export function paintingStop(snapshot: {
+  units: readonly { artwork: { id: string }; stageId: string | null }[];
+  stages: readonly { id: string; arousal: number }[];
+}, after: number, sculptureId?: string) {
+  const { units, stages } = snapshot;
+  if (units.length < 3) return; // The catalogue and closing are always available.
+  const sculpture = units.findIndex(unit => unit.artwork.id === sculptureId);
+  const energy = (i: number) => stages.find(stage => stage.id === units[i]?.stageId)?.arousal;
+  let best: number | undefined;
+  let cost = Infinity;
+  for (let i = units.length >= 5 ? 1 : 0; i < units.length - 2; i++) {
+    if (i === sculpture) continue;
+    const jump = Math.abs((energy(i) ?? .5) - (energy(i + 1) ?? .5));
+    const score = Math.abs(i + 1 - after) + (jump >= .1 - 1e-9 ? units.length : 0)
+      + (sculpture >= 0 && Math.abs(i - sculpture) === 1 ? units.length * 2 : 0);
+    if (score < cost) { best = i + 1; cost = score; }
+  }
+  return best;
+}
+
 export interface Creation {
   id: string;
   work: Work;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { parseViewingIntent } from "../../lib/viewing-intent";
 import { visualPhraseRecall } from "../../lib/visual-phrase-recall";
 import { summarizeRecallMisses } from "../../scripts/stage-holdout-universe";
 import { loadWebReleaseCatalog, type WebArtwork } from "../../lib/release-catalog";
@@ -90,4 +91,26 @@ test("word-boundary pool scoring admits a new model choice without changing the 
   }
   assert.ok(variant.assignments.some((row, index) => index > 0 && row.stageIndex === variant.assignments[index - 1]!.stageIndex));
   assert.ok(variant.stagePools!.filter(pool => pool.some(row => row.artworkId === newChoice.artworkId)).length > 1);
+});
+
+test("visual compounds do not accidentally impose or exclude flowers in new shows", () => {
+  for (const word of ["浪花", "烟花", "雪花", "火花"]) {
+    assert.ok(!parseViewingIntent("想看"+word).subjects.includes("flowers"));
+    assert.ok(!parseViewingIntent("不要"+word).excludedSubjects.includes("flowers"));
+  }
+  assert.ok(parseViewingIntent("想看浪花", [], {scopedFlowerSubject:false}).subjects.includes("flowers"));
+  assert.ok(parseViewingIntent("想看一瓶花").subjects.includes("flowers"));
+  const waves = parseViewingIntent("不要花，只想看浪花");
+  assert.ok(waves.excludedSubjects.includes("flowers") && !waves.subjects.includes("flowers"));
+});
+
+test("only distinct details in the same verified work earn a joint match", () => {
+  const works = [
+    artwork("both", "小屋，旁边有一棵枯树。"),
+    artwork("one", "房子和村舍。"),
+    artwork("uncertain", "房屋，疑似有树林。"),
+    artwork("stale", "房舍和树木。", {imageUrl:"/other.jpg"}),
+  ];
+  assert.deepEqual([...visualPhraseRecall("请挑三件有房屋和树木的画", works)], [["both", .26]]);
+  assert.deepEqual([...visualPhraseRecall("想看房屋，不要树木", works)], []);
 });
