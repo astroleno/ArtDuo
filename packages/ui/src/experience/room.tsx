@@ -28,7 +28,7 @@ function isCurrentPreviewNode(image: HTMLImageElement, source: string) {
   return image.isConnected && image.currentSrc === new URL(source, image.baseURI).href;
 }
 
-export function Room({ night = false, unit, index, count, routeNavigation, stage, stageLabel, entryHref = "/?view=experience", reducedMotion, motion, mouseMotion, plaqueOpen, onTogglePlaque, onDetail, detailNavigation, onPrevious, onNext, onSculptureInvitation, onLightboxNext, onLightboxPrevious, onLightboxRestore, onRetryMedia, onMediaFailed, onLightboxChange, onArtworkReady, onRoomReady, mediaFailed, transitioning = false, transition, transitionSeq, pace = "steady" }: {
+export function Room({ night = false, unit, index, count, routeNavigation, stage, stageLabel, entryHref = "/?view=experience", reducedMotion, motion, mouseMotion, plaqueOpen, onTogglePlaque, onDetail, detailNavigation, onPrevious, onNext, invitation, onLightboxNext, onLightboxPrevious, onLightboxRestore, onRetryMedia, onMediaFailed, onLightboxChange, onArtworkReady, onRoomReady, mediaFailed, transitioning = false, transition, transitionSeq, pace = "steady" }: {
   night?: boolean;
   unit: ExperienceUnit;
   index: number;
@@ -46,7 +46,7 @@ export function Room({ night = false, unit, index, count, routeNavigation, stage
   detailNavigation?: DetailNavigation;
   onPrevious: () => void;
   onNext: () => void;
-  onSculptureInvitation?: () => void;
+  invitation?: ReactNode;
   onLightboxNext: () => void;
   onLightboxPrevious: () => void;
   onLightboxRestore?: (artworkId: string) => void;
@@ -349,7 +349,7 @@ export function Room({ night = false, unit, index, count, routeNavigation, stage
     </div>
     <nav className="experience-walk-controls" aria-label="作品导航">
       <button aria-label="上一件作品" disabled={index === 0} onClick={onPrevious} type="button">← <span>上一件</span></button>
-      {onSculptureInvitation ? <button className="experience-sculpture-invitation" onClick={onSculptureInvitation} type="button">看一件雕塑</button> : null}
+      {invitation}
       <button aria-label={index === count - 1 ? "看完了，进入结语" : "下一件作品"} className="experience-next" onClick={onNext} type="button">{index === count - 1 ? "看完了" : "下一件"} <span aria-hidden="true">→</span></button>
     </nav>
     {motion.message ? <p className="experience-motion-status" role="status">{motion.message}</p> : null}

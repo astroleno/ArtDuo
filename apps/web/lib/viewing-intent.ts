@@ -257,10 +257,11 @@ export interface ViewingIntentOptions {
   scopedPrintDetails?: boolean;
   scopedUnrecordedPlate?: boolean;
   scopedMountainSubject?: boolean;
+  scopedFlowerSubject?: boolean;
 }
 
 export function parseViewingIntent(query: string, catalogArtists: readonly string[] = [],
-  { scopedRiverBank = false, scopedPeopleExclusions = true, scopedPrintDetails = true, scopedMountainSubject = true, scopedUnrecordedPlate = true }: ViewingIntentOptions = {}): ViewingIntent {
+  { scopedRiverBank = false, scopedPeopleExclusions = true, scopedPrintDetails = true, scopedMountainSubject = true, scopedFlowerSubject = true, scopedUnrecordedPlate = true }: ViewingIntentOptions = {}): ViewingIntent {
   const subjects = new Set<Subject>();
   const excluded = new Set<Subject>();
   const artists = new Set<string>();
@@ -293,6 +294,9 @@ export function parseViewingIntent(query: string, catalogArtists: readonly strin
     for (const [key, pattern] of Object.entries(SUBJECTS)) {
       const subjectClause = ignorePlaceName && key === "sea" ? clause.replace(/上海/gu, "  ") : clause;
       for (const match of subjectClause.matchAll(new RegExp(pattern.source, "giu"))) {
+        // The final character of 浪花, 火花, etc. is not a request for flowers.
+        if (scopedFlowerSubject && key === "flowers" && match[0] === "花"
+          && /[浪水雪烟火眼天窗印礼刨油]/u.test(clause[match.index! - 1] ?? "")) continue;
         if (scopedPeopleExclusions && key === "people") {
           const prefix = clause.slice(0, match.index).split(PEOPLE_SCOPE_RESET).at(-1) ?? "";
           if (/^人物画的(?:画框|边框)/u.test(subjectClause.slice(match.index))) continue;

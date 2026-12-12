@@ -1,5 +1,6 @@
 "use client";
 
+import { loadPainter } from "@artduo/artpad";
 import { appPath } from "@artduo/contracts";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -15,6 +16,10 @@ import { roomImageCandidate } from "./room-assets";
 import { useOverlayHistory } from "./use-overlay-history";
 import { stageTransitionProfile } from "./stage-transition";
 
+function prepareBrushes() {
+  void loadPainter().catch(() => {}); // The room retries and reports failures on open.
+}
+
 export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, dispatch, onDetail, detailNavigation, onMediaRetry, onArtworkReady, reducedMotion, mouseMotion = true, onMouseMotionChange, audioControl, viewingSession, onPreference, onCancelPreference, onReadingChange, onTogglePace, onClearObservations, storageAvailable, pace, interactiveWork, onSculptureInvitation }: {
   snapshot: ExhibitionSnapshot;
   preface: NarrativeBlock | null;
@@ -25,7 +30,7 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
   detailNavigation?: DetailNavigation;
   onMediaRetry: (artworkId: string) => void;
   onArtworkReady: (unitId: string, preview: { image: HTMLImageElement; source: string }) => void;
-  interactiveWork?: { title: string; file: string; open: () => void };
+  interactiveWork?: { title: string; file: string; invite: boolean; open: (origin: "walk" | "route") => void };
   onSculptureInvitation?: () => void;
   reducedMotion: boolean;
   mouseMotion?: boolean;
@@ -167,8 +172,8 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
         routeDialog.current?.close();
         dispatch({ type: "SELECT_UNIT", unitId: selected.exhibition.unitId });
       }} /> : null}
-      {routeOpen && interactiveWork && <button className="artpad-invitation" type="button" onClick={() => {
-        routeDialog.current?.close(); interactiveWork.open();
+      {routeOpen && interactiveWork && <button className="artpad-invitation" type="button" onFocus={prepareBrushes} onPointerEnter={prepareBrushes} onClick={() => {
+        routeDialog.current?.close(); interactiveWork.open("route");
       }}>
         <img src={appPath("/artpad/"+interactiveWork.file)} alt="" />
         <span><strong>互动作品 · {interactiveWork.title}</strong>这幅画，可以由你继续。</span>
@@ -188,7 +193,15 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
       onDetail={() => onDetail(unit.artwork.id)}
       detailNavigation={detailNavigation}
       onNext={() => dispatch({ type: "NEXT" })}
-      onSculptureInvitation={onSculptureInvitation}
+      invitation={onSculptureInvitation
+        ? <button className="experience-sculpture-invitation" onClick={onSculptureInvitation} type="button">看一件雕塑</button>
+        : interactiveWork?.invite && <button className="experience-paint-invitation" type="button"
+            aria-haspopup="dialog" aria-label={`试着画一笔 · ${interactiveWork.title}`}
+            onFocus={prepareBrushes} onPointerEnter={prepareBrushes} onClick={() => interactiveWork.open("walk")}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+              <path d="M10 14 20 3q2-1 1 2L13 17M10 14c-5-1-3 6-8 7 6 1 12 0 11-4Z" />
+            </svg>试着画一笔
+          </button>}
       onLightboxNext={() => dispatch({ type: "LIGHTBOX_NEXT" })}
       onLightboxPrevious={() => dispatch({ type: "LIGHTBOX_PREVIOUS" })}
       onLightboxRestore={artworkId => dispatch({ type: "LIGHTBOX_RESTORE", artworkId })}

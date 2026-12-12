@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  bindBank, createPainter, motifs, resumeHistory, sequence, sourceWorks, startingPigment, undoLimit, works,
+  bindBank, loadPainter, motifs, resumeHistory, sequence, sourceWorks, startingPigment, undoLimit, works,
   type Motif, type MotifBank, type Point, type Stroke, type Work,
 } from "@artduo/artpad";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
@@ -24,7 +24,7 @@ function Icon({ name }: { name: keyof typeof paths }) {
     strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>;
 }
 
-type Painter = ReturnType<typeof createPainter>;
+type Painter = ReturnType<Awaited<ReturnType<typeof loadPainter>>["createPainter"]>;
 type Pen = { id: number; stroke: Stroke; brush: NonNullable<ReturnType<Painter["start"]>>; time:number };
 function point(e: { clientX:number; clientY:number }, rect: DOMRect): Point {
   const unit = (n: number) => Math.round(Math.max(0,Math.min(1,n))*10000)/10000;
@@ -48,7 +48,7 @@ export type Painting = {
 };
 type Tools = NonNullable<Creation["tools"]>;
 type RoomProps = Painting & {
-  fromCollection?: boolean; saved?: Creation; onward?: string; onClose: (advance: boolean) => void;
+  fromCollection?: boolean; fromClosing?: boolean; saved?: Creation; onSaved?: (creation: Creation) => void; onward?: string; onClose: (advance: boolean) => void;
 };
 
 async function loadArt(id: Work) {
@@ -65,9 +65,10 @@ export function ArtpadRoom(props: RoomProps) {
     saved={next ? undefined : props.saved} carried={next?.tools} change={setNext} />;
 }
 
-function Drawing({ work, saved, onward, onClose, fromCollection, startSampling, donor, initialSlot, paper = false, carried, change }:
+function Drawing({ work, saved, onward, onClose, fromCollection, fromClosing, onSaved, startSampling, donor, initialSlot, paper = false, carried, change }:
   RoomProps & { carried?: Tools; change: (next: {work: Work; paper: boolean; tools: Tools}) => void }) {
   const art = works[work];
+  const backLabel = fromCollection ? "返回长廊" : fromClosing ? "返回结语" : "返回展厅";
   const title = paper ? "白纸创作" : art.title;
   const [library, setLibrary] = useState<LibraryPage>();
   const [retry, setRetry] = useState(0);
@@ -106,7 +107,7 @@ function Drawing({ work, saved, onward, onClose, fromCollection, startSampling, 
     let cancelled = false;
     const first = initial.current;
     const ids = sourceWorks(work,first.bank,first.style,first.strokes);
-    Promise.all(ids.map(loadArt)).then(images => {
+    Promise.all([loadPainter(), Promise.all(ids.map(loadArt))]).then(([{createPainter}, images]) => {
       if (cancelled) return;
       const engine = createPainter(canvas.current!, images[0]!, work, paper);
       ids.forEach((id,i) => engine.addSource(id,images[i]!));
@@ -277,8 +278,10 @@ function Drawing({ work, saved, onward, onClose, fromCollection, startSampling, 
       thumb.width = 420; thumb.height = Math.round(c.height*420/c.width);
       thumb.getContext("2d")!.drawImage(c,0,0,thumb.width,thumb.height);
       const key = id ?? (typeof crypto.randomUUID === "function" ? crypto.randomUUID() : crypto.getRandomValues(new Uint32Array(4)).join("-"));
-      await saveCreation({ id: key, work, paper, savedAt: Date.now(), strokes, tools:settings(),
-        preview: thumb.toDataURL("image/jpeg",.84) });
+      const creation = { id: key, work, paper, savedAt: Date.now(), strokes, tools:settings(),
+        preview: thumb.toDataURL("image/jpeg",.84) };
+      await saveCreation(creation);
+      onSaved?.(creation);
       setId(key); setLastSave(strokes); setNotice("已保存到本机的「我的长廊」");
       if (leave !== undefined) onClose(leave);
     } catch { setLeave(undefined); setNotice("本机暂时无法保存，请下载 PNG 保留创作"); }
@@ -290,7 +293,7 @@ function Drawing({ work, saved, onward, onClose, fromCollection, startSampling, 
     a.download = "ArtDuo · " + title + " · 我的创作.png";
     a.href = canvas.current!.toDataURL("image/png"); a.click();
   }
-  const hint = failed ? "部分画作未能载入" : !painter ? "正在准备画具…" :
+  const hint = failed ? "画具或画作未能载入" : !painter ? "正在准备画具…" :
     compare ? "再点一次眼睛回到创作" : notice ||
     (picking === "color" ? "轻点画面，吸取此处的颜色" : sampling ? `按住《${works[samplingFrom].title}》取样，松手替换第 ${slot+1} 枚` :
     print === "cycle" ? "拖动或连续轻点，四枚纹理依次落下" :
@@ -309,8 +312,8 @@ function Drawing({ work, saved, onward, onClose, fromCollection, startSampling, 
       if (onward && e.key === "ArrowRight" && !e.repeat && !(e.target instanceof HTMLInputElement)) dismiss(true);
     }}>
     <div className="artpad-top" inert={leave !== undefined}>
-      <button type="button" className="artpad-back" aria-label={fromCollection ? "返回长廊" : "返回展厅"} onClick={() => dismiss(false)}>
-        <Icon name="back" /><span>{fromCollection ? "返回长廊" : "返回展厅"}</span>
+      <button type="button" className="artpad-back" aria-label={backLabel} onClick={() => dismiss(false)}>
+        <Icon name="back" /><span>{backLabel}</span>
       </button>
       <div className="artpad-caption">
         <h2 aria-label={title}><button type="button" aria-label="换画布" title="换画布" aria-haspopup="dialog" disabled={!painter || drawing || busy}

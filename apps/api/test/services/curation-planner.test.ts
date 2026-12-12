@@ -94,3 +94,21 @@ test("only standalone wishes can bypass remote planning, with no forced change o
     assert.equal(simpleViewingPlan(query), undefined);
   }
 });
+
+test("explicit gradual wishes set a direction without discarding qualifications", () => {
+  for (const [query, sign] of [
+    ["今天有点累，想慢慢恢复活力。", 1],
+    ["刚开完会，想慢慢静下来", -1],
+    ["今天很开心，我想逐渐放松下来", -1],
+    ["我刚下班，想慢慢打起精神", 1],
+  ] as const) {
+    const plan = simpleViewingPlan(query)!;
+    assert.equal(plan.currentFeeling, query.split("，")[0]);
+    assert.equal(plan.wantsRelief, sign < 0);
+    assert.ok(plan.stages.slice(1).every((stage, i) => sign * (stage.arousal - plan.stages[i]!.arousal) > .1));
+  }
+  assert.equal(simpleViewingPlan("今天很开心，想继续庆祝")!.wantsRelief, false);
+  for (const q of ["我很累，不想慢慢恢复活力", "有点累，想慢慢静下来，不要人", "刚开完会想慢慢静下来，两幅", "开心，想慢慢静下来？", "我想慢慢振作起来"]) {
+    assert.equal(simpleViewingPlan(q), undefined);
+  }
+});

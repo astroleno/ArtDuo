@@ -11,7 +11,7 @@ import { recordedArtworkCreditLines } from "./artwork-credits";
 import { displaySourceCredit } from "./reading-copy";
 import { observeClosingImage, type ClosingImageState } from "./closing-image";
 
-export function Closing({ closing, omittedUnitCount, lastUnit, units, originalNote, exhibitionId, memoryHref, onPick, selectionReady = true, reducedMotion, onRevisit, onRestart, keepsake, noScriptText, lookback }: {
+export function Closing({ closing, omittedUnitCount, lastUnit, units, originalNote, exhibitionId, memoryHref, onPick, selectionReady = true, reducedMotion, onRevisit, onRestart, keepsake, painting, noScriptText, lookback }: {
   closing: NarrativeBlock | null;
   omittedUnitCount: number;
   lastUnit?: ExperienceUnit;
@@ -25,6 +25,7 @@ export function Closing({ closing, omittedUnitCount, lastUnit, units, originalNo
   onRevisit: () => void;
   onRestart: () => void;
   keepsake?: ReactNode;
+  painting?: { title: string; resume: boolean; open: () => void };
   noScriptText?: string;
   lookback?: { title: string; src: string };
 }) {
@@ -141,6 +142,9 @@ export function Closing({ closing, omittedUnitCount, lastUnit, units, originalNo
     </fieldset> : <p className="experience-closing-meta">可以回看，也可以把最后一件作品保存下来。</p>}
     <div className="experience-closing-actions">
       <button onClick={onRevisit} type="button">回看最后一件</button>
+      {painting && <button type="button" aria-haspopup="dialog" onClick={painting.open}>
+        {painting.resume ? "继续画" : "试画"}《{painting.title}》
+      </button>}
       <button onClick={onRestart} type="button">重新选一组</button>
       <button disabled={!lastUnit || !closing || shareState === "generating"} onClick={() => void share()} type="button">{shareState === "generating" ? "正在保存…" : shareState === "ready" ? "已保存分享图" : "保存分享图"}</button>
     </div>

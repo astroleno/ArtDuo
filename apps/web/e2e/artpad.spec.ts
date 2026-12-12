@@ -22,6 +22,16 @@ async function open(page: Page) {
   await expect(picture(page)).toBeVisible();
 }
 
+async function readyAt(page: Page, index: number) {
+  await expect(routeButton(page)).toHaveAccessibleName(new RegExp("第 "+index+" 件"));
+  await expect(page.getByTestId("experience-room")).toHaveAttribute("data-artwork-reveal","settled");
+  await expect(page.locator(".experience-walk")).not.toHaveClass(/is-transitioning/);
+  await page.mouse.move(24+index, 30);
+}
+async function workCount(page: Page) {
+  return Number((await routeButton(page).getAttribute("aria-label"))!.match(/共 (\d+) 件/)![1]);
+}
+
 test("normal walking offers one extra painting, preserves the next artwork and restores the choice", async ({page}) => {
   await page.emulateMedia({reducedMotion:"reduce"});
   await enter(page);
@@ -29,14 +39,22 @@ test("normal walking offers one extra painting, preserves the next artwork and r
     const key = Object.keys(localStorage).find(k => k.startsWith("artduo.artpad.visit.v1."))!;
     return JSON.parse(localStorage[key]);
   });
-  await routeButton(page).click();
-  await page.locator(".artduo-artwork-strip button").nth(plan.after-1).click();
-  const prev = new RegExp("第 "+plan.after+" 件");
-  await expect(routeButton(page)).toHaveAccessibleName(prev);
-  await page.getByRole("button",{name:"下一件作品"}).click();
-  await expect(pad(page)).toHaveAttribute("data-work",plan.work);
-  await pad(page).getByRole("button",{name:/下一件/}).click();
-  const next = new RegExp("第 "+(plan.after+1)+" 件");
+  // Walk without opening the extra work. A sculpture may move the invitation.
+  const invite = page.locator(".experience-paint-invitation");
+  const total = await workCount(page);
+  let offered = 0;
+  for (let i=1; i<total; i++) {
+    await readyAt(page, i);
+    if (await invite.count()) {
+      expect(i).toBeLessThan(total-1);
+      expect(offered).toBe(0);
+      offered = i;
+    }
+    await page.keyboard.press("ArrowRight");
+    await expect(pad(page)).toHaveCount(0);
+  }
+  expect(offered).toBeGreaterThan(0);
+  const next = new RegExp("第 "+total+" 件");
   await expect(routeButton(page)).toHaveAccessibleName(next);
   await expect(page).toHaveURL(/artworkId=/);
   await page.reload();
@@ -137,7 +155,7 @@ test("the route picker waits for the interactive exhibit on direct entry", async
   await expect(routeButton(page)).toBeEnabled();
 });
 
-test("returning from a sculpture at the same position still offers the painting once",async ({page}) => {
+test("leaving a sculpture continues the show without forcing a second detour",async ({page}) => {
   await enter(page);
   const exhibitionId = await page.getByTestId("experience-shell").getAttribute("data-exhibition-id");
   await routeButton(page).click();
@@ -152,10 +170,10 @@ test("returning from a sculpture at the same position still offers the painting 
   },{exhibitionId,ids});
   await page.reload();
   await page.getByRole("button",{name:"继续观展",exact:true}).click();
-  await expect(pad(page)).toHaveAttribute("data-work","starry");
-  await pad(page).getByRole("button",{name:/下一件/}).click();
   await expect(routeButton(page)).toHaveAccessibleName(/第 4 件/);
   await expect(pad(page)).toBeHidden();
+  await open(page);
+  await expect(pad(page)).toHaveAttribute("data-work","starry");
 });
 
 test("brush growth is part of one gesture, including an immediate save", async ({page}) => {
@@ -391,4 +409,33 @@ test("touch carries the bank to opaque white paper and saves a separate editable
     await tap("返回长廊");
     await expect(page.locator(".artpad-preview")).toHaveCount(2);
   } finally { await page.close(); }
+});
+
+test("a voluntary painting stays editable at closing and returns to the same ending", async ({page}) => {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await enter(page);
+  const invite = page.locator(".experience-paint-invitation");
+  const total = await workCount(page);
+  for (let i=1; i<total-1; i++) {
+    await readyAt(page, i);
+    if (await invite.count()) break;
+    await page.keyboard.press("ArrowRight");
+  }
+  await expect(invite).toBeVisible();
+  await invite.click();
+  await picture(page).click();
+  await pad(page).getByRole("button",{name:"保存创作"}).click();
+  await expect(pad(page).getByRole("button",{name:"已保存"})).toBeVisible();
+  const saved = await pixels(page);
+  await pad(page).getByRole("button",{name:/下一件/}).click();
+  await routeButton(page).click();
+  await page.locator(".artduo-artwork-strip button").last().click();
+  await readyAt(page, total);
+  await page.getByRole("button",{name:/看完了，进入结语/}).click();
+  const resume = page.getByRole("button",{name:/继续画《/});
+  await resume.click();
+  await expect(picture(page)).toBeVisible();
+  expect(await pixels(page)).toBe(saved);
+  await pad(page).getByRole("button",{name:"返回结语"}).click();
+  await expect(resume).toBeVisible();
 });
