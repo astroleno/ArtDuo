@@ -4,9 +4,23 @@
 
 主站为 [aitoshuu.art/ArtDuo](https://aitoshuu.art/ArtDuo)，腾讯源站使用 `/opt/artduo/current` 与本机 3240 端口。两个旧域名的首页现已 308 跳转到主站，原展深链与 `/ArtDuo/memories` 仍需在旧域名下工作，供用户在原浏览器找回留念。请保留这两条同源访问路径。来源配置为 `ARTDUO_PUBLIC_ORIGIN=https://aitoshuu.me` 和 `ARTDUO_PUBLIC_ORIGINS=https://tongye.me,https://aitoshuu.art`，手写服务继续检查请求的实际 Host。后续发布应先核对服务器实时配置、系统盘空间和[互动馆藏的来源及上一版恢复记录](../verification/artduo-brushes-2026-12-11/README.md)。
 
+### 2026-12-12 首幅画预加载与梵高笔触
+
+开发提交 `77aea2e`、`05f6c22`，发布提交 `b2cc87b`、`c848b93`，构建 `6ihxImL3b5RZ2WagIksXN`。腾讯源站的 `/opt/artduo/current` 指向 `/opt/artduo/releases/20261212-impasto`。保留 739 件馆藏与 12 张互动底图。回滚目录为 `/opt/artduo/releases/20261212-space`，备份为 `/var/backups/artduo/20261212-impasto`。回退应用时保留实时任务和额度。
+
+从首页首次进入展览时，服务端随序言发送首画与响应式展墙的预加载提示。用 `cold-entry.spec.ts` 暂停展厅脚本，检查两张图已开始请求，宽 390 像素、像素比 1 时只选择 960 版展墙。展厅会先加载眼前的画和墙，距互动作品最多两件时才准备该幅底图与画笔。页面隐藏、离线、省流量或连接提示为 3G 及以下时跳过主动预取。
+
+在本机生产构建中，给互动底图请求固定增加 1850 毫秒延迟，以手机尺寸沿同一路线打开《睡莲》。点击到画布可落笔的中位数从 2336 毫秒降至 118 毫秒，每版各测三次。快速翻页的一次测量为 854 毫秒。这组数据只衡量涂鸦入口，不包含策展和首屏时间。
+
+参考 [Simon 阿文的梵高麦田](https://www.bilibili.com/video/BV15M41167Jz/) 和 [Wet Paint Flow](https://github.com/simonxxooxxoo/wet-paint-flow)，用二维画布实现沿纹理生长的笔触和厚涂明暗。验收时在[白纸](https://aitoshuu.art/ArtDuo/memories?paint=paper&from=starry&tool=brush)点星后横画流风，再到[《睡莲》](https://aitoshuu.art/ArtDuo/memories?paint=lilies&from=starry&tool=brush)借用旋涡。保存、重开、撤销和重做后应能还原先前笔迹。历史作品仍使用原笔触版本回放。
+
+公网复测用了独立的手机尺寸浏览器会话和同一场已保存的展览。从浏览器接收到点击事件至画布标记可绘制，旧版一次为 1429 毫秒，新版两次分别为 74 和 70 毫秒。两次均只请求一次《睡莲》，并完成落笔、保存和继续观展。这是单条路线的小样本，不能推算全站平均耗时。
+
+主站与 `aitoshuu.me` 已核对入口、留念页、健康检查和 12 张底图的文件内容。发布前后 `tongye.me` 的证书均已过期，无法验证这个旧入口。主站使用区分大小写的 `/ArtDuo`，小写 `/artduo` 仍返回 404。
+
 ### 2026-12-12 展厅留白与墙面视差
 
-开发提交 `490620e`，发布提交 `8edd1c3`，构建 `YBWZye1RMubFkG0JPyGx9`。腾讯源站的 `/opt/artduo/current` 指向 `/opt/artduo/releases/20261212-space`。沿用 739 件馆藏、12 张互动底图和现有域名路由。回滚目录为 `/opt/artduo/releases/20261212-flow`，备份为 `/var/backups/artduo/20261212-space`。回退应用时保留实时任务和额度。
+开发提交 `490620e`，发布提交 `8edd1c3`，构建 `YBWZye1RMubFkG0JPyGx9`。该版应用在 `/opt/artduo/releases/20261212-space`。沿用 739 件馆藏、12 张互动底图和现有域名路由。回滚目录为 `/opt/artduo/releases/20261212-flow`，备份为 `/var/backups/artduo/20261212-space`。回退应用时保留实时任务和额度。
 
 展签按实际文本、屏幕和安全区测量。横屏先尝试同墙并排，竖屏按画框与展签的组合高度定位。验收时在有深度图的画作上分别检查画内视差和墙面位移。用鼠标移动、触屏拖动空墙、系统减少动态效果三种方式复测，确认画框和展签稳定，打开阅读层后可正常返回。手机方向感应须由用户在观展设置里开启，自动化使用模拟传感器。
 
