@@ -32,9 +32,8 @@ export function ExperienceEntryClient({ initialQuery = "", openGallery }: { init
     entry.searchParams.set("query", query);
     window.history.replaceState(window.history.state, "", `${entry.pathname}${entry.search}${entry.hash}`);
     const target = `${ENTRY_ACTION}?${new URLSearchParams({ query, ...ENTRY_FIELDS }).toString()}`;
-    // Prepare the client code while the server understands the request. This
-    // loads static modules only; no draft or speculative curation is submitted.
-    void import("./experience-route-client").catch(() => undefined);
+    // The route chunk already contains ExperienceRouteClient. A second
+    // dynamic import here transfers its own copy on a first visit.
     if (previousGalleries.includes(location.origin)) {
       window.location.assign(currentGallery + appPath(target));
       return;

@@ -20,7 +20,7 @@ import { useViewingObservation, useViewingSession } from "./use-viewing-session"
 import { useIdleChrome } from "./use-idle-chrome";
 import { roomLightMood } from "./room-lighting";
 import { useInteractionPreferences } from "./interaction-preferences";
-import { ROOM_IMAGE_SIZES, roomImageSrcSet } from "./room-assets";
+import { preloadFirstRoom } from "./room-assets";
 import { useKeepsakeController, type HandwritingProvider } from "./handwritten-keepsake";
 import { useSculptureEncounter } from "./use-sculpture-encounter";
 import { canOfferSculptureEncounter, sculptureEncounterSuccessor } from "./sculpture-encounter";
@@ -398,9 +398,8 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
     </main>;
   }
 
+  if (state.act === "preface") preloadFirstRoom(snapshot.units[0]!.media);
   return <main ref={shell} className={`artduo-experience experience-act-${state.act}`} data-testid="experience-shell" data-exhibition-id={snapshot.exhibitionId} data-viewing-pace={pace} data-chrome-visible={chromeVisible} data-encounter-status={encounter.value?.status}>
-    {state.act === "preface" ? <link rel="preload" as="image" crossOrigin="anonymous" href={snapshot.units[0]!.media.previewUrl} fetchPriority="high" /> : null}
-    {state.act === "preface" && snapshot.units[0]!.media.backgroundUrl ? <link rel="preload" as="image" crossOrigin="anonymous" href={snapshot.units[0]!.media.backgroundUrl} imageSrcSet={roomImageSrcSet(snapshot.units[0]!.media.backgroundUrl, snapshot.units[0]!.media.backgroundUrlSmall)} imageSizes={ROOM_IMAGE_SIZES} fetchPriority="high" /> : null}
     {state.act !== "walk" ? <div className="experience-global-controls"><AudioButton onToggle={() => void toggleAudio()} state={audio.state} /></div> : null}
     {!state.online ? <p className="experience-offline" role="status">离线浏览 · 作品讲解和未缓存媒体可能暂不可用</p> : null}
     <div aria-live="polite" className="sr-only">{statusMessage}</div>
