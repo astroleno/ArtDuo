@@ -12,7 +12,25 @@ export function layGrid(ctx: Context, cells: Cell[], stroke: Stroke, colors: str
     ctx.fillRect(l * w, t * h, (r - l) * w, (b - t) * h);
   };
   let last = stroke.points[0]!;
-  const initial = divide(cells, last, mode, gap);
+  function subdivide(p: Point, direction: number) {
+    if (stroke.version !== 4 || !direction) return divide(cells, p, direction, gap);
+    const cell = divide(cells, p, 0, 0);
+    if (!cell) return;
+    // A narrow magnetic zone, scaled to the open rectangle. Free cuts
+    // elsewhere still land under the pointer.
+    const axis = direction === 1 ? 1 : 0;
+    const length = cell[axis+2]! - cell[axis];
+    const target: Point = [...p];
+    for (const ratio of [.382, .5, .618]) {
+      const cut = cell[axis]+ratio*length;
+      if (Math.abs(p[axis]-cut) < Math.min(.016, length*.048)) {
+        target[axis] = cut;
+        break;
+      }
+    }
+    return divide(cells, target, direction, gap) ?? divide(cells, p, direction, gap);
+  }
+  const initial = subdivide(last, mode);
   if (!initial) return;
   paint(initial, mode ? "#19191b" : color);
   const rhythm = [colors[3]!, colors[1]!, colors[3]!, color, colors[0]!, colors[3]!];
@@ -32,11 +50,12 @@ export function layGrid(ctx: Context, cells: Cell[], stroke: Stroke, colors: str
       const unit = interval / Math.abs(step);
       for (let j = 0; j < n; j++) {
         last = [last[0] + dx * unit, last[1] + dy * unit];
-        const stripe = divide(cells, last, axis === 0 ? 2 : 1, gap);
+        const stripe = subdivide(last, axis === 0 ? 2 : 1);
         if (!stripe) continue;
         paint(stripe, "#19191b");
         if (mode === 0) {
           const next: Point = [...last];
+          if (stroke.version === 4) next[axis] = (stripe[axis] + stripe[axis+2]!) / 2;
           next[axis] += (gap + 0.005) * Math.sign(step);
           const fill = divide(cells, next, 0, 0);
           if (fill) paint(fill, rhythm[count++ % rhythm.length]!);

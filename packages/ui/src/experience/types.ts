@@ -9,7 +9,8 @@ import type {
 } from "@artduo/contracts";
 
 export const EXPERIENCE_RECIPE_VERSION = "experience-v1" as const;
-export type SculptureBridgeTheme = "music" | "drapery";
+export type SculptureBridgeTheme = "music" | "drapery" | "gaze" | "body" | "gesture" | "thought"
+  | "society" | "power" | "light" | "rest" | "intimacy" | "making" | "dialogue";
 
 export interface NarrativeBlock {
   text: string;

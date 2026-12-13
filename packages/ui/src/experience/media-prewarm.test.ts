@@ -103,3 +103,11 @@ test("prewarmed walls use the same responsive candidate as the visible room", ()
   assert.equal(roomImageCandidate(wall, 1440, 1), wall);
   assert.equal(roomImageCandidate("/artwork?releaseVersion=new", 390, 1), "/artwork?releaseVersion=new");
 });
+
+test("quick walking prepares one more preview after the next room only on normal connections", () => {
+  const options = { lookahead: "third", reducedMotion: true, mouseMotion: false };
+  const list = (connection = {}) => adjacentWarmUrls({previewUrl:"next", backgroundUrl:"wall"}, {previewUrl:"back"}, {...options, connection});
+  assert.deepEqual(list(), ["next","wall","third","back"]);
+  assert.deepEqual(list({effectiveType:"3g"}), ["next"]);
+  assert.deepEqual(list({saveData:true}), []);
+});

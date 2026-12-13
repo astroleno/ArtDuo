@@ -67,7 +67,7 @@ export function createAmbientPlayback(options: AmbientPlaybackOptions) {
   let frame: number | undefined, startTimer: ReturnType<typeof setTimeout> | undefined;
   let playbackSeq = 0;
   let fade: { at: number; from: number } | undefined;
-  let turn: { at: number; from: number } | undefined;
+  let turn: { at: number; from: number; scale: number } | undefined;
   let level: { at: number; from: number } | undefined;
 
   const setState = (next: AudioState) => {
@@ -125,7 +125,7 @@ export function createAmbientPlayback(options: AmbientPlaybackOptions) {
       if (elapsed >= CLOSING_FADE_MS) { finishClosing(); return; }
       writeVolume(Math.min(readVolume(audio), base, fade.from * (1 - elapsed / CLOSING_FADE_MS)));
     } else if (turn) {
-      const elapsed = Math.max(0, now - turn.at);
+      const elapsed = Math.max(0, now - turn.at) / turn.scale;
       if (elapsed < TURN_DOWN_MS) writeVolume(Math.min(base, turn.from + (base * TURN_FLOOR - turn.from) * elapsed / TURN_DOWN_MS));
       else if (elapsed < TURN_DOWN_MS + TURN_RECOVER_MS) writeVolume(base * (TURN_FLOOR + (1 - TURN_FLOOR) * (elapsed - TURN_DOWN_MS) / TURN_RECOVER_MS));
       else { writeVolume(base); turn = undefined; }
@@ -241,12 +241,12 @@ export function createAmbientPlayback(options: AmbientPlaybackOptions) {
     }
   };
 
-  const navigate = (isTurn: boolean) => {
+  const navigate = (isTurn: boolean, scale = 1) => {
     if (!audio || closing || state !== "on" || volumeLocked) return;
     if (!isTurn && !turn) return;
     cancelAnimation();
     if (isTurn) {
-      turn = { at: options.now(), from: readVolume(audio) };
+      turn = { scale, at: options.now(), from: readVolume(audio) };
       schedule();
     } else rampToBase();
   };

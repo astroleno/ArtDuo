@@ -5,6 +5,7 @@ import { bamboo, geese, mist, willow } from "./ink";
 import { etch, jatte, petals, starry, wheat } from "./pigment";
 import { lilies, wave } from "./water";
 import { oilField } from "./oil-flow";
+import { materialBrush, wetPaint } from "./material";
 import { impasto } from "./impasto";
 import { layGrid } from "./grid";
 import { captureMotif, type Motif } from "./motifs";
@@ -187,6 +188,7 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
   if (paper) { flat.fillStyle = "#fff"; flat.fillRect(0,0,128,128); }
   else flat.drawImage(original,0,0,128,128);
   const ground = flat.getImageData(0,0,128,128).data;
+  const wet = wetPaint(w, h);
   const flow = oilField(w, h, ground, work === "starry", paper);
   const index = (v:number) => Math.min(127,Math.max(0,Math.floor(v*128)));
   const surface = (x:number,y:number) => hex(ground,4*(index(x)+index(y)*128));
@@ -225,6 +227,12 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
     if (stroke.version && !stroke.sample && !patches) {
       const style = stroke.style ?? work;
       const pigments = source(style).colors;
+      if (stroke.version === 4 && style !== "grid") {
+        const brush = style === "starry" || (style === "wheat" && stroke.mode === 1)
+          ? wet.load(impasto(flow, style === "wheat", stroke.mode))
+          : materialBrush(style, brushes[style], stroke.seed ?? 1, surface);
+        return layStroke(ctx, stroke, pigments, brush, surface, bounds);
+      }
       if (stroke.version === 3 && (style === "starry" || (style === "wheat" && stroke.mode === 1))) {
         return layStroke(ctx, stroke, pigments, impasto(flow, style === "wheat", stroke.mode), surface, bounds);
       }
@@ -288,6 +296,7 @@ export function createPainter(canvas: HTMLCanvasElement, original: HTMLImageElem
   function replay(strokes: Stroke[]) {
     cancel();
     flow.clear();
+    wet.clear();
     cells = freshCells();
     if (paper) { ctx.fillStyle = "#fff"; ctx.fillRect(0,0,w,h); }
     else ctx.drawImage(original,0,0);

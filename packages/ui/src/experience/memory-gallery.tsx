@@ -118,7 +118,7 @@ export function MemoryGallery({ disabled, initiallyOpen, onDraft }: {
     <dialog ref={dialog} className="artduo-gallery-dialog memory-dialog" aria-label="我的长廊" data-picking={picking} onClose={() => {
       source.current = undefined; setMessage(""); setOpen(false); setRemoving(undefined); setPicking(false);
     }}>
-      <header><h2>我的长廊</h2><button type="button" onClick={() => dialog.current?.close()}>关闭</button></header>
+      <header><h2>我的长廊</h2><a href={appPath("/experience/sculptures")} className="artpad-sculpture-link">雕塑厅</a><button type="button" onClick={() => dialog.current?.close()}>关闭</button></header>
       <div className="artpad-list-heading">
         <h3>{picking ? "互动馆藏" : "我的创作"}</h3>
         <button type="button" className="artpad-paper-entry" onPointerEnter={() => prepareArtpad("starry")} onFocus={() => prepareArtpad("starry")} onClick={() =>

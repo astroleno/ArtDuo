@@ -11,6 +11,10 @@ export interface StageTransitionProfile {
   wallOffsetPx: number;
 }
 
+export function transitionSpeed(pace: "quick" | "unhurried" | "steady") {
+  return pace === "quick" ? .76 : pace === "unhurried" ? 1.18 : 1;
+}
+
 const NEUTRAL: StageTransitionProfile = { kind: "neutral", direction: "none", artworkMs: 0, wallMs: 0, wallOffsetPx: 0 };
 const AFFECT_AXES = ["valence", "arousal", "tension", "wonder", "intimacy"] as const;
 

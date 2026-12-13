@@ -11,6 +11,8 @@ import { isGalleryArtwork } from "./artwork-eligibility";
 import { selectBackgroundScene, type WebArtwork, type WebReleaseCatalog, type WebSearchResult } from "./release-catalog";
 import { depictsEvening, hasIntenseContent, matchesViewingIntent, mentionsMorning, parseViewingIntent, prefersRiverBank, reviewedLandscapeFocus, viewingIntentEvidence, viewingFocusEvidence, type ViewingIntentOptions } from "./viewing-intent";
 import { MUSEUM_VECTOR_WEIGHT, stageVectorContributions, type StageVectorExperiment } from "./stage-vector-experiment";
+import { directedObservation } from "./quick-route";
+import { reviewedObservation, visualMotifs } from "./visual-motifs";
 import { requestedArtworkCount } from "../../api/src/services/curation/intent-planner";
 
 export interface StageAssignment { artworkId: string; stageIndex: number; vectorScore: number; score: number; evidence: string[] }
@@ -111,6 +113,7 @@ export function selectForCurationStages(input: {
   /** Optional visual word matches. Production only boosts the model shortlist. */
   visualPhraseScores?: ReadonlyMap<string, number>;
   wordBoundaryPools?: boolean;
+  directed?: boolean;
   onRankedStages?: (stages: RankedStages) => void;
 }): SemanticSelection {
   const { query, plan } = input;
@@ -137,10 +140,14 @@ export function selectForCurationStages(input: {
   const riverBank = prefersRiverBank(query) && !intent.subjects.includes("sea") && !intent.excludedSubjects.includes("water");
   const morningRiverBank = riverBank && mentionsMorning(query);
   const forest = intent.subjects.includes("forest") && !intent.alternativeSubjects;
-  const candidates = eligible.map((artwork) => ({ artwork, offering: artworkOffering(artwork),
+  const motifs = input.wordBoundaryPools && experiment?.variant === "observation" && !intent.artists.length
+    && !intent.artworkTitles?.length && !eligible.some(a => exactName(a, query)) ? visualMotifs(query) : undefined;
+  const humanAction = motifs && /(?:画[中里]|想看|看见|幅|件)有人(?:在|正|骑|坐|跳|走|跑)/u.test(query) && !/不要人|不想看人|没有人/u.test(query);
+  const candidates = eligible.map((artwork) => ({ artwork, details: motifs?.(artwork) ?? [], offering: artworkOffering(artwork),
     riverFit: riverBank && reviewedLandscapeFocus(artwork, "riverbank"), evening: morningRiverBank && depictsEvening(artwork),
     forestFit: forest && reviewedLandscapeFocus(artwork, "forest") }));
   const ranked = plan.stages.map((stage, stageIndex) => {
+    const visible = input.directed && directedObservation(stage.label);
     const openStage = OPEN_STAGE.test(stage.query);
     const parsedStage = parseViewingIntent(stageSubjectText(stage.query));
     // An open landscape stage cannot also ask for an enclosed room.
@@ -156,7 +163,7 @@ export function selectForCurationStages(input: {
     };
     const museum = experiment && candidates.map(({ artwork }) => ({ artworkId: artwork.id, museumCosine: similarity(artwork.id) }));
     const emphasized = experiment && museum && stageVectorContributions(museum, queries[stageIndex], experiment);
-    return candidates.map(({ artwork, offering, riverFit, evening, forestFit }, index) => {
+    return candidates.map(({ artwork, details, offering, riverFit, evening, forestFit }, index) => {
     const vectorScore = museum ? museum[index]!.museumCosine : similarity(artwork.id);
     const vectorContribution = emphasized ? emphasized[index]! : vectorScore * MUSEUM_VECTOR_WEIGHT;
     const affectFit = stageFit(offering, stage);
@@ -191,10 +198,13 @@ export function selectForCurationStages(input: {
     const named = exactName(artwork, query) || intent.artists.length > 0 || Boolean(intent.artworkTitles?.length);
     const shown = named ? 0 : input.recentExposure?.get(artwork.id) ?? 0;
     const exposurePenalty = Math.min(RECENT_PENALTY_CAP, shown * RECENT_PENALTY_STEP);
-    const score = (input.wordBoundaryPools ? 0 : phraseScores?.get(artwork.id) ?? 0) + vectorContribution + affectFit * AFFECT_WEIGHT + Math.min(2, matched.length) * 0.04 + architectureFocus - (enclosedConflict ? 0.12 : 0)
+    // Reward combined details in one verified image, including on a rules-only route.
+    const detailFit = details.length ? .17 + .14 * Math.min(2, details.length - 1) : 0;
+    const stageDetail = visible && visible.test(reviewedObservation(artwork));
+    const score = (stageDetail ? .5 : 0) + detailFit - (humanAction && visual?.facts.people === "absent" ? .5 : 0) + (input.wordBoundaryPools ? 0 : phraseScores?.get(artwork.id) ?? 0) + vectorContribution + affectFit * AFFECT_WEIGHT + Math.min(2, matched.length) * 0.04 + architectureFocus - (enclosedConflict ? 0.12 : 0)
       + Math.min(0.16, detailedFocus.length * 0.1) + subjectFit * 0.12 + (openFit ? 0.12 : 0) + (warmFit ? .24 : 0)
       + brightFit + (forestFit ? .10 : 0) + (evening ? -.12 : riverFit ? .24 : 0) - nightPenalty - heavyPenalty - exposurePenalty + (exactName(artwork, query) ? 2 : 0);
-    return { artwork, vectorScore, score, affectFit, evidence: [...evidence, ...(architectureFocus ? ["focus:architecture"] : []), ...detailedFocus.map(focus => `focus:${focus.topic}`),
+    return { artwork, vectorScore, score, affectFit, evidence: [...evidence, ...(stageDetail ? ["focus:direction"] : []), ...details.map(name => "motif:" + name), ...(architectureFocus ? ["focus:architecture"] : []), ...detailedFocus.map(focus => `focus:${focus.topic}`),
       ...stageSubjects.map(subject => `stage-${subject}`), ...(openFit ? ["stage-space:open"] : []), ...(enclosedConflict ? ["stage-space:enclosed-conflict"] : []), ...(warmFit ? ["stage-light:warm"] : []), ...(riverFit && !evening ? ["reviewed-focus:riverbank"] : []), ...(forestFit ? ["reviewed-focus:forest"] : []), ...(intent.bright && appearance ? ["pixels:brightness"] : []), ...(heavyPenalty ? ["default:gentle"] : []), ...(exposurePenalty ? [`recent:${shown}`] : []), ...matched.map((signal) => `stage:${signal}`), ...(exactName(artwork, query) ? ["catalog:name"] : [])] };
     // When the visitor asked for a mood, a work that contradicts its stage is
     // left out; a shorter exhibition beats a festival in a still closing. Subject

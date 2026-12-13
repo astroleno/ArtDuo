@@ -3,7 +3,7 @@ import type { OilField } from "./oil-flow";
 
 // All source and picked pigments are six-digit scan colours. Mix before
 // painting so a bristle carries local pigment instead of cutting a hole.
-function blend(a: string, b: string, amount: number) {
+export function blend(a: string, b: string, amount: number) {
   const u = parseInt(a.slice(1), 16), v = parseInt(b.slice(1), 16);
   const channel = (bit: number) => Math.round(((u >> bit) & 255) * (1 - amount) + ((v >> bit) & 255) * amount);
   return "#" + (0x1000000 + (channel(16) << 16) + (channel(8) << 8) + channel(0)).toString(16).slice(1);

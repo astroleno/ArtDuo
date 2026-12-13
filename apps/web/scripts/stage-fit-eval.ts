@@ -13,6 +13,7 @@ import { createCurationChatStream, readCurationChatConfig } from "../../api/src/
 import { loadWebReleaseCatalog, type WebArtwork } from "../lib/release-catalog";
 import { selectForCurationStages } from "../lib/semantic-selection";
 import { requestStageRerank } from "../lib/stage-rerank";
+import { refineRhythm } from "../lib/route-rhythm";
 import { refineClosingTurn } from "../lib/closing-turn";
 import { refineAfterglow } from "../lib/afterglow-selection";
 import { withCurationVisualCorrections } from "../lib/curation-visual-corrections";
@@ -172,7 +173,8 @@ async function replay(catalog: ReturnType<typeof loadWebReleaseCatalog>, plans: 
       const ending = afterglowPools && refineAfterglow({ catalog, query, plan, assignments, pools: afterglowPools });
       const closing = ranking?.experiment?.variant === "observation" && selection.stagePools
         ? refineClosingTurn({ catalog, query, plan, assignments: ending ?? assignments, pools: selection.stagePools }) : undefined;
-      const finale = closing ?? ending ?? assignments;
+      const route = closing ?? ending ?? assignments;
+      const finale = wordBoundaryPools ? refineRhythm(catalog, query, plan, route, selection.stagePools) : route;
       const order = orderExperiment && tryStageOrder({ query, plan, assignments: finale, modelOrdered: rerank?.status === "accepted",
         ruleReading: id => { const artwork = catalog.artworkById.get(id); return artwork && artworkOffering(artwork); } });
       const ordering = order ? { considered: order.considered, improved: order.improved,
