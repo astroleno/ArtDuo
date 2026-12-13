@@ -20,6 +20,9 @@ test("English word counts are explicit, including when the visitor declines anot
   assert.equal(requestedArtworkCount("Give me two paintings of water, but no boats, people, or flowers."), 2);
   assert.equal(requestedArtworkCount("Not three paintings, give me one artwork."), 1);
   assert.equal(requestedArtworkCount("Show me twelve works."), 12);
+  assert.equal(requestedArtworkCount("两幅画，穿插一件雕塑"), 2);
+  assert.equal(requestedArtworkCount("两幅画，穿插一件雕塑", {legacySculptureCount:true}), 1);
+  assert.equal(requestedArtworkCount("想看一件人物雕像"), undefined);
 });
 test("intent planning validates provider output and honors explicit artwork counts", async () => {
   const common = { label: "停留", query: "quiet restful paintings", signals: ["quiet"], valence: 0.5, arousal: 0.2, tension: 0.1, wonder: 0.3, intimacy: 0.6, transitionIntent: "hold" };

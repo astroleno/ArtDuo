@@ -7,7 +7,8 @@ interface WarmMedia {
 }
 
 /** Essential images are loaded by the view. Speculative work stays behind them. */
-export function adjacentWarmUrls(next: WarmMedia | undefined, previous: WarmMedia | undefined, { currentBackground, connection, reducedMotion, mouseMotion }: {
+export function adjacentWarmUrls(next: WarmMedia | undefined, previous: WarmMedia | undefined, { currentBackground, connection, reducedMotion, mouseMotion, lookahead }: {
+  lookahead?: string;
   currentBackground?: string;
   connection?: ConnectionHint;
   reducedMotion: boolean;
@@ -15,7 +16,7 @@ export function adjacentWarmUrls(next: WarmMedia | undefined, previous: WarmMedi
 }): string[] {
   if (connection?.saveData || ["slow-2g", "2g"].includes(connection?.effectiveType ?? "")) return [];
   if (connection?.effectiveType === "3g") return next?.previewUrl ? [next.previewUrl] : [];
-  const urls = [next?.previewUrl, next?.backgroundUrl, previous?.previewUrl, previous?.backgroundUrl];
+  const urls = [next?.previewUrl, next?.backgroundUrl, lookahead, previous?.previewUrl, previous?.backgroundUrl];
   if (!reducedMotion && mouseMotion) urls.push(next?.depthMapUrl, previous?.depthMapUrl);
   return [...new Set(urls.filter((url): url is string => Boolean(url && url !== currentBackground)))];
 }

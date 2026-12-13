@@ -9,7 +9,7 @@ import { buildExperienceSnapshot } from "../../lib/experience-adapter";
 import { loadWebReleaseCatalog } from "../../lib/release-catalog";
 import { sculptureBridgeThemes } from "../../lib/sculpture-bridge-evidence";
 import { getSculptureCollection } from "../../lib/sculpture-catalog";
-import { fallbackCurationIntent, materializeCurationSelection } from "../../lib/semantic-selection";
+import { eligibleCurationArtworks, fallbackCurationIntent, materializeCurationSelection } from "../../lib/semantic-selection";
 
 const rootDir = path.resolve(__dirname, "../../../..");
 const catalog = loadWebReleaseCatalog({ rootDir, releaseVersion: "2026-11-19-open-gap-739" });
@@ -57,4 +57,45 @@ test("the original and refined six-work offer routes have no eligible side hall"
     const snapshot = buildRoute(query, plan, [...ids, last], [0, 1, 2, 2, 3, 3]);
     assert.equal(planSculptureEncounter(snapshot, collection.works, collection.scenes, { roll: 0, selection: 0 }).status, "absent");
   }
+});
+
+test("all published models can bridge a verified pair, with no change to the painting count", () => {
+  const query = "带我看不同的画";
+  const plan = fallbackCurationIntent(catalog, query);
+  plan.stages[1] = { ...plan.stages[1]!, arousal: .55 };
+  const hits = new Set<string>();
+  const pairs = new Map<string,string[]>();
+  const eligible = eligibleCurationArtworks(catalog, query, plan);
+  for (const art of eligible) {
+    for (const key of sculptureBridgeThemes(art)) {
+      const group = pairs.get(key) ?? [];
+      group.push(art.id);
+      pairs.set(key, group);
+    }
+  }
+  for (const ids of pairs.values()) {
+    if (ids.length < 2) continue;
+    const [a,b] = eligible.filter(art => !ids.slice(0,2).includes(art.id));
+    const snapshot = buildRoute(query, plan, [a!.id, ids[0]!, ids[1]!, b!.id], [0,0,1,1]);
+    for (let i = 0; i < 40; i++) {
+      const decision = planSculptureEncounter(snapshot, collection.works, collection.scenes, { roll:0, selection:i/40 });
+      if (decision.modelId) hits.add(decision.modelId);
+    }
+    assert.equal(snapshot.units.length, 4);
+  }
+  assert.equal(collection.works.length, 18);
+  assert.deepEqual(hits, new Set(collection.works.map(work => work.id)));
+});
+
+test("a requested sculpture can follow the first of two paintings, refusals always win", () => {
+  const query = "想看两幅画，穿插一件雕塑";
+  const plan = fallbackCurationIntent(catalog, query);
+  const snapshot = buildRoute(query, plan, [keyboard,musicians], [0,1]);
+  const planFor = (query: string) => planSculptureEncounter({ ...snapshot, query }, collection.works, collection.scenes, { roll:.99, selection:.45 });
+  assert.equal(planFor(query).status, "pending");
+  assert.equal(planFor(query + "，不要雕塑").status, "absent");
+  assert.equal(planFor("雕塑就不要了").status, "absent");
+  assert.equal(planFor("我只看绘画").status, "absent");
+  assert.equal(planFor("衣褶很美，雕塑也可以").status, "pending");
+  assert.equal(planFor("只看两幅画，不想看雕塑").status, "absent");
 });

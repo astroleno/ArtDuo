@@ -148,9 +148,11 @@ test("the optional verified sidecar isolates query and archive identity and relo
     const rule = await curateExhibition({ ...bridgeInput, rootDir: ruleRoot });
     assert.equal(rule.record.selectionVersion, 26);
     assert.deepEqual(rule.record.degraded, ["intent-unavailable"]);
-    assert.deepEqual(rule.assignments.map(row => row.artworkId), v25.assignments.map(row => row.artworkId));
-    const { wordBoundarySegmentation: _, ...current } = rule.record;
-    const legacy = { ...current, selectionVersion: 25, degraded: [], intentModel: bridgeInput.intentModel };
+    // Without a model the new rule can still see both the bridge and its material.
+    assert.equal(rule.assignments.length, 1);
+    assert.match(catalog.artworkById.get(rule.assignments[0]!.artworkId)!.visualEvidence!.observation, /石桥|石拱桥|石砌.{0,4}桥/u);
+    const { wordBoundarySegmentation: _, routeDesignVersion: _design, ...current } = rule.record;
+    const legacy = { ...current, assignments:v25.assignments, selectionVersion: 25, degraded: [], intentModel: bridgeInput.intentModel };
     const legacyId = semanticFingerprint(JSON.stringify(legacy));
     const legacyRoot = path.join(root, "boundary-legacy");
     const directory = curationDirectory(legacyRoot);
@@ -158,7 +160,7 @@ test("the optional verified sidecar isolates query and archive identity and relo
     writeFileSync(path.join(directory, `${legacyId}.json`), JSON.stringify(legacy));
     const restored = await curateExhibition({ ...bridgeInput, rootDir: legacyRoot, curationId: legacyId });
     assert.equal(restored.record.selectionVersion, 25);
-    assert.deepEqual(restored.assignments, rule.assignments);
+    assert.deepEqual(restored.assignments, v25.assignments);
     assert.deepEqual(observationProbeResult(restored, output.checksum, 1), {
       ok: false, actualSelectionVersion: 25, retrieval: "observation", reason: "selection-version-mismatch",
     });

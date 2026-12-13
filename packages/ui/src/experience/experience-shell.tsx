@@ -27,7 +27,7 @@ import { canOfferSculptureEncounter, sculptureEncounterSuccessor } from "./sculp
 import type { SculptureNarrator, SculptureRoomScene, SculptureWork } from "./sculpture-types";
 import { usePresentedPreface } from "./use-presented-preface";
 import { useStableNarrative } from "./use-stable-narrative";
-import { stageTransitionProfile } from "./stage-transition";
+import { stageTransitionProfile, transitionSpeed } from "./stage-transition";
 
 const EncounterRoom = lazy(() => import("./sculpture-room").then(module => ({ default: module.SculptureRoom })));
 const NO_SCULPTURES: SculptureWork[] = [], NO_SCULPTURE_SCENES: SculptureRoomScene[] = [];
@@ -201,7 +201,7 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
         from: route.stages.find(stage => stage.id === route.units[fromIndex]?.stageId),
         to: route.stages.find(stage => stage.id === route.units[toIndex]?.stageId),
       });
-      audio.navigate(event.type === "NEXT" && !reducedMotion && profile.kind === "turn");
+      audio.navigate(event.type === "NEXT" && !reducedMotion && profile.kind === "turn", transitionSpeed(pace));
     }
     if (event.type === "NEXT" && current.act === "walk" && next.act === "closing" && anchorId && viewing.hydrated) {
       const route = snapshotRef.current;
@@ -224,7 +224,7 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
     // work over the visible one after the overlay has closed.
     if (event.type === "LIGHTBOX_RESTORE" && next !== current) onPositionChange(positionOfExperienceState(next), snapshotRef.current);
     setState(next);
-  }, [audio.navigate, baseSnapshot, closingMedia?.preview, viewing.commit, viewing.hydrated, viewing.ref, flushObservation, readyUnitId, readingOpen, reducedMotion, encounter.pass, onPositionChange, rawDispatch]);
+  }, [pace, audio.navigate, baseSnapshot, closingMedia?.preview, viewing.commit, viewing.hydrated, viewing.ref, flushObservation, readyUnitId, readingOpen, reducedMotion, encounter.pass, onPositionChange, rawDispatch]);
 
   const openSculptureEncounter = useCallback(() => {
     const current = stateRef.current;
@@ -361,7 +361,7 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
     if (currentId) viewing.commit((session) => queuePreference(session, preference, currentId));
   };
   const restart = () => {
-    viewing.commit(createViewingSession({ ...baseSnapshot, routeOrder: undefined }));
+    viewing.commit(session => ({ ...createViewingSession({ ...baseSnapshot, routeOrder: undefined }), paceEnabled:session.paceEnabled }));
     onRestart();
   };
 

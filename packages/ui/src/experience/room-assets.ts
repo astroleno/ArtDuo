@@ -1,5 +1,17 @@
+import { isWork, works } from "@artduo/artpad";
+import { appPath } from "@artduo/contracts";
 import { preload } from "react-dom";
 import type { ExperienceUnit } from "./types";
+
+// Match the editor's direct Image requests. No scans for a gallery visit.
+export function preloadPainting(piece: unknown, from: unknown) {
+  const donor = isWork(from) ? from : undefined;
+  const work = piece === "paper" ? donor ?? "starry" : piece;
+  if (!isWork(work)) return;
+  for (const id of new Set([work, donor])) {
+    if (id) preload(appPath("/artpad/" + works[id].file), { as:"image", fetchPriority:"high" });
+  }
+}
 
 // React shares the same hint between the server stream and a client-side
 // return to the preface, including a restored, reordered first room.

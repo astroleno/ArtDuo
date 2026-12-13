@@ -14,7 +14,7 @@ import { adjacentWarmUrls, experiencePrewarm, type ConnectionHint } from "./medi
 import { useRoomMotion } from "./room-motion";
 import { roomImageCandidate } from "./room-assets";
 import { useOverlayHistory } from "./use-overlay-history";
-import { stageTransitionProfile } from "./stage-transition";
+import { transitionSpeed, stageTransitionProfile } from "./stage-transition";
 
 export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, dispatch, onDetail, detailNavigation, onMediaRetry, onArtworkReady, reducedMotion, mouseMotion = true, onMouseMotionChange, audioControl, viewingSession, onPreference, onCancelPreference, onReadingChange, onTogglePace, onClearObservations, storageAvailable, pace, interactiveWork, onSculptureInvitation }: {
   snapshot: ExhibitionSnapshot;
@@ -45,16 +45,18 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
   const unit = snapshot.units[index >= 0 ? index : 0];
   const previousUnit = snapshot.units[index - 1];
   const nextUnit = snapshot.units[index + 1];
+  const lookahead = pace === "quick" ? snapshot.units[index + 2]?.media.previewUrl : undefined;
   const fromIndex = state.transitionFromUnitId ? snapshot.units.findIndex(candidate => candidate.exhibition.unitId === state.transitionFromUnitId) : -1;
   const origin = snapshot.units[fromIndex];
   const stage = snapshot.stages.find(candidate => candidate.id === unit?.stageId);
-  const transition = stageTransitionProfile({ from: snapshot.stages.find(candidate => candidate.id === origin?.stageId),
+  const profile = stageTransitionProfile({ from: snapshot.stages.find(candidate => candidate.id === origin?.stageId),
     to: stage, fromIndex, toIndex: index, count: snapshot.units.length });
+  const transition = { ...profile, wallMs: Math.round(profile.wallMs * transitionSpeed(pace)) };
   const motionEnabled = !reducedMotion && mouseMotion;
   useEffect(() => {
-    experiencePrewarm.retain([previousUnit, unit, nextUnit].flatMap(candidate => candidate
-      ? [candidate.media.previewUrl, candidate.media.depthMapUrl, candidate.media.backgroundUrl].filter((url): url is string => Boolean(url)) : []));
-  }, [previousUnit?.artwork.id, unit?.artwork.id, nextUnit?.artwork.id]);
+    experiencePrewarm.retain([...(lookahead ? [lookahead] : []), ...[previousUnit, unit, nextUnit].flatMap(candidate => candidate
+      ? [candidate.media.previewUrl, candidate.media.depthMapUrl, candidate.media.backgroundUrl].filter((url): url is string => Boolean(url)) : [])]);
+  }, [lookahead, previousUnit?.artwork.id, unit?.artwork.id, nextUnit?.artwork.id]);
   const [readySeq, setReadySeq] = useState<number>();
   const [roomReadySeq, setRoomReadySeq] = useState<number>();
   const [night, setNight] = useState(false);
@@ -114,7 +116,7 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
   useEffect(() => {
     if (!unit || readySeq !== state.transitionSeq || roomReadySeq !== state.transitionSeq || !navigator.onLine) return;
     const urls = adjacentWarmUrls(nextUnit?.media, previousUnit?.media, {
-      currentBackground: unit.media.backgroundUrl,
+      currentBackground: unit.media.backgroundUrl, lookahead,
       connection: (navigator as Navigator & { connection?: ConnectionHint }).connection,
       reducedMotion,
       mouseMotion: mouseMotion && motion.depthInputAvailable,
@@ -128,7 +130,7 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
       } }));
     });
     return () => controller.abort();
-  }, [readySeq, roomReadySeq, state.transitionSeq, unit?.exhibition.unitId, unit?.media.backgroundUrl, previousUnit?.media.previewUrl, previousUnit?.media.depthMapUrl, previousUnit?.media.backgroundUrl, previousUnit?.media.backgroundUrlSmall, motion.depthInputAvailable, nextUnit?.media.previewUrl, nextUnit?.media.depthMapUrl, nextUnit?.media.backgroundUrl, nextUnit?.media.backgroundUrlSmall, reducedMotion, mouseMotion]);
+  }, [lookahead, readySeq, roomReadySeq, state.transitionSeq, unit?.exhibition.unitId, unit?.media.backgroundUrl, previousUnit?.media.previewUrl, previousUnit?.media.depthMapUrl, previousUnit?.media.backgroundUrl, previousUnit?.media.backgroundUrlSmall, motion.depthInputAvailable, nextUnit?.media.previewUrl, nextUnit?.media.depthMapUrl, nextUnit?.media.backgroundUrl, nextUnit?.media.backgroundUrlSmall, reducedMotion, mouseMotion]);
   // Start once both the artwork and its wall are ready. Use the actual stop,
   // which may move when a sculpture is added to the route.
   const painting = interactiveWork?.work;

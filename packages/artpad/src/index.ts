@@ -196,7 +196,7 @@ export type Stroke = {
   style?: Work;
   points: Point[];
   // Version 3 keeps wet-oil strokes distinct from the second edition.
-  version?: 2 | 3;
+  version?: 2 | 3 | 4;
   seed?: number;
   // Milliseconds from the previous sample and normalized stylus pressure.
   dynamics?: [number, number][];

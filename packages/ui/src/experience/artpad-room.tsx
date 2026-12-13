@@ -221,8 +221,7 @@ function Drawing({ work, saved, onward, onClose, fromCollection, fromClosing, on
       }
       return;
     }
-    const oil = !print && (style === "starry" || (style === "wheat" && mode === 1));
-    const stroke: Stroke = { version:oil ? 3 : 2, seed:crypto.getRandomValues(new Uint32Array(1))[0], mode, color, size,
+    const stroke: Stroke = { version:print ? 2 : 4, seed:crypto.getRandomValues(new Uint32Array(1))[0], mode, color, size,
       style:print ? undefined : style, motifs:print && sequence(bank,slot,print==="cycle"),
       points:[p], dynamics:[[0,e.pressure || .5]] };
     const brush = painter.start(stroke);

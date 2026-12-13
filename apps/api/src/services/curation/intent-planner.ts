@@ -3,13 +3,15 @@ import type { ChatMessage, ChatStream } from "./chat-provider";
 
 export const CURATION_INTENT_PLAN_VERSION = 3;
 
-export function requestedArtworkCount(query: string): number | undefined {
+export function requestedArtworkCount(query: string, options?: { legacySculptureCount?: boolean }): number | undefined {
   const chinese: Record<string, number> = { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 十一: 11, 十二: 12 };
   const english: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
   let result: number | undefined;
   for (const clause of query.split(/[，。；,;.!?\n]/u)) {
     for (const match of clause.matchAll(/(\d{1,2}|十二|十一|[一二两三四五六七八九十]|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve))\s*(?:幅|件|张|works?|paintings?|artworks?)/giu)) {
       if (/不要|不想|别|\b(?:not|no|avoid)\b/iu.test(clause.slice(0, match.index))) continue;
+      // A side-hall stop never consumes one of the painting slots.
+      if (!options?.legacySculptureCount && /^\s*(?:小型|大型|古典|现代|人物)?雕(?:塑|像)/u.test(clause.slice(match.index! + match[0].length))) continue;
       const count = chinese[match[1]] ?? english[match[1].toLowerCase()] ?? Number(match[1]);
       if (count >= 1) result = Math.min(12, count);
     }

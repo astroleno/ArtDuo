@@ -5,6 +5,8 @@ import type { ExhibitionSnapshot } from "./types";
 import type { ExperienceState } from "./state";
 import { createViewingSession, enterArtwork, restoreViewingSession, sessionStorageKey, settleViewingClock, type ViewingClock, type ViewingSession } from "./viewing-session";
 
+// Only the explicit switch crosses visits. Dwell times stay in the tab.
+const paceKey = "artduo:pace-enabled";
 export function useViewingSession(base: ExhibitionSnapshot) {
   const [session, setSession] = useState(() => createViewingSession(base));
   const ref = useRef(session);
@@ -16,6 +18,9 @@ export function useViewingSession(base: ExhibitionSnapshot) {
   }, [base.exhibitionId]);
   const commit = useCallback((update: ViewingSession | ((value: ViewingSession) => ViewingSession)) => {
     const next = typeof update === "function" ? update(ref.current) : update;
+    if (next.paceEnabled !== ref.current.paceEnabled) {
+      try { localStorage.setItem(paceKey, String(next.paceEnabled)); } catch { /* session only */ }
+    }
     ref.current = next;
     setSession(next);
     persist(next);
@@ -24,6 +29,10 @@ export function useViewingSession(base: ExhibitionSnapshot) {
   useEffect(() => {
     try {
       const restored = restoreViewingSession(sessionStorage.getItem(sessionStorageKey(base)), base) ?? createViewingSession(base);
+      try {
+        const choice = localStorage.getItem(paceKey);
+        if (choice === "true" || choice === "false") restored.paceEnabled = choice === "true";
+      } catch { /* session only */ }
       ref.current = restored; setSession(restored);
     } catch {
       const restored = createViewingSession(base);
