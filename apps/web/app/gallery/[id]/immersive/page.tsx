@@ -1,5 +1,5 @@
 import { appPath } from "@artduo/contracts";
-import { validRouteOrder } from "@artduo/ui";
+import { preloadFirstRoom, validRouteOrder } from "@artduo/ui";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 
@@ -110,6 +110,13 @@ export default async function ImmersivePage({ searchParams }: ImmersivePageProps
   // Fresh curation can render immediately: its durable identity is already
   // known. Retain server redirects for saved-link corrections and legacy recipes.
   if (canonicalHref && (requestedCuration || !curation)) redirect(canonicalHref);
+  // Send image hints in the server stream. On a cold client navigation the
+  // preface component may still be waiting for its JavaScript at this point.
+  if (position.phase === "preface") {
+    const first = snapshot.routeOrder?.[0];
+    const unit = first ? snapshot.units.find(item => item.artwork.id === first) : snapshot.units[0];
+    if (unit) preloadFirstRoom(unit.media);
+  }
   return <>
     {canonicalHref ? <noscript><meta httpEquiv="refresh" content={`0;url=${appPath(canonicalHref)}`} /></noscript> : null}
     <ExperienceRouteClient key={snapshot.exhibitionId} initialPosition={position} snapshot={snapshot} sculptures={getExhibitionSculptures()} canonicalHref={canonicalHref}

@@ -1,3 +1,16 @@
+import { preload } from "react-dom";
+import type { ExperienceUnit } from "./types";
+
+// React shares the same hint between the server stream and a client-side
+// return to the preface, including a restored, reordered first room.
+export function preloadFirstRoom({ previewUrl, backgroundUrl, backgroundUrlSmall }: ExperienceUnit["media"]) {
+  const image = { as: "image", crossOrigin: "anonymous", fetchPriority: "high" } as const;
+  preload(previewUrl, image);
+  if (backgroundUrl) preload(backgroundUrl, {
+    ...image, imageSrcSet: roomImageSrcSet(backgroundUrl, backgroundUrlSmall), imageSizes: ROOM_IMAGE_SIZES,
+  });
+}
+
 /** Both variants preserve the photographed room's complete projection. */
 export const ROOM_IMAGE_SIZES = "(max-width: 767px) 960px, 1600px";
 

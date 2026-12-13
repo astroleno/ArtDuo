@@ -36,6 +36,7 @@ export * from "./experience/audio-controller";
 export * from "./experience/char-reveal";
 export * from "./experience/experience-shell";
 export * from "./experience/viewing-session";
+export { preloadFirstRoom } from "./experience/room-assets";
 export * from "./experience/scene-matching";
 export type { HandwritingProvider } from "./experience/handwritten-keepsake";
 export type { SculptureNarrator, SculptureQuality, SculptureRoomScene, SculptureWork } from "./experience/sculpture-types";
