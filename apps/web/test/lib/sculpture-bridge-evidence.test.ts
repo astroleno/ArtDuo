@@ -96,6 +96,12 @@ test("a requested sculpture can follow the first of two paintings, refusals alwa
   assert.equal(planFor(query + "，不要雕塑").status, "absent");
   assert.equal(planFor("雕塑就不要了").status, "absent");
   assert.equal(planFor("我只看绘画").status, "absent");
-  assert.equal(planFor("衣褶很美，雕塑也可以").status, "pending");
+  for (const selection of [0,.25,.5,.99]) {
+    const choice = planSculptureEncounter({ ...snapshot, query:"想看人物画，重点是衣褶和布料，雕塑也可以" },
+      collection.works, collection.scenes, { roll:.99, selection });
+    assert.equal(choice.status,"pending");
+    assert.ok(collection.works.find(work => work.id === choice.modelId)?.tags?.includes("衣纹"));
+  }
+  assert.equal(planFor("想看人物画，钢琴演奏，雕塑也可以").modelId, "beethoven");
   assert.equal(planFor("只看两幅画，不想看雕塑").status, "absent");
 });
