@@ -45,7 +45,7 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
   const unit = snapshot.units[index >= 0 ? index : 0];
   const previousUnit = snapshot.units[index - 1];
   const nextUnit = snapshot.units[index + 1];
-  const lookahead = pace === "quick" ? snapshot.units[index + 2]?.media.previewUrl : undefined;
+  const lookahead = pace !== "unhurried" ? snapshot.units[index + 2]?.media.previewUrl : undefined;
   const fromIndex = state.transitionFromUnitId ? snapshot.units.findIndex(candidate => candidate.exhibition.unitId === state.transitionFromUnitId) : -1;
   const origin = snapshot.units[fromIndex];
   const stage = snapshot.stages.find(candidate => candidate.id === unit?.stageId);
@@ -114,9 +114,10 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
     dispatch({ type: expanded ? "OPEN_LIGHTBOX" : "CLOSE_OVERLAY" });
   }, [dispatch]);
   useEffect(() => {
-    if (!unit || readySeq !== state.transitionSeq || roomReadySeq !== state.transitionSeq || !navigator.onLine) return;
+    if (!unit || readySeq !== state.transitionSeq || !navigator.onLine) return;
+    const wallPending = roomReadySeq !== state.transitionSeq;
     const urls = adjacentWarmUrls(nextUnit?.media, previousUnit?.media, {
-      currentBackground: unit.media.backgroundUrl, lookahead,
+      currentBackground: unit.media.backgroundUrl, lookahead, wallPending,
       connection: (navigator as Navigator & { connection?: ConnectionHint }).connection,
       reducedMotion,
       mouseMotion: mouseMotion && motion.depthInputAvailable,
@@ -125,7 +126,7 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
     const backgrounds = new Map([nextUnit, previousUnit].flatMap(candidate => candidate?.media.backgroundUrl
       ? [[candidate.media.backgroundUrl, roomImageCandidate(candidate.media.backgroundUrl, window.innerWidth, window.devicePixelRatio, candidate.media.backgroundUrlSmall)]] : []));
     void Promise.all(urls.map(url => experiencePrewarm.warm(url, controller.signal, backgrounds.get(url) ?? url))).then(results => {
-      if (!controller.signal.aborted && urls.length) window.dispatchEvent(new CustomEvent("artduo:media-prewarmed", { detail: {
+      if (!wallPending && !controller.signal.aborted && urls.length) window.dispatchEvent(new CustomEvent("artduo:media-prewarmed", { detail: {
         artworkId: unit.artwork.id, nextArtworkId: nextUnit?.artwork.id, durationMs: performance.now() - started, prepared: results.filter(Boolean).length, requested: urls.length,
       } }));
     });

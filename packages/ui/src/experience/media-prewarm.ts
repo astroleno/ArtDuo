@@ -7,7 +7,8 @@ interface WarmMedia {
 }
 
 /** Essential images are loaded by the view. Speculative work stays behind them. */
-export function adjacentWarmUrls(next: WarmMedia | undefined, previous: WarmMedia | undefined, { currentBackground, connection, reducedMotion, mouseMotion, lookahead }: {
+export function adjacentWarmUrls(next: WarmMedia | undefined, previous: WarmMedia | undefined, { currentBackground, connection, reducedMotion, mouseMotion, lookahead, wallPending }: {
+  wallPending?: boolean;
   lookahead?: string;
   currentBackground?: string;
   connection?: ConnectionHint;
@@ -16,8 +17,11 @@ export function adjacentWarmUrls(next: WarmMedia | undefined, previous: WarmMedi
 }): string[] {
   if (connection?.saveData || ["slow-2g", "2g"].includes(connection?.effectiveType ?? "")) return [];
   if (connection?.effectiveType === "3g") return next?.previewUrl ? [next.previewUrl] : [];
-  const urls = [next?.previewUrl, next?.backgroundUrl, lookahead, previous?.previewUrl, previous?.backgroundUrl];
-  if (!reducedMotion && mouseMotion) urls.push(next?.depthMapUrl, previous?.depthMapUrl);
+  // A painting can be visible long before the lighting textures are ready.
+  // Spend the two slots on the route first. Hold decor until the wall settles.
+  const previews = [next?.previewUrl, lookahead];
+  const urls = wallPending ? previews : [...previews, next?.backgroundUrl, previous?.previewUrl, previous?.backgroundUrl];
+  if (!wallPending && !reducedMotion && mouseMotion) urls.push(next?.depthMapUrl, previous?.depthMapUrl);
   return [...new Set(urls.filter((url): url is string => Boolean(url && url !== currentBackground)))];
 }
 

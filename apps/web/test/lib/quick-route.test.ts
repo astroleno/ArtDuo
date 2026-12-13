@@ -51,3 +51,27 @@ test("distinguish a single scene from separate works, alternatives and exclusion
   }
   assert.deepEqual(visualMotifs("室内桌旁坐着的人")(reviewed("人物端坐在室内餐桌旁。")).sort(), ["inside","sitting","table"]);
 });
+
+test("a shape that cannot be identified is not a mast, and shade is not proof of a tree's shadow", () => {
+  const reviewed = (observation: string) => ({ id:"a", imageUrl:"test", visualEvidence:{
+    reviewer:"local-image-review", artworkId:"a", imagePath:"test", imageSha256:"sha256:"+"a".repeat(64), observation,
+  } } as unknown as WebArtwork);
+  const sails = visualMotifs("船帆或桅杆");
+  assert.deepEqual(sails(reviewed("远处水面桅杆状形不足以确认是否为船。")), []);
+  assert.deepEqual(sails(reviewed("近处有三艘白帆小船。")), ["sail"]);
+  const shadow = visualMotifs("树影");
+  assert.deepEqual(shadow(reviewed("树荫下有两个人。")), []);
+  assert.deepEqual(shadow(reviewed("水面映出树干。")), ["tree-shadow"]);
+});
+
+test("prefer a verified relationship over independent details in the same painting", () => {
+  const cues = visualMotifs("想找树木和水面倒影");
+  const score = (observation: string, unavailable = false) => {
+    const work = { id:"a", imageUrl:"test", visualEvidenceUnavailable:unavailable, visualEvidence:{
+      reviewer:"local-image-review", artworkId:"a", imagePath:"test", imageSha256:"sha256:"+"a".repeat(64), observation,
+    } } as unknown as WebArtwork;
+    return cues.strength(work, cues(work));
+  };
+  assert.ok(score("池塘映出树木的倒影。") > score("左侧树木，桥下有人物的倒影。"));
+  assert.equal(score("池塘映出树木的倒影。", true), 0);
+});
