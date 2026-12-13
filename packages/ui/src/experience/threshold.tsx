@@ -9,7 +9,8 @@ export function Threshold({ initialValue = "", openGallery, busy = false, onSubm
   initialValue?: string; openGallery?: boolean; busy?: boolean; onSubmit: (query: string) => void;
   formAction?: string; formFields?: Record<string, string>;
 }) {
-  const [value, setValue] = useState(initialValue);
+  // The form is usable before hydration. Let the browser own the draft
+  // so theme changes and the first client render never erase early typing.
   const [message, setMessage] = useState("");
   const [editing, setEditing] = useState(false);
   const [theme, setTheme] = useState<"system" | "light" | "dark">("system");
@@ -39,7 +40,7 @@ export function Threshold({ initialValue = "", openGallery, busy = false, onSubm
   }
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const query = (inputRef.current?.value ?? value).trim();
+    const query = (inputRef.current?.value ?? initialValue).trim();
     if (!query) {
       setMessage("写下你想看的内容。");
       inputRef.current?.focus();
@@ -49,7 +50,8 @@ export function Threshold({ initialValue = "", openGallery, busy = false, onSubm
   }
   return <main aria-labelledby="experience-entry-title" className="experience-threshold" data-entry-theme={theme}>
     <header className="experience-entry-header"><a aria-label="ArtDuo，返回入口" href={appPath("/")}>ArtDuo</a><MemoryGallery disabled={busy} initiallyOpen={openGallery} onDraft={draft => {
-      setValue(draft); setMessage("");
+      if (inputRef.current) inputRef.current.value = draft;
+      setMessage("");
       requestAnimationFrame(() => { inputRef.current?.focus(); inputRef.current?.select(); });
     }} /></header>
     <button aria-label={themeAction} className="experience-entry-theme" disabled={busy} onClick={toggleTheme} title={themeAction} type="button">
@@ -71,13 +73,13 @@ export function Threshold({ initialValue = "", openGallery, busy = false, onSubm
             id="experience-query"
             name="query"
             maxLength={160}
-            onChange={(event) => { setValue(event.target.value); setMessage(""); }}
+            onChange={() => setMessage("")}
             onFocus={() => setEditing(true)}
             onBlur={() => setEditing(false)}
             placeholder="写下此刻心情…"
             disabled={busy}
             ref={inputRef}
-            value={value}
+            defaultValue={initialValue}
           />
           <p className="experience-form-message" id="experience-query-message" role="alert">{message}</p>
         </div>
