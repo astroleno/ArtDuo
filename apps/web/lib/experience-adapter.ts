@@ -1,3 +1,4 @@
+import { partialMatchNotice } from "./visual-motifs";
 import type { ExhibitionUnit, TransitionFamily, TransitionIntent } from "@artduo/contracts";
 import { appPath, presentConfirmedEtching } from "@artduo/contracts";
 import type { ExhibitionSnapshot, ExperienceStage, ExperienceUnit, NarrativeBlock } from "@artduo/ui";
@@ -252,7 +253,9 @@ export function buildExperienceSnapshot(input: {
     ? viewingIntentConflictMessage(parseViewingIntent(query, catalog.artworks.flatMap(artwork => artwork.artistDisplayName ? [artwork.artistDisplayName] : [])))
     : input.curationId && requestedCount && units.length < requestedCount
       ? `你想看 ${requestedCount} 件，本次找到 ${units.length} 件；${omittedUnitCount ? "部分作品资料暂不可用。" : "其余作品暂未确认同时符合条件。"}`
-      : undefined;
+      : input.curationId ? partialMatchNotice(query, search.results
+        .filter(result => artworkIds.has(result.artwork.id))
+        .map(result => result.artwork)) : undefined;
 
   return {
     schemaVersion: 1,

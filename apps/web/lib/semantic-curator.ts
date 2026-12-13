@@ -37,7 +37,7 @@ export interface CurationRecord {
   releaseVersion: string; query: string; plan: CurationIntentPlan;
   assignments: StageAssignment[]; retrievalModel: string; dimensions: number;
   intentModel: string; indexChecksum: string; degraded: string[];
-  routeDesignVersion?: 2;
+  routeDesignVersion?: 2 | 3;
   localPlanVersion?: 1;
   visualTermsVersion?: 1;
   intentPlanVersion?: 2 | typeof CURATION_INTENT_PLAN_VERSION;
@@ -180,7 +180,7 @@ export async function curateExhibition(input: {
   const unrecordedPlatePolicy = query.includes(UNRECORDED_PLATE_ETCHING) ? true : undefined;
   const direct = quickRoute(query);
   const localPlan = direct ?? simpleViewingPlan(query);
-  const key = semanticFingerprint(JSON.stringify({ routeDesignVersion: 2, visualTermsVersion: 1, ...(localPlan && { localPlanVersion: 1 }), intentPlanVersion: CURATION_INTENT_PLAN_VERSION, ...(observation && { closingTurnVersion: 1 }), recipe: CURATION_RECIPE_VERSION, selectionVersion, narrativeVersion: NARRATIVE_RECIPE_VERSION, visualEvidenceVersion: catalog.visualEvidenceVersion, appearanceVersion: catalog.appearanceVersion, release: catalog.releaseVersion, query, intentModel, indexChecksum, observationChecksum: observation?.checksum, wordBoundarySegmentation, unrecordedPlatePolicy }));
+  const key = semanticFingerprint(JSON.stringify({ routeDesignVersion: 3, visualTermsVersion: 1, ...(localPlan && { localPlanVersion: 1 }), intentPlanVersion: CURATION_INTENT_PLAN_VERSION, ...(observation && { closingTurnVersion: 1 }), recipe: CURATION_RECIPE_VERSION, selectionVersion, narrativeVersion: NARRATIVE_RECIPE_VERSION, visualEvidenceVersion: catalog.visualEvidenceVersion, appearanceVersion: catalog.appearanceVersion, release: catalog.releaseVersion, query, intentModel, indexChecksum, observationChecksum: observation?.checksum, wordBoundarySegmentation, unrecordedPlatePolicy }));
   const directory = curationDirectory(rootDir);
   const lookup = path.join(directory, `request-${key}.json`);
   if (existsSync(lookup)) {
@@ -291,7 +291,7 @@ export async function curateExhibition(input: {
     const final = observationApplied ? refineRhythm(catalog, query, plan, finale, pools) : finale;
     if (final !== selection.assignments) selection = materializeCurationSelection(catalog, query, plan, final, selection.search.model, selection.search.dimensions, { scopedRiverBank: true });
     const record: CurationRecord = { schemaVersion: 1, recipeVersion: CURATION_RECIPE_VERSION, releaseVersion: catalog.releaseVersion,
-      query, plan, routeDesignVersion: 2, visualTermsVersion: 1 as const, ...(localPlan && { localPlanVersion: 1 as const }), intentPlanVersion: CURATION_INTENT_PLAN_VERSION, ...(observationApplied && { closingTurnVersion: 1 as const }), selectionVersion: observationApplied ? selectionVersion : SELECTION_VERSION,
+      query, plan, routeDesignVersion: 3, visualTermsVersion: 1 as const, ...(localPlan && { localPlanVersion: 1 as const }), intentPlanVersion: CURATION_INTENT_PLAN_VERSION, ...(observationApplied && { closingTurnVersion: 1 as const }), selectionVersion: observationApplied ? selectionVersion : SELECTION_VERSION,
       ...(unrecordedPlatePolicy ? { unrecordedPlatePolicy } : {}),
       ...(observationApplied ? { observationChecksum: observation!.checksum } : {}), narrativeVersion: NARRATIVE_RECIPE_VERSION,
       ...(observationApplied && wordBoundarySegmentation ? { wordBoundarySegmentation } : {}),

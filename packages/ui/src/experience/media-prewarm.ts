@@ -98,8 +98,33 @@ export async function decodeWarmImage(url: string): Promise<PrewarmedImage> {
   finally { clearTimeout(timer); }
 }
 
-export const experiencePrewarm = createPrewarmQueue(decodeWarmImage, 2, 12, resource => {
-  resource.image.removeAttribute("src"); URL.revokeObjectURL(resource.url);
+// The visible painting uses an anonymous <img>. Give speculative previews
+// the same request identity so the browser can adopt a still-pending load.
+// Converting a fetch to a blob midway through a turn also used to invalidate
+// the current decode proof and restart the reveal.
+export async function decodeRoomImage(url: string): Promise<PrewarmedImage> {
+  if (!url.includes("/artduo-artwork/")) return decodeWarmImage(url);
+  const image = new Image();
+  image.crossOrigin = "anonymous";
+  image.decoding = "async";
+  image.fetchPriority = "low";
+  image.src = url;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([image.decode(), new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Preview deadline exceeded")), 15_000);
+    })]);
+    if (!image.naturalWidth) throw new Error("Preview is empty");
+    return { url, image };
+  } catch (error) {
+    image.removeAttribute("src");
+    throw error;
+  } finally { clearTimeout(timer); }
+}
+
+export const experiencePrewarm = createPrewarmQueue(decodeRoomImage, 2, 12, resource => {
+  resource.image.removeAttribute("src");
+  if (resource.url.startsWith("blob:")) URL.revokeObjectURL(resource.url);
 });
 
 export function experienceImageSource(url: string): string { return experiencePrewarm.get(url)?.url ?? url; }

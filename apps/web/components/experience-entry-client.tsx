@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
 import { useRouter } from "next/navigation";
 
 import { appPath } from "@artduo/contracts";
@@ -11,7 +12,15 @@ import { restoreExperienceEntryQuery } from "../lib/experience-navigation";
 const ENTRY_ACTION = "/gallery/local/immersive";
 const ENTRY_FIELDS = { view: "experience", recipeVersion: "experience-v2", phase: "preface" };
 
-export function ExperienceEntryClient({ initialQuery = "", openGallery }: { initialQuery?: string; openGallery?: boolean }) {
+export function ExperienceEntryClient({ initialQuery = "", openGallery, scripts }: { initialQuery?: string; openGallery?: boolean; scripts?: string[] }) {
+  const hinted = useRef(false);
+  function prepareGallery() {
+    if (hinted.current || !scripts?.length || document.hidden || !navigator.onLine || previousGalleries.includes(location.origin)) return;
+    const connection = (navigator as Navigator & { connection?: {saveData?: boolean; effectiveType?: string} }).connection;
+    if (connection?.saveData || ["slow-2g","2g","3g"].includes(connection?.effectiveType ?? "")) return;
+    hinted.current = true;
+    for (const url of scripts) preload(url, { as:"script", fetchPriority:"low" });
+  }
   const router = useRouter();
   const [entryQuery] = useState(() => restoreExperienceEntryQuery(initialQuery, typeof window === "undefined" ? undefined : window.location.href));
   const [busy, setBusy] = useState(false);
@@ -38,9 +47,10 @@ export function ExperienceEntryClient({ initialQuery = "", openGallery }: { init
       window.location.assign(currentGallery + appPath(target));
       return;
     }
+    prepareGallery();
     router.push(target);
   };
-  return <div className={busy ? "experience-entry is-leaving" : "experience-entry"}>
+  return <div onInputCapture={event => { if ((event.target as HTMLElement).id === "experience-query") prepareGallery(); }} className={busy ? "experience-entry is-leaving" : "experience-entry"}>
     <Threshold openGallery={openGallery} busy={busy} formAction={ENTRY_ACTION} formFields={ENTRY_FIELDS} initialValue={entryQuery} onSubmit={onSubmit} />
     {/* The same frame the loading route and the preface continue, so the hand-offs do not cut. */}
     {busy ? <div className="experience-entry-waiting"><ExperienceWaitingFrame arriving query={submitted} tier="normal" returnHref="" /></div> : null}

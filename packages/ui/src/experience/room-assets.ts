@@ -7,10 +7,11 @@ import type { ExperienceUnit } from "./types";
 export function preloadPainting(piece: unknown, from: unknown) {
   const donor = isWork(from) ? from : undefined;
   const work = piece === "paper" ? donor ?? "starry" : piece;
-  if (!isWork(work)) return;
+  if (!isWork(work)) return false;
   for (const id of new Set([work, donor])) {
     if (id) preload(appPath("/artpad/" + works[id].file), { as:"image", fetchPriority:"high" });
   }
+  return true;
 }
 
 // React shares the same hint between the server stream and a client-side

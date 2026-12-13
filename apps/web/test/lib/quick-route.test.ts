@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { quickRoute, directedObservation } from "../../lib/quick-route";
-import { visualMotifs } from "../../lib/visual-motifs";
+import { partialMatchNotice, visualMotifs } from "../../lib/visual-motifs";
 import type { WebArtwork } from "../../lib/release-catalog";
 
 test("read only complete directions and keep the requested size", () => {
@@ -34,4 +34,20 @@ test("the first and last subjects of a crossing stay separate", () => {
   assert.ok(!start.test("火山在海岸上喷发"));
   assert.ok(end.test("平静湖面映出山脊"));
   assert.ok(!end.test("海浪拍岸"));
+});
+
+test("distinguish a single scene from separate works, alternatives and exclusions", () => {
+  const reviewed = (observation: string) => ({ id:"a", imageUrl:"test", visualEvidence:{
+    reviewer:"local-image-review", artworkId:"a", imagePath:"test", imageSha256:"sha256:"+"a".repeat(64), observation,
+  } } as unknown as WebArtwork);
+  const snow = reviewed("白雪覆盖小路。");
+  const mill = reviewed("风车立在村口。");
+  const question = "能不能看雪地里的风车？";
+  assert.match(partialMatchNotice(question, [snow, mill])!, /不同作品/);
+  assert.match(partialMatchNotice(question, [snow])!, /没能确认风车/);
+  assert.equal(partialMatchNotice(question, [reviewed("风车旁铺满积雪。")]), undefined);
+  for (const input of ["先看风车再看雪地", "雪地或风车", "不要雪地，想看风车", "雪山", "两间房屋"]) {
+    assert.equal(partialMatchNotice(input, [snow, mill]), undefined);
+  }
+  assert.deepEqual(visualMotifs("室内桌旁坐着的人")(reviewed("人物端坐在室内餐桌旁。")).sort(), ["inside","sitting","table"]);
 });
