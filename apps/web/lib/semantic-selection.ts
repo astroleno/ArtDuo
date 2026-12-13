@@ -143,9 +143,10 @@ export function selectForCurationStages(input: {
   const motifs = input.wordBoundaryPools && experiment?.variant === "observation" && !intent.artists.length
     && !intent.artworkTitles?.length && !eligible.some(a => exactName(a, query)) ? visualMotifs(query) : undefined;
   const humanAction = motifs && /(?:画[中里]|想看|看见|幅|件)有人(?:在|正|骑|坐|跳|走|跑)/u.test(query) && !/不要人|不想看人|没有人/u.test(query);
-  const candidates = eligible.map((artwork) => ({ artwork, details: motifs?.(artwork) ?? [], offering: artworkOffering(artwork),
+  const candidates = eligible.map((artwork) => ({ artwork, details: input.directed && !motifs?.joint.length ? [] : motifs?.(artwork) ?? [], offering: artworkOffering(artwork),
     riverFit: riverBank && reviewedLandscapeFocus(artwork, "riverbank"), evening: morningRiverBank && depictsEvening(artwork),
     forestFit: forest && reviewedLandscapeFocus(artwork, "forest") }));
+  const joint = motifs?.joint ?? [];
   const ranked = plan.stages.map((stage, stageIndex) => {
     const visible = input.directed && directedObservation(stage.label);
     const openStage = OPEN_STAGE.test(stage.query);
@@ -199,7 +200,10 @@ export function selectForCurationStages(input: {
     const shown = named ? 0 : input.recentExposure?.get(artwork.id) ?? 0;
     const exposurePenalty = Math.min(RECENT_PENALTY_CAP, shown * RECENT_PENALTY_STEP);
     // Reward combined details in one verified image, including on a rules-only route.
-    const detailFit = details.length ? .17 + .14 * Math.min(2, details.length - 1) : 0;
+    const complete = joint.length >= 2 && joint.every(key => details.includes(key));
+    const objects = details.includes("still-life") && visual?.facts.stillLife === "present";
+    const detailFit = (details.length ? .17 + .14 * Math.min(2, details.length - 1) : 0)
+      + (complete ? .28 : 0) + (objects ? .21 : 0);
     const stageDetail = visible && visible.test(reviewedObservation(artwork));
     const score = (stageDetail ? .5 : 0) + detailFit - (humanAction && visual?.facts.people === "absent" ? .5 : 0) + (input.wordBoundaryPools ? 0 : phraseScores?.get(artwork.id) ?? 0) + vectorContribution + affectFit * AFFECT_WEIGHT + Math.min(2, matched.length) * 0.04 + architectureFocus - (enclosedConflict ? 0.12 : 0)
       + Math.min(0.16, detailedFocus.length * 0.1) + subjectFit * 0.12 + (openFit ? 0.12 : 0) + (warmFit ? .24 : 0)

@@ -1,3 +1,5 @@
+import { preload } from "react-dom";
+import { entryScripts } from "../../lib/entry-chunks";
 import { preloadPainting } from "@artduo/ui";
 import { ExperienceEntryClient } from "../../components/experience-entry-client";
 
@@ -6,6 +8,8 @@ export default async function MemoriesPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { paint, from } = await searchParams;
-  preloadPainting(Array.isArray(paint) ? paint[0] : paint, Array.isArray(from) ? from[0] : from);
+  if (preloadPainting(Array.isArray(paint) ? paint[0] : paint, Array.isArray(from) ? from[0] : from)) {
+    for (const script of entryScripts("brush")) preload(script, { as:"script" });
+  }
   return <ExperienceEntryClient openGallery />;
 }

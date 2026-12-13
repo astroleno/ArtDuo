@@ -87,3 +87,17 @@ for (const saveData of [false, true]) {
     expect(previews.size).toBe(saveData ? 1 : 2);
   });
 }
+
+test("an early viewing wish warms only static scripts before submission", async ({ page }) => {
+  const requests: string[] = [];
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "connection", { value:{ saveData:false, effectiveType:"4g" } });
+  });
+  await page.goto("/");
+  const built = await page.locator('script[src*="static/chunks/app/page-"]').count();
+  test.skip(!built, "Only production builds publish hashed route bundles");
+  page.on("request", request => requests.push(request.url()));
+  await page.locator("#experience-query").fill("quiet");
+  await expect.poll(() => requests.some(url => /\/immersive\/page-[a-f0-9]+\.js/.test(url))).toBe(true);
+  expect(requests.filter(url => url.includes("quiet") || /\/gallery\/local|\/api\/curat/.test(url))).toEqual([]);
+});

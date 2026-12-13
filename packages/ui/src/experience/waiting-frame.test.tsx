@@ -29,7 +29,10 @@ test("a preface whose text has not arrived continues the waiting frame instead o
   assert.match(markup, /“下雨天，想看点安静的画”/u);
   assert.doesNotMatch(markup, /这次展览正在展开/u);
   const button = markup.match(/<button[^>]*>进入展厅/u)?.[0] ?? "";
-  assert.match(button, /disabled=""/u, "the visitor cannot skip a preface that does not exist yet");
+  assert.ok(button);
+  assert.doesNotMatch(button, /disabled|is-waiting/u, "the room opens while narration is pending");
+  const unready = renderToStaticMarkup(<Preface block={null} pending query="q" count={6} ready={false} onContinue={() => {}} reducedMotion />);
+  assert.match(unready, /<button[^>]*disabled[^>]*>进入展厅/u, "a room without a restored route is still gated");
   const arrived = renderToStaticMarkup(<Preface block={{ text: "先看这间暗室。", source: "grounded" }} pending={false} query="q" count={6} ready onContinue={() => {}} reducedMotion />);
   assert.doesNotMatch(arrived.match(/<button[^>]*>进入展厅/u)?.[0] ?? "", /disabled/u);
   const settledWithoutText = renderToStaticMarkup(<Preface block={null} pending={false} query="q" count={6} ready onContinue={() => {}} reducedMotion />);

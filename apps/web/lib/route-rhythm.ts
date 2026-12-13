@@ -1,6 +1,7 @@
 import type { CurationIntentPlan } from "@artduo/contracts";
 import { hasExplicitArtworkOrder } from "./afterglow-selection";
 import { handOf, DEPARTMENT_HAND_CAP } from "./artwork-hand";
+import { reviewedObservation } from "./visual-motifs";
 import { artworkOffering } from "./artwork-offering";
 import type { WebArtwork, WebReleaseCatalog } from "./release-catalog";
 import type { StageAssignment } from "./semantic-selection";
@@ -9,8 +10,7 @@ import type { StageCandidate } from "./stage-rerank";
 // Keep the independent model readings out of ordering. Use the verified
 // description to distinguish still figures from motion in similar palettes.
 export function sceneEnergy(art: WebArtwork) {
-  const observation = art.visualEvidenceUnavailable ? "" : art.visualEvidence?.observation ?? "";
-  const text = observation.split(/[，。；,.;]/u).filter(t => !/未见|没有|不见|无法|疑似|不确定/u.test(t)).join(" ");
+  const text = reviewedObservation(art);
   const moving = /奔跑|奔腾|翻卷|翻涌|冲击|激浪|巨浪|风暴|高举|挥动|飞溅|起舞|舞蹈|舞动|跳跃|追逐|扭动|翻倒|密集人群|强烈动作|疾驰|奔向|人群围/u.test(text);
   const still = /静立|静坐|静水|平静|静止|平缓|端坐|垂首|闭目|低头|坐在|躺在|平坦|薄雾|倒影|停泊|泊岸|静物/u.test(text);
   const base = artworkOffering(art).arousal;
@@ -28,8 +28,13 @@ export function refineRhythm(catalog: Pick<WebReleaseCatalog,"artworkById">, que
   assignments: StageAssignment[], pools?: StageCandidate[][]): StageAssignment[] {
   if (!pools || assignments.length < 3 || hasExplicitArtworkOrder(query) || /《[^》]+》/u.test(query)
     || assignments.some(a => a.evidence.includes("catalog:name"))) return assignments;
-  const target = assignments.map(a => plan.stages[a.stageIndex]!.arousal);
-  if (Math.max(...target) - Math.min(...target) < .099) return assignments;
+  const stages = assignments.map(a => plan.stages[a.stageIndex]!);
+  const target = stages.map(stage => stage.arousal);
+  const accents = ["wonder", "intimacy", "valence", "tension"] as const;
+  const changing = (values: number[]) => Math.max(...values) - Math.min(...values) >= .099;
+  const paceChanges = changing(target);
+  if (!paceChanges && !accents.some(axis => changing(stages.map(stage => stage[axis])))) return assignments;
+  const offerings = new Map<string, ReturnType<typeof artworkOffering>>();
   const energies = new Map<string,number>();
   const route = assignments.slice();
   const art = (a: StageCandidate) => catalog.artworkById.get(a.artworkId)!;
@@ -37,10 +42,24 @@ export function refineRhythm(catalog: Pick<WebReleaseCatalog,"artworkById">, que
     if (!energies.has(a.artworkId)) energies.set(a.artworkId, sceneEnergy(art(a)));
     return energies.get(a.artworkId)!;
   };
-  const cost = (pos: number, candidate: StageCandidate) => {
-    let loss = .38 * Math.abs(energy(candidate) - target[pos]!);
+  const offering = (a: StageCandidate) => {
+    if (!offerings.has(a.artworkId)) offerings.set(a.artworkId, artworkOffering(art(a)));
+    return offerings.get(a.artworkId)!;
+  };
+  const cost = (pos: number, candidate: StageCandidate, withAccents: boolean) => {
+    let loss = paceChanges ? .38 * Math.abs(energy(candidate) - target[pos]!) : 0;
     for (const neighbor of [pos - 1, pos + 1]) {
-      if (!route[neighbor]) continue;
+      const adjacent = route[neighbor];
+      if (!adjacent) continue;
+      // Only deliberate turns carry weight. Flat sections are free to vary
+      // in scale, mood and distance without forcing a cut at every work.
+      if (withAccents) for (const axis of accents) {
+        const change = stages[pos]![axis] - stages[neighbor]![axis];
+        if (Math.abs(change) < .099) continue;
+        const step = offering(candidate)[axis] - offering(adjacent)[axis];
+        loss += .4 * Math.abs(change - step) + (step * Math.sign(change) < .025 ? .09 : 0);
+      }
+      if (!paceChanges) continue;
       const goal = target[pos]! - target[neighbor]!;
       const delta = energy(candidate) - energy(route[neighbor]!);
       loss += Math.abs(delta - goal) * (Math.abs(goal) >= .099 ? .82 : .28);
@@ -50,19 +69,23 @@ export function refineRhythm(catalog: Pick<WebReleaseCatalog,"artworkById">, que
   };
   // Optimize against both neighbours, always within the originally admitted
   // shortlist. Two sweeps let the end of a stage inform its preceding slots.
-  for (let pass = 0; pass < 2; pass++) {
+  // A final pass can improve the other axes without undoing the pacing.
+  for (let pass = paceChanges ? 0 : 2; pass < 3; pass++) {
+    const refine = pass === 2;
     for (let i = 0; i < route.length; i++) {
-      const pos = pass ? route.length - i - 1 : i;
+      const pos = pass === 1 ? route.length - i - 1 : i;
       const origin = assignments[pos]!;
       if (origin.evidence.some(t => t.startsWith("rule:"))) continue;
       const tags = origin.evidence.filter(t => protectedTag.test(t));
-      let best = cost(pos, route[pos]!);
+      const pacing = cost(pos, route[pos]!, false);
+      let best = refine ? cost(pos, route[pos]!, true) : pacing;
       for (const candidate of pools[origin.stageIndex] ?? []) {
         if (candidate.score < origin.score - .095 || !tags.every(t => candidate.evidence.includes(t))
           || route.some(a => a.artworkId === candidate.artworkId)) continue;
         const hand = handOf(art(candidate));
         if (hand && route.filter((a,j) => j !== pos && handOf(art(a)) === hand).length >= DEPARTMENT_HAND_CAP) continue;
-        const loss = cost(pos, candidate);
+        if (refine && paceChanges && cost(pos, candidate, false) > pacing + .025) continue;
+        const loss = cost(pos, candidate, refine);
         if (loss + .035 >= best) continue;
         best = loss;
         route[pos] = { ...candidate, stageIndex: origin.stageIndex, evidence: [...candidate.evidence, "rule:rhythm"] };
