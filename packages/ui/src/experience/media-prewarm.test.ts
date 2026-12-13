@@ -104,10 +104,20 @@ test("prewarmed walls use the same responsive candidate as the visible room", ()
   assert.equal(roomImageCandidate("/artwork?releaseVersion=new", 390, 1), "/artwork?releaseVersion=new");
 });
 
-test("quick walking prepares one more preview after the next room only on normal connections", () => {
+test("forward previews precede the next wall only on normal connections", () => {
   const options = { lookahead: "third", reducedMotion: true, mouseMotion: false };
   const list = (connection = {}) => adjacentWarmUrls({previewUrl:"next", backgroundUrl:"wall"}, {previewUrl:"back"}, {...options, connection});
-  assert.deepEqual(list(), ["next","wall","third","back"]);
+  assert.deepEqual(list(), ["next","third","wall","back"]);
   assert.deepEqual(list({effectiveType:"3g"}), ["next"]);
   assert.deepEqual(list({saveData:true}), []);
+});
+
+test("a late wall does not stall the next paintings or start decorative transfers", () => {
+  const list = (connection = {}) => adjacentWarmUrls(next, previous, {
+    ...motion, lookahead: "third", wallPending: true, connection,
+  });
+  assert.deepEqual(list(), [next.previewUrl, "third"]);
+  assert.deepEqual(list({ effectiveType: "3g" }), [next.previewUrl]);
+  assert.deepEqual(list({ effectiveType: "2g" }), []);
+  assert.deepEqual(list({ saveData: true }), []);
 });

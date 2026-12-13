@@ -22,6 +22,17 @@ export function sceneEnergy(art: WebArtwork) {
   return .09 + base * .72;
 }
 
+// A distant vista and an unusual event can both draw the eye. Mere open
+// framing is much less informative when every work is a landscape.
+export function sceneWonder(art: WebArtwork, base = artworkOffering(art).wonder) {
+  const text = reviewedObservation(art);
+  if (!text) return base;
+  const spectacle = /彩虹|闪电|雷电|瀑布|巨浪|翻卷|喷发|飞瀑|风暴|极光|星空|彗星|光环|金光|霞光|奇异|神话|幻想|飞翔|翅膀|高耸|陡峭|峭壁|悬崖/u.test(text);
+  const depth = /俯瞰|仰视|峡谷|远景|远方|远山|层叠|山峦|地平线|天际线|延伸至远|通向远/u.test(text);
+  const quiet = /平静|静止|平缓|平坦|空白|单色|轮廓线|素描|简略|低头|垂首|静坐/u.test(text);
+  return Math.max(0, Math.min(1, base * .72 + .085 + (spectacle ? .21 : 0) + (depth ? .075 : 0) - (quiet ? .085 : 0)));
+}
+
 const protectedTag = /^(?:motif|focus|subject|medium|reviewed-focus|stage-subject|stage-space|stage-light|catalog):/u;
 
 export function refineRhythm(catalog: Pick<WebReleaseCatalog,"artworkById">, query: string, plan: CurationIntentPlan,
@@ -43,7 +54,11 @@ export function refineRhythm(catalog: Pick<WebReleaseCatalog,"artworkById">, que
     return energies.get(a.artworkId)!;
   };
   const offering = (a: StageCandidate) => {
-    if (!offerings.has(a.artworkId)) offerings.set(a.artworkId, artworkOffering(art(a)));
+    if (!offerings.has(a.artworkId)) {
+      const work = art(a);
+      const offered = artworkOffering(work);
+      offerings.set(a.artworkId, { ...offered, wonder: sceneWonder(work, offered.wonder) });
+    }
     return offerings.get(a.artworkId)!;
   };
   const cost = (pos: number, candidate: StageCandidate, withAccents: boolean) => {
@@ -57,7 +72,8 @@ export function refineRhythm(catalog: Pick<WebReleaseCatalog,"artworkById">, que
         const change = stages[pos]![axis] - stages[neighbor]![axis];
         if (Math.abs(change) < .099) continue;
         const step = offering(candidate)[axis] - offering(adjacent)[axis];
-        loss += .4 * Math.abs(change - step) + (step * Math.sign(change) < .025 ? .09 : 0);
+        const reversal = step * Math.sign(change) < .025;
+        loss += .4 * Math.abs(change - step) + (reversal ? .09 : 0);
       }
       if (!paceChanges) continue;
       const goal = target[pos]! - target[neighbor]!;

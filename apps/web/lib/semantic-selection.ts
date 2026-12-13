@@ -140,12 +140,18 @@ export function selectForCurationStages(input: {
   const riverBank = prefersRiverBank(query) && !intent.subjects.includes("sea") && !intent.excludedSubjects.includes("water");
   const morningRiverBank = riverBank && mentionsMorning(query);
   const forest = intent.subjects.includes("forest") && !intent.alternativeSubjects;
+  // The broad forest subject also covers isolated trees. Only require
+  // woods as a setting when the visitor actually describes being in them.
+  const woodland = forest && /森林|林间|林中|树林|林地|林深|\b(?:forest|woods|woodland)\b/iu.test(query);
   const motifs = input.wordBoundaryPools && experiment?.variant === "observation" && !intent.artists.length
     && !intent.artworkTitles?.length && !eligible.some(a => exactName(a, query)) ? visualMotifs(query) : undefined;
   const humanAction = motifs && /(?:画[中里]|想看|看见|幅|件)有人(?:在|正|骑|坐|跳|走|跑)/u.test(query) && !/不要人|不想看人|没有人/u.test(query);
-  const candidates = eligible.map((artwork) => ({ artwork, details: input.directed && !motifs?.joint.length ? [] : motifs?.(artwork) ?? [], offering: artworkOffering(artwork),
-    riverFit: riverBank && reviewedLandscapeFocus(artwork, "riverbank"), evening: morningRiverBank && depictsEvening(artwork),
-    forestFit: forest && reviewedLandscapeFocus(artwork, "forest") }));
+  const candidates = eligible.map(artwork => {
+    const details = input.directed && !motifs?.joint.length ? [] : motifs?.(artwork) ?? [];
+    return { artwork, details, support: motifs?.strength(artwork, details) ?? 0, offering: artworkOffering(artwork),
+      riverFit: riverBank && reviewedLandscapeFocus(artwork, "riverbank"), evening: morningRiverBank && depictsEvening(artwork),
+      forestFit: forest && reviewedLandscapeFocus(artwork, "forest") };
+  });
   const joint = motifs?.joint ?? [];
   const ranked = plan.stages.map((stage, stageIndex) => {
     const visible = input.directed && directedObservation(stage.label);
@@ -164,7 +170,7 @@ export function selectForCurationStages(input: {
     };
     const museum = experiment && candidates.map(({ artwork }) => ({ artworkId: artwork.id, museumCosine: similarity(artwork.id) }));
     const emphasized = experiment && museum && stageVectorContributions(museum, queries[stageIndex], experiment);
-    return candidates.map(({ artwork, details, offering, riverFit, evening, forestFit }, index) => {
+    return candidates.map(({ artwork, details, support, offering, riverFit, evening, forestFit }, index) => {
     const vectorScore = museum ? museum[index]!.museumCosine : similarity(artwork.id);
     const vectorContribution = emphasized ? emphasized[index]! : vectorScore * MUSEUM_VECTOR_WEIGHT;
     const affectFit = stageFit(offering, stage);
@@ -202,8 +208,12 @@ export function selectForCurationStages(input: {
     // Reward combined details in one verified image, including on a rules-only route.
     const complete = joint.length >= 2 && joint.every(key => details.includes(key));
     const objects = details.includes("still-life") && visual?.facts.stillLife === "present";
-    const detailFit = (details.length ? .17 + .14 * Math.min(2, details.length - 1) : 0)
+    // An accessory (e.g. bright sky) should not displace a requested
+    // setting when both appear in the same viewing wish.
+    const missingSetting = (riverBank && !riverFit) || (woodland && !forestFit);
+    const detailEvidence = (details.length ? .24 + support + .14 * Math.min(2, details.length - 1) : 0)
       + (complete ? .28 : 0) + (objects ? .21 : 0);
+    const detailFit = missingSetting ? Math.min(.12, detailEvidence) : detailEvidence;
     const stageDetail = visible && visible.test(reviewedObservation(artwork));
     const score = (stageDetail ? .5 : 0) + detailFit - (humanAction && visual?.facts.people === "absent" ? .5 : 0) + (input.wordBoundaryPools ? 0 : phraseScores?.get(artwork.id) ?? 0) + vectorContribution + affectFit * AFFECT_WEIGHT + Math.min(2, matched.length) * 0.04 + architectureFocus - (enclosedConflict ? 0.12 : 0)
       + Math.min(0.16, detailedFocus.length * 0.1) + subjectFit * 0.12 + (openFit ? 0.12 : 0) + (warmFit ? .24 : 0)

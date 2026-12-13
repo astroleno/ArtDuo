@@ -93,11 +93,43 @@ test("an early viewing wish warms only static scripts before submission", async 
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "connection", { value:{ saveData:false, effectiveType:"4g" } });
   });
-  await page.goto("/");
-  const built = await page.locator('script[src*="static/chunks/app/page-"]').count();
+  const response = await page.goto("/");
+  // Next can remove its bootstrap tags during hydration.
+  const built = /static\/chunks\/app\/page-[a-f0-9]+\.js/.test(await response!.text());
   test.skip(!built, "Only production builds publish hashed route bundles");
+  await expect(page.getByRole("button", { name:"我的长廊" })).toBeEnabled();
   page.on("request", request => requests.push(request.url()));
-  await page.locator("#experience-query").fill("quiet");
+  await page.locator("#experience-query").focus();
   await expect.poll(() => requests.some(url => /\/immersive\/page-[a-f0-9]+\.js/.test(url))).toBe(true);
+  await page.locator("#experience-query").fill("quiet");
   expect(requests.filter(url => url.includes("quiet") || /\/gallery\/local|\/api\/curat/.test(url))).toEqual([]);
+});
+
+test("a late gallery wall does not hold up the third painting", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "connection", { value:{ saveData:false, effectiveType:"4g" } });
+  });
+  let release!: () => void;
+  let delayed = false;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/artduo-gallery/lighting/**", async route => {
+    delayed = true;
+    await gate;
+    await route.continue();
+  });
+  const previews = new Set<string>();
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (url.pathname.includes("/artduo-artwork/") && url.searchParams.has("previewVersion")) previews.add(url.pathname);
+  });
+  try {
+    await page.goto("/gallery/local/immersive?view=experience&recipeVersion=experience-v1&phase=preface&query=quiet",
+      { waitUntil: "domcontentloaded" });
+    await expect.poll(() => delayed).toBe(true);
+    await page.getByRole("button", { name:"进入展厅" }).click();
+    await expect.poll(() => previews.size, { timeout: 15_000 }).toBe(3);
+    await expect(page.getByRole("button", { name:/第 1 件/ })).toBeVisible();
+  } finally {
+    release();
+  }
 });

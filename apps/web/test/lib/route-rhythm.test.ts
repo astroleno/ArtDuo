@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { quickRoute } from "../../lib/quick-route";
 import type { WebArtwork } from "../../lib/release-catalog";
-import { refineRhythm } from "../../lib/route-rhythm";
+import { refineRhythm, sceneWonder } from "../../lib/route-rhythm";
 
 test("a quiet route can open out in scale without dropping pinned subjects", () => {
   const plan = quickRoute("来八幅画，从巨浪走到宁静的湖面。")!;
@@ -23,4 +23,14 @@ test("a quiet route can open out in scale without dropping pinned subjects", () 
   assert.equal(refineRhythm({ artworkById }, "慢慢看", plan, route, [[],[slot("d",1,[])],[]]), route);
   route[1]!.evidence.push("rule:anchor");
   assert.equal(refineRhythm({ artworkById }, "慢慢看", plan, route, pools), route);
+});
+
+test("wonder responds to verified scale and events, ignoring uncertain claims", () => {
+  const view = (observation:string, imageUrl = "view") => sceneWonder({
+    id:"w", imageUrl, visualEvidence:{ artworkId:"w", imagePath:"view", reviewer:"local-image-review",
+      imageSha256:"sha256:"+"2".repeat(64), observation },
+  } as unknown as WebArtwork, .5);
+  assert.ok(view("陡峭山崖上有瀑布，远处峡谷延伸至远方。") > view("平坦草地，远处水平线。"));
+  assert.equal(view("小河穿村而过，无法确认峡谷或瀑布。"), view("小河穿村而过。"));
+  assert.equal(view("陡峭的峡谷。", "different"), .5);
 });
