@@ -38,3 +38,34 @@ test("a cold gallery navigation starts both first images before the preface scri
   expect(new Set(pictures).size).toBe(2);
   await expect(page.locator('link[rel=preload][as=image][imagesrcset*="artduo-gallery"]')).toHaveCount(1);
 });
+
+test("an early viewing wish survives delayed scripts, hydration and blur", async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/*.js*", async route => {
+    await gate;
+    await route.continue();
+  });
+  const input = page.locator("#experience-query");
+  const gallery = page.getByRole("button", { name:"我的长廊" });
+  const wish = "从月光走到热闹的人群";
+  try {
+    await page.goto("/", { waitUntil:"commit" });
+    await expect(gallery).toBeDisabled();
+    await input.fill(wish);
+    await expect(input).toHaveValue(wish);
+  } finally {
+    release();
+  }
+  await expect(gallery).toBeEnabled({timeout:30_000});
+  await input.blur();
+  await expect(input).toHaveValue(wish);
+  await page.route("**/gallery/local/immersive?*", route => {
+    const url = new URL(route.request().url());
+    url.searchParams.set("recipeVersion", "experience-v1");
+    return route.continue({url:url.href});
+  });
+  await page.locator(".experience-enter").click();
+  await expect(page.getByRole("button",{ name:"进入展厅" })).toBeVisible();
+  await expect.poll(() => new URL(page.url()).searchParams.get("query")).toBe(wish);
+});
