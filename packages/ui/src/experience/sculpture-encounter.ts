@@ -32,7 +32,14 @@ export function requestsSculpture(query: string) {
 function requestedWorks(query: string, works: SculptureWork[]) {
   const named = works.filter(w => w.title && query.includes(w.title.split(" · ")[0]!));
   if (named.length) return named;
-  if (/衣褶|褶皱|裙褶|布料/u.test(query)) query += " 衣纹 drapery";
+  // A broad word like “人物” should not dilute a concrete request for
+  // folds or music. Partial matches remain available for other subjects.
+  const specific = [
+    ...(/衣纹|衣褶|褶皱|裙褶|布料|垂坠|\b(?:drapery|fabric folds?)\b/iu.test(query) ? THEME_TAGS.drapery : []),
+    ...(/乐器|音乐|演奏|钢琴|琴弦|小提琴|\b(?:music|piano|violin)\b/iu.test(query) ? THEME_TAGS.music : []),
+  ];
+  const focused = works.filter(w => w.tags?.some(t => specific.includes(t.trim().toLowerCase())));
+  if (focused.length) return focused;
   const preferred = works.filter(w => w.tags?.some(t => t.length >= 2 && query.toLowerCase().includes(t.toLowerCase())));
   return preferred.length ? preferred : works;
 }

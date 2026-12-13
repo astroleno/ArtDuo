@@ -20,6 +20,7 @@ import { useViewingObservation, useViewingSession } from "./use-viewing-session"
 import { useIdleChrome } from "./use-idle-chrome";
 import { roomLightMood } from "./room-lighting";
 import { useInteractionPreferences } from "./interaction-preferences";
+import { experiencePrewarm, type ConnectionHint } from "./media-prewarm";
 import { preloadFirstRoom } from "./room-assets";
 import { useKeepsakeController, type HandwritingProvider } from "./handwritten-keepsake";
 import { useSculptureEncounter } from "./use-sculpture-encounter";
@@ -146,6 +147,20 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
   const flushObservation = useViewingObservation({ controller: viewing, state, snapshot, readyUnitId, readingOpen,
     paused: Boolean(padOpen) || encounterActive || sculptureWorks.length > 0 && !encounter.value });
   const pace = observedPace(viewing.session);
+  // The high-priority first room has already been requested by the server.
+  // Use reading time for one low-priority preview, never a second wall.
+  const secondPreview = state.act === "preface" && viewing.hydrated ? snapshot.units[1]?.media.previewUrl : undefined;
+  useEffect(() => {
+    if (!secondPreview) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      const connection = (navigator as Navigator & { connection?: ConnectionHint }).connection;
+      if (document.hidden || !navigator.onLine || connection?.saveData
+        || ["slow-2g","2g","3g"].includes(connection?.effectiveType ?? "")) return;
+      void experiencePrewarm.warm(secondPreview, controller.signal);
+    }, 220);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [secondPreview]);
   const previousUnitRef = useRef(state.unitId);
   const firstWalkMarkedRef = useRef(false);
   const positionKey = `${state.act}:${state.unitId ?? ""}:${state.lastUnitId ?? ""}:${viewing.session.order.join(",")}`;

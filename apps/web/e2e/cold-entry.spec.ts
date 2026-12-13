@@ -69,3 +69,21 @@ test("an early viewing wish survives delayed scripts, hydration and blur", async
   await expect(page.getByRole("button",{ name:"进入展厅" })).toBeVisible();
   await expect.poll(() => new URL(page.url()).searchParams.get("query")).toBe(wish);
 });
+
+for (const saveData of [false, true]) {
+  test(`preface requests only the next artwork in advance (saveData=${saveData})`, async ({page}) => {
+    await page.addInitScript(saveData => {
+      Object.defineProperty(navigator,"connection",{ configurable:true, value:{saveData,effectiveType:"4g"} });
+    },saveData);
+    const previews = new Set<string>();
+    page.on("request", request => {
+      const url = new URL(request.url());
+      if (url.pathname.includes("/artduo-artwork/") && url.searchParams.has("previewVersion")) previews.add(url.pathname);
+    });
+    await page.goto("/gallery/local/immersive?view=experience&recipeVersion=experience-v1&phase=preface&query=quiet");
+    await expect(page.getByRole("button",{name:"进入展厅"})).toBeEnabled();
+    if (!saveData) await expect.poll(() => previews.size).toBe(2);
+    await page.waitForTimeout(750);
+    expect(previews.size).toBe(saveData ? 1 : 2);
+  });
+}
