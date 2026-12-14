@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { appPath, ARTWORK_SOURCE_LABELS } from "@artduo/contracts";
 
-import { saveArtworkMemory } from "./artwork-memories";
+import { readArtworkMemories, saveArtworkMemory } from "./artwork-memories";
 import { ArtworkStrip } from "./artwork-strip";
 import { createShareCard, downloadShareCard } from "./share-card";
 import type { ExperienceUnit, NarrativeBlock } from "./types";
@@ -32,13 +32,29 @@ export function Closing({ closing, omittedUnitCount, lastUnit, units, originalNo
   const [shareState, setShareState] = useState<"idle" | "generating" | "ready" | "failed">("idle");
   const [picked, setPicked] = useState(lastUnit?.exhibition.unitId);
   const selected = units?.find(unit => unit.exhibition.unitId === picked) ?? lastUnit;
-  const [note, setNote] = useState(originalNote ?? "");
+  // Drafts use the same exhibition/work identity as saved memories. Switching
+  // the selected image must never carry another painting's note into a save.
+  const memoryId = JSON.stringify([exhibitionId, selected?.artwork.id]);
+  const [notes, setNotes] = useState(() => new Map<string, string>());
+  const note = notes.get(memoryId) ?? originalNote ?? "";
+  useEffect(() => {
+    if (!exhibitionId || !units?.length) return;
+    try {
+      const ids = new Set(units.map(unit => JSON.stringify([exhibitionId, unit.artwork.id])));
+      const existing = readArtworkMemories(localStorage).filter(item => ids.has(item.id));
+      if (existing.length) setNotes(drafts => {
+        const next = new Map(drafts);
+        for (const item of existing) if (!next.has(item.id)) next.set(item.id, item.note);
+        return next;
+      });
+    } catch { /* Storage may be disabled. Keep in-memory editing and card export available. */ }
+  }, [exhibitionId, units]);
   const [saved, setSaved] = useState<"idle" | "saved" | "failed">("idle");
   function changed() { setSaved("idle"); setShareState("idle"); setCopied(false); }
   function save() {
     if (!selected || !exhibitionId || !memoryHref) return;
     try {
-      saveArtworkMemory(localStorage, { id: JSON.stringify([exhibitionId, selected.artwork.id]), title: selected.artwork.metadata.title,
+      saveArtworkMemory(localStorage, { id: memoryId, title: selected.artwork.metadata.title,
         note: note.trim(), detail: selected.closingObservation?.text, image: selected.media.previewUrl, href: memoryHref(selected.exhibition.unitId), savedAt: Date.now() });
       setSaved("saved");
     } catch { setSaved("failed"); }
@@ -135,7 +151,11 @@ export function Closing({ closing, omittedUnitCount, lastUnit, units, originalNo
       {units.length > 1 ? <ArtworkStrip units={units} current={selected?.exhibition.unitId ?? ""} onSelect={unit => {
         setPicked(unit.exhibition.unitId); onPick?.(unit.exhibition.unitId); changed();
       }} /> : null}
-      <label>写给此刻的自己<textarea maxLength={240} rows={2} value={note} onChange={event => { setNote(event.target.value); changed(); }} /></label>
+      <label>写给此刻的自己<textarea maxLength={240} rows={2} value={note} onChange={event => {
+        const value = event.target.value;
+        setNotes(drafts => new Map(drafts).set(memoryId, value));
+        changed();
+      }} /></label>
       <button type="button" onClick={save}>留在我的长廊</button>
       <small role="status">{saved === "saved" ? "已保存，可从入口打开我的长廊。" : saved === "failed" ? "本设备暂时无法保存，可以导出分享图。" : "留念仅保存在当前浏览器。"}</small>
       {saved === "saved" ? <a className="memory-open" href={appPath("/memories")}>打开我的长廊</a> : null}
