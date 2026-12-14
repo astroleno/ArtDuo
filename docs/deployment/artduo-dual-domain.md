@@ -1,8 +1,16 @@
 # ArtDuo 双域名部署
 
-## 2026-12-13 现行入口
+## 2026-12-14 现行入口
 
 主站为 [aitoshuu.art/ArtDuo](https://aitoshuu.art/ArtDuo)，腾讯源站使用 `/opt/artduo/current` 与本机 3240 端口。两个旧域名的首页现已 308 跳转到主站，原展深链与 `/ArtDuo/memories` 仍需在旧域名下工作，供用户在原浏览器找回留念。请保留这两条同源访问路径。来源配置为 `ARTDUO_PUBLIC_ORIGIN=https://aitoshuu.me` 和 `ARTDUO_PUBLIC_ORIGINS=https://tongye.me,https://aitoshuu.art`，手写服务继续检查请求的实际 Host。后续发布应先核对服务器实时配置、系统盘空间和[互动馆藏的来源及上一版恢复记录](../verification/artduo-brushes-2026-12-11/README.md)。
+
+### 2026-12-14 散场换画与留念
+
+开发提交 `4657ce1`，发布提交 `1c475f1`，腾讯当前目录 `/opt/artduo/releases/20261214-memory-1c475f1`，构建号 `SNZXt5grfVnYlPfTxiC-y`。仅更改散场留念组件及回归用例。两幅画各自保存后，切回第一幅再保存可能把第二幅的文字写进第一幅。现按同一展览、同一作品的既有键隔离草稿，重访时恢复已保存的文字。沿用原有存储格式，无法还原此前已经被覆盖的文字。
+
+本机 UI 类型检查及 174 项测试通过。390 像素宽 Chromium 触控模拟在独立组件页面复现覆盖，修复后检查了交替保存、空草稿、刷新恢复及存储不可用时的编辑。源站在 3246 独立验证，再切换到 3240。核对 901 个源码清单条目、964 个数据条目，739 件作品的图片、深度图和预览均通过，观察索引校验和本地语义模型预热通过。三域首页、长廊、散场、健康及新旧构建清单共 18 项符合预期。散场检查采用 `experience-v1` 和 `quiet`，无在线生成调用。
+
+如需回退，先确认当前指针仍指向本次发布，再原子切回 `/opt/artduo/releases/20261213-tide`，重启 `artduo-web` 与 `artduo-handwriting`，检查构建号 `UG5k9GPpibzZNl9JGDWWo` 及健康状态。保留实时账本和手写队列。本次切换前已在停写时复核状态，备份位于 `/var/backups/artduo/20261214-memory-1c475f1`，核对 `snapshot.sha256` 和 `RESTORE.txt` 后方可在独立位置恢复。公网路由和服务配置保持原样。
 
 ### 2026-12-13 历史版本清理、画面关系与连续换画
 
