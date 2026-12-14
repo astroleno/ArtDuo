@@ -71,3 +71,29 @@ test("server-rendered memory controls do not accept a choice before the browser 
   await page.goto("/");
   await expect(page.getByRole("button", { name: "我的长廊" })).toBeDisabled();
 });
+
+test("closing notes stay with the selected artwork across edits and revisits", async ({ page }) => {
+  await page.goto("/gallery/local/immersive?view=experience&recipeVersion=experience-v1&phase=closing&query=quiet");
+  const choices = page.locator(".artduo-memory-composer .artduo-artwork-strip button");
+  const note = page.getByLabel("写给此刻的自己");
+  const save = page.getByRole("button", { name: "留在我的长廊" });
+  await choices.first().click();
+  await note.fill("第一件的留念");
+  await save.click();
+  await choices.nth(1).click();
+  await expect(note).toHaveValue("quiet");
+  await note.fill("第二件的留念");
+  await save.click();
+  await choices.first().click();
+  await expect(note).toHaveValue("第一件的留念");
+  await note.fill("");
+  await choices.nth(1).click();
+  await expect(note).toHaveValue("第二件的留念");
+  await choices.first().click();
+  await expect(note).toHaveValue("");
+  await page.reload();
+  await choices.nth(1).click();
+  await expect(note).toHaveValue("第二件的留念");
+  await choices.first().click();
+  await expect(note).toHaveValue("第一件的留念");
+});
