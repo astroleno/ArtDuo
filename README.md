@@ -1,26 +1,29 @@
 # ArtDuo
 
-## 公网部署规则
+[进入展厅](https://aitoshuu.art/ArtDuo) · [我的长廊](https://aitoshuu.art/ArtDuo/memories) · [健康检查](https://aitoshuu.art/ArtDuo/api/health)
 
-正式入口：[tongye.me/ArtDuo](https://tongye.me/ArtDuo) · [aitoshuu.me/ArtDuo](https://aitoshuu.me/ArtDuo)。
+输入一句心情，进入四幕展览，阅读展签和作品讲解，散场后可以留下纪念并重访。画室、雕塑侧厅和手写卡是可选体验。V2 已交付策展会话、讲解和沉浸观展。早期 PRD 的多轮 AI 对话未纳入现行 V2 验收范围。
 
-1. **固定分工**：两个主域名的 DNS、HTTPS 证书和公网入口保留在阿里云 `47.103.120.24`；这 9 个项目的应用或静态源站统一在腾讯云上海 `122.51.59.89`。阿里按项目路径反向代理，浏览器保留当前访问域名；不得把访客跳到服务器 IP、`aitoshuu.art` 或另一个主域名。
-2. **路径约定**：`/ArtDuo`、`/SonoScope`、`/FamilyTree`、`/Focuence`、`/OutSet`、`/CordIndex`、`/CoScroll`、`/LuBirth`、`/InfiDao` 是唯一正式大小写。纯小写和其他大小混写用 308 在同域归一；只改项目名前缀，保留子路径大小写、编码和完整查询参数。末尾斜杠沿用各项目路由约定；缺失静态资源返回真实 404。
-3. **域名与代理**：链接、接口、canonical 和 OG URL（若有）使用当前公网域名。入口覆盖传入的代理头；源站只信任受控网关的原始域名和客户端地址。跨云 HTTPS 校验真实证书与 SNI，不能关闭证书验证。Cookie、浏览器存储和离线缓存继续按域名隔离；流式接口关闭代理缓存与缓冲。
-4. **项目范围**：只调整本项目的源站目录、服务和精确路由，保留两个首页、其他项目、DNS、证书续期及安全规则。服务器迁移不改变网站名称、个人网站属性和页面内容。COS/CDN 使用已有不可变版本前缀，保留 MIME、编码、CORS、缓存和音频 Range；密钥、私有环境、数据库、日志及临时传输包不得进入 Git 或公开目录。
-5. **发布顺序**：从已确认的源码或线上冻结版本生成产物，记录源码提交、release ID 和 SHA-256；先上传并逐文件核对腾讯候选，验证依赖与健康状态，再原子切换本项目版本链接或网关 include。共享 Nginx 修改前重新读取现网、备份受影响文件，通过 `nginx -t` 后才重载，保留可用回滚版本，不能覆盖并行维护。
-6. **验收与交付**：两个域名分别检查正式、小写、大小混写入口、深层页面、查询参数、版本标记、JS/CSS 与项目关键功能，核实最终地址仍在本站，并确认请求实际到达腾讯。邻站和首页必须回归；新功能按本项目测试要求验收。清理本轮测试服务、临时访问凭据及传输包，记录实际未测项；仅将本轮相关文件 commit、push，核对远端提交后交付。
+## 当前版本与验证
 
-腾讯源站使用 `/etc/artduo/tencent-artduo.locations.conf`，Node 后台监听本机 `3240`；阿里只代理本项目入口。既有发布目录和语义模型、手写后台配置按本项目部署文档维护。
+- 2026-12-14 核验的数据版本为 `2026-11-19-open-gap-739`，838 条记录，739 件可展作品。另有 18 件雕塑和 12 张互动底图。
+- 开发分支为 `codex/artduo-v2-vector-smoke`，发布分支为 `codex/artduo-memory-gallery-release`。历史分支 `main` 仍为 V1。
+- 新副本需要单独恢复模型、馆藏和回归材料。先按[数据恢复与检查](docs/reviews/2026-12-14-artduo-verification.md#在新副本恢复)准备，再运行下方命令。常规测试 727 项通过，另有 3 项恢复测试。
+- 已检查手机尺寸与触控模拟。独立观众盲评、实体设备验收、复杂请求时延及偶发换画慢仍待复核。见[收尾复核](docs/reviews/2026-12-14-artduo-verification.md)。
 
-本节为当前公网部署约定。旧文档或工具草案若仍把活动源站写成阿里，应按本节腾讯源站架构审阅后使用，不得直接覆盖现网。
+## 公网与数据安全
 
+主站为 `https://aitoshuu.art/ArtDuo`。两个旧域 `aitoshuu.me` 和 `tongye.me` 的项目首页通过 308 转到主站。旧域的原展深链和 `/ArtDuo/memories` 必须保留同源访问，供用户找回本机数据。不要整站重定向。
 
-ArtDuo is an AI-assisted emotional art curation project. The current active work is the V2 rebuild: a release-backed, contract-driven application that turns a short visitor intent into a browsable artwork gallery and detail pages.
+腾讯源站使用 `/opt/artduo/current` 和回环端口 3240。已有公网路由时只更新本项目源站，保留证书校验、请求来源检查、持久数据和回退目录。不要公开应用端口、环境密钥、账本、日志或私人任务。现行配置与回退以[最近发布记录](docs/deployment/artduo-dual-domain.md)顶部为准，旧版部署说明仅供追溯。
+
+## Historical Phase 1 notes
+
+The following snapshot describes the early release only. Use the version and validation notes above for production.
 
 The legacy `frontend/` app is kept as donor/reference material. New runtime work lives under `apps/` and shared packages live under `packages/`.
 
-## Current Status
+### Initial thin slice
 
 V2 Phase 1 is closed as a product thin slice.
 
@@ -54,7 +57,7 @@ Run the V2 web app:
 pnpm --filter @artduo/web dev -- -p 3210 -H 127.0.0.1
 ```
 
-To enable the evaluated DeepSeek artwork-introduction path, configure these server-only variables in `.env`:
+The original provider example below is historical. For the deployed provider check the private server configuration. Keep developer settings in `.env`:
 
 ```dotenv
 DEEPSEEK_BASE_URL=https://api.deepseek.com
@@ -70,7 +73,7 @@ Open:
 http://127.0.0.1:3210
 ```
 
-Run the full Phase 1 gate:
+Run the full preflight after restoring data:
 
 ```bash
 pnpm preflight:check
@@ -132,9 +135,11 @@ reference/    External and donor references
 
 ## Planning Documents
 
+Start with the [current verification and recovery guide](docs/reviews/2026-12-14-artduo-verification.md).
+
 - Main V2 plan: `docs/plans/artduo-v2-lightweight-rebuild-plan.md`
 - Collection runbook: `docs/plans/artduo-v2-artwork-collection-runbook.md`
-- Next continuation plan: `docs/plans/artduo-v2-phase2-continuation-plan.md`
+- Historical continuation plan: `docs/plans/artduo-v2-phase2-continuation-plan.md`
 - Roadmap: `docs/roadmaps/artduo-v2-three-phase-roadmap.md`
 - Shared contracts/API spec: `docs/specs/artduo-v2-shared-contracts-and-api.md`
 - UX state matrix: `docs/specs/artduo-v2-ux-flow-and-state-matrix.md`
@@ -164,9 +169,9 @@ Known deferral:
 
 ### Phase 2: Curation Core Experience
 
-Status: next.
+Status: curation sessions, streaming and artwork explanations are live.
 
-Goal:
+Original goals:
 
 - Add `v0.2` session, explanation, and event contracts.
 - Add curation session APIs and artwork explanation APIs.
@@ -177,16 +182,16 @@ See `docs/plans/artduo-v2-phase2-continuation-plan.md` before continuing work.
 
 ### Phase 3: Immersive Productization
 
-Status: planned.
+Status: the immersive gallery and transitions are live. Device acceptance remains open.
 
-Goal:
+Original goals:
 
 - Restore immersive gallery routes and transitions after Phase 2 state/session contracts are stable.
 - Add dynamic media, transition registry, SSE enhancement, metrics, and fallback behavior.
 
 ## Git Hygiene
 
-The current Phase 1 closeout should be committed as reviewable slices:
+Historical Phase 1 delivery groups included the following items.
 
 1. Data/release artifacts for `2026-04-25-curation-b`.
 2. Product thin slice under `apps/web`.

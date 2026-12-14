@@ -1,0 +1,21 @@
+{
+  "runtime": {
+    "data/releases/2026-11-19-open-gap-739": "f7ba0d5df5b991ee391a6ed535287d66929881feca4227d15e3375328fae784e",
+    ".cache/artduo-models/Xenova/multilingual-e5-small/761b726dd34fb83930e26aab4e9ac3899aa1fa78": "521921dbb21ea9bc785c91b8b959f23c994cb6059ec61907d8801289534b6148"
+  },
+  "tests": {
+    "data/releases/2026-10-13-quality": "77ca27a75684775fa57d7004fd5a0163f96d28a702352d05b77a52776edbf588",
+    "data/releases/2026-10-14-semantic": "efbb67641e43c12b7ef834aa65e2c4e5c3c1860cafdc92223a9a5806a5f17f9e",
+    "data/releases/2026-10-15-experience": "76e287c0cbc58ecbc49c2f2cfed3f7232e72446dbae620e929ff129a3af143e7",
+    "data/releases/2026-10-21-verified-partial": "c1740d814077202a687e715a8df6bef18ed23732f9cafaa7925fdd915ea9ad34",
+    "data/releases/2026-10-21-verified-public-url": "4f332ac2e3a1f761eff2bff1d1f47f9424524233a28b48d1d561846a8b5cb66d",
+    "data/releases/2026-10-24-da3-cleaned-630": "90cf35a3fc5273b187bc6012f96f129d4393c8a7a1eee47d53cb6ab9a7284ba5",
+    "data/releases/2026-10-24-da3-curated-630": "8948f0de54a700d2d6135377302e0c3c793e85ac6b24fb67bc2489e479ba2723",
+    "data/curation/visual-reviews": "af8cd6c0f860339f72f8b85d62859fdee5c7f4e1824b71675ab7162be5043a01",
+    "data/curation/public-url-import/2026-10-21-verified-public-url/image-receipts.jsonl": "a8bda349ece4c514fe74b671446c22df07812940ec82809de7bfd54e31ffe427",
+    "data/curation/public-url-import/2026-10-21-verified-public-url/creator-credits.json": "7c5ff0db85befe8f8422af4a31d14a688772cdc4992fa67b838b447b34359993",
+    "data/sources/public-url/2026-10-21/catalogs": "7b80250853a1bcc5d0365ad11479005eafd45a6c0262b30e50616c4b9b5fbfb6",
+    "scripts/read-verified-link-snapshot.py": "176902cd2aae137129268e1a1f5e6740d5eb72cb52c74cda17b3bfd0db731f9a",
+    "scripts/read-public-url-intake.py": "d095c08a0586b0383e47e709912c9ae45628374bacab1c38c53b76e10784a2d4"
+  }
+}

@@ -17,7 +17,8 @@
   },
   "scripts": {
     "release:check": "tsx scripts/check-public-release.ts",
-    "release:prepare-media": "tsx scripts/prepare-release-previews.ts",
+    "release:restore": "node scripts/restore-release.mjs",
+    "release:prepare-media": "tsx scripts/prepare-media.ts",
     "release:public-media": "tsx scripts/build-public-media-manifest.ts",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",

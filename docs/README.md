@@ -1,5 +1,7 @@
 # ArtDuo Docs
 
+当前版本请先看[收尾复核与数据恢复](reviews/2026-12-14-artduo-verification.md)、[最新发布和回退记录](deployment/artduo-dual-domain.md)及[导览盲评材料](verification/artduo-guide-2026-12-11/README.md)。以下是历史设计与开发资料。
+
 本目录用于承接 ArtDuo V2 的正式文档，按一套轻量但可直接开工的 superpowers 流程组织：
 
 1. `docs/brainstorms/` 说明为什么做、保留什么、舍弃什么
@@ -7,7 +9,7 @@
 3. `docs/roadmaps/` 说明按什么阶段推进
 4. `docs/specs/` 说明共享协议、数据模型、状态矩阵和 schema
 
-## 当前文档
+## 设计文档
 
 - `docs/brainstorms/artduo-v2-lightweight-rebuild-requirements.md`
 - `docs/plans/artduo-v2-lightweight-rebuild-plan.md`
@@ -39,7 +41,7 @@
     本轮续作见[画作、检索与沉浸方案](plans/artduo-painting-curation-and-immersion-2026-10-06.md)与[验收记录](reviews/artduo-painting-curation-2026-10-06.md)。
 11. 最后用 `docs/roadmaps/artduo-v2-three-phase-roadmap.md` 对齐节奏和阶段边界
 
-## 当前共识
+## V2 启动时的共识
 
 - 当前项目保留在 legacy 分支，V2 在新分支上推进
 - 迁移策略采用 `parallel workspace bootstrap + strangler`
