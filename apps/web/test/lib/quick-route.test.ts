@@ -75,3 +75,28 @@ test("prefer a verified relationship over independent details in the same painti
   assert.ok(score("池塘映出树木的倒影。") > score("左侧树木，桥下有人物的倒影。"));
   assert.equal(score("池塘映出树木的倒影。", true), 0);
 });
+
+test("a complete two-stop wish is local, extra requirements still use the planner", () => {
+  const journey = quickRoute("给我五幅，先看海浪，再看安静的湖面。")!;
+  assert.equal(journey.artworkCount, 5);
+  assert.deepEqual(journey.stages.map(s => s.label), ["海浪", "沿着水岸", "安静的湖面"]);
+  assert.equal(quickRoute("先看喧闹的人群，然后看安静的画面")?.pace, "slow");
+  for (const query of ["先看夜色，再看清晨的花", "先看海浪，再看湖面，最后看夕阳", "先看海浪，再看湖面不要人", "先看夜晚，再看月夜", "先看两幅海浪，再看一幅湖面"]) {
+    assert.equal(quickRoute(query), undefined, query);
+  }
+});
+
+test("distinguish leading, pulling and riding and avoid reading arrangements into portraits", () => {
+  const find = (query: string, observation: string, stillLife = "unknown") => visualMotifs(query)({
+    id: "horse", imageUrl: "a", visualEvidence: {
+      reviewer: "local-image-review", artworkId: "horse", imagePath: "a", imageSha256: "sha256:" + "a".repeat(64),
+      observation, facts: { stillLife },
+    },
+  } as unknown as WebArtwork);
+  const query = "想看马车或牵马";
+  assert.deepEqual(find(query, "人物牵着一匹白马。"), ["leading-horse"]);
+  assert.deepEqual(find(query, "画中两匹马拉着车。"), ["carriage"]);
+  assert.deepEqual(find(query, "骑马的人身旁疑似马车。"), []);
+  assert.deepEqual(find("摆放的物件", "人物手持小物件，背景树木排列整齐。"), ["still-life"]);
+  assert.ok(find("摆放的物件", "苹果散落在盘子旁。", "present").includes("arrangement"));
+});

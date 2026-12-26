@@ -8,7 +8,7 @@ const directions = [
   [/^(?:安静的|平静的|静静的|宁静的)?(?:湖面|水面|静水|湖水|倒影)$/, "still water glassy reflections calm shore", .15, /平静.{0,6}[海水湖河]|[海水湖河]面.{0,4}平静|静水|水面.{0,6}倒影|倒映/u],
   [/^(?:翻涌的?|汹涌的?|翻滚的?|奔腾的?)?(?:大海|浪花|海浪|波涛|巨浪|风浪)$/, "rough sea large breaking waves foam spray", .81, /浪花|浪头|波涛|海浪|巨浪|白浪|浪尖|波浪|翻卷|翻涌/u],
   [/^(?:明亮|亮堂|阳光灿烂|温暖的阳光|晴朗)$/, "sunlight luminous landscape bright open sky", .45, /日光|阳光|晴朗|亮光|明亮|光照/u],
-  [/^(?:明亮又?|越来越)?(?:热闹|活泼|欢快|有活力|有动感|充满活力|热烈|活跃)(?:的人群)?$/, "lively crowd bright daylight rhythmic gestures movement", .76, /人群|聚集|飞奔|起舞|奔跑|追逐|舞蹈|疾驰|舞动|挥动|热闹|欢庆/u],
+  [/^(?:明亮又?|越来越)?(?:热闹|喧闹|活泼|欢快|有活力|有动感|充满活力|热烈|活跃)(?:的人群)?$/, "lively crowd bright daylight rhythmic gestures movement", .76, /人群|聚集|飞奔|起舞|奔跑|追逐|舞蹈|疾驰|舞动|挥动|热闹|欢庆/u],
   [/^(?:夜色|月光|月夜|夜晚)$/, "moonlight night quiet dark sky", .21, /月光|满月|月亮|夜色|夜空|夜间|月夜/u],
   [/^(?:黄昏|日落|夕阳|傍晚)$/, "sunset evening light warm horizon", .3, /黄昏|日落|夕阳|落日|晚霞|暮色/u],
 ] as const;
@@ -33,7 +33,10 @@ export function quickRoute(query: string) {
     return { ...simpleViewingPlan("想静一静")!, artworkCount, currentFeeling: feeling?.slice(0,-1) ?? "未陈述情绪" };
   }
   const portrait = /^(?:我想看|想看|看看)?人物画[，,](?:重点看|想看|关注)?(?:衣纹|衣褶|布料的垂坠|褶皱|裙褶)(?:(?:、|和|与)(?:衣纹|衣褶|布料的垂坠|褶皱|裙褶))*(?:[，,]雕塑也?可以)?$/u.test(text);
-  const journey = text.match(/^(?:我想|想要?|希望)?先?从(.{1,12}?)(?:开始|出发)?[，,]?(?:慢慢|渐渐|逐渐|再|然后|最后)?(?:走向|走到|转向|过渡到|停在|来到|到)(.{1,12}?)(?:[，,]最后(?:停在|留在)(最有活力的地方|安静的地方))?$/u);
+  // Both clauses must be fully covered by the same endpoint vocabulary.
+  // Never discard unknown modifiers, exclusions or a third stop.
+  const pair = text.match(/^(?:我想|想要?|希望)?先看(?:看)?(.{1,12}?)[，,]?(?:再|然后|最后)看(?:看)?(.{1,12})$/u);
+  const journey = pair ?? text.match(/^(?:我想|想要?|希望)?先?从(.{1,12}?)(?:开始|出发)?[，,]?(?:慢慢|渐渐|逐渐|再|然后|最后)?(?:走向|走到|转向|过渡到|停在|来到|到)(.{1,12}?)(?:[，,]最后(?:停在|留在)(最有活力的地方|安静的地方))?$/u);
   const from = journey && endpoint(journey[1]!);
   const to = journey && endpoint(journey[2]!);
   if (!portrait && (!from || !to || from === to || (journey?.[3] && ((to[2] > .6) !== journey[3].includes("活力") || to[2] === .45)))) return;
