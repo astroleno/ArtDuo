@@ -19,6 +19,8 @@ const cues: Cue[] = [
   ["sail", /船帆|桅杆|帆船|风帆|白帆|帆影|扬帆|\b(?:sails?|masts?)\b/iu, /桅杆|桅帆|船桅|帆船|三桅|船帆|帆影|扬帆|白帆|风帆|帆布船/u],
   ["folds", /衣[纹褶]|裙褶|衣服褶|褶纹|褶皱|衣袖|垂坠|\b(?:drapery|folds)\b/iu, /衣[纹褶]|褶[纹皱裥]|皱褶|褶裙|裙褶|袖褶|布褶|衣料.{0,6}垂|袍褶/u],
   ["herd", /牛群|放牛|牧牛|牛羊|奶牛|黄牛|\b(?:cows?|cattle)\b/iu, /牛群|水牛|公牛|母牛|小牛|群牛|头牛|奶牛|黄牛|牧牛|放牛|卧牛|牛羊|牛犊|牛只|牛在|牛和/u],
+  ["carriage", /马车|马拉车|\b(?:horse[- ]drawn|carriages?)\b/iu, /马车|马匹?拉[着的]?车|马匹?牵引.{0,4}车/u],
+  ["leading-horse", /牵着?(?:一匹)?马|牵引马|\bleading (?:a )?horse\b/iu, /牵着?(?:[一两]匹)?[白黑棕]?马|牵引马|牵[着住]?.{0,3}马缰/u],
   ["rider", /骑[乘马士手]|马背|\b(?:riders?|riding)\b/iu, /骑[乘马手士]|马背|跨坐.{0,5}马|乘马|坐骑|骑在/u],
   ["boat", /小船|渔船|舟船|船只|渡船|\bboats?\b/iu, /小舟|木船|船只|渔船|船帆|帆船|小船|轮船|渡船|船头/u],
   ["birds", /水鸟|飞鸟|鸟群|群鸟|\bbirds?\b/iu, /水鸟|飞鸟|鸟群|群鸟|鸟飞|飞雁|白鹭|鸥鸟|海鸥/u],
@@ -35,6 +37,7 @@ const cues: Cue[] = [
   ["rest", /歇息|歇着|躺卧|躺着|\b(?:resting|reclining)\b/iu, /坐[在着于姿]|端坐|坐下|席地|坐靠|坐到|围坐|倚坐|斜倚|静坐|坐像|躺|卧[于在姿]|睡眠|歇息/u],
   ["gesture", /奔跑|扭转|舞动|跳舞|动作幅度|运动感|\b(?:running|dancing)\b/iu, /奔跑|奔向|奔走|跳舞|舞蹈|起舞|跳跃|挥动|舞动|扭[动转身]|转身|跃起|扬起|抬臂|举起|高举/u],
   ["table", /桌边|桌面|桌上|餐桌|桌旁|桌前|围桌|\btable\b/iu, /围桌|桌[边子面旁上前布]|餐桌|书桌|圆桌|方桌/u],
+  ["arrangement", /陈设|摆放|摆列|陈列的|摆在|\barranged objects\b/iu, /陈列|摆放|放置|摆[着有在]|散[落放置]|堆[叠放]|排列|并排|排开|[桌台][上面].{0,8}[杯盘瓶碗壶罐果]|[杯盘瓶碗壶罐果].{0,8}[桌台][上面]/u],
   ["vessel", /瓷瓶|花瓶|瓶罐|木桶|水桶|\bvases?\b/iu, /木桶|水桶|陶罐|瓦罐|花瓶|陶壶|瓷瓶|罐子|瓶罐/u],
   ["still-life", /静物|陈设|摆放的?物|物件|器物|\bstill life\b/iu, /静物|摆放|陈列|摆[有着在]|放置|并排|器皿|瓶罐|花瓶|物件|散放|瓷盘|果盘|水果|果篮|陶罐|桌[上面].{0,6}[盘瓶壶杯果]/u],
   ["music", /音乐|(?<!键盘)乐器|小提琴|乐手|\bmusic\b/iu, /乐器|弹奏|演奏|小提琴|钢琴|竖琴|笛子|吹奏|弦乐|乐手|击鼓/u],
@@ -54,7 +57,7 @@ const descriptions: Record<string,string> = {
   mill:"风车", snow:"积雪", cloud:"云层", sail:"船帆", house:"房屋", flower:"花朵",
   sitting:"坐姿", inside:"室内", "tree-shadow":"树影", tree:"树木", reflection:"倒影", table:"桌子", jar:"陶罐",
   street:"街道", rain:"雨景", mountain:"山", piano:"键盘乐器", sky:"天空", moon:"月亮",
-  waves:"海浪", bridge:"桥", rider:"骑乘", birds:"飞鸟", herd:"牛群", boat:"船",
+  carriage:"马车", "leading-horse":"牵马", waves:"海浪", bridge:"桥", rider:"骑乘", birds:"飞鸟", herd:"牛群", boat:"船",
 };
 const separate = /或者|或是|或|分别|依次|轮流|先.{0,18}再|随后|然后|最后|走向|过渡到|从.+到|《|\b(?:or|then|finally|from)\b/iu;
 
@@ -70,6 +73,7 @@ export function visualMotifs(query: string) {
     if (!text) return [];
     return asked.flatMap(([key, request, visible]) => {
       const facts = art.visualEvidence?.facts;
+      if (key === "arrangement" && facts?.stillLife !== "present") return [];
       if (key === "still-life" && facts?.stillLife === "present") return [key];
       if (key === "inside" && facts?.interior === "present") return [key];
       return (visible ?? request).test(text) ? [key] : [];
@@ -89,6 +93,13 @@ export function visualMotifs(query: string) {
     if (expansive && matched.some(([, request, visible]) => text.split("\n").some(
       clause => prominent.test(clause) && (visible ?? request).test(clause)))) score += .18;
     if (details.includes("still-life") && facts?.stillLife === "present" && facts.people === "absent") score += .18;
+    // A held accessory is not evidence of an arrangement. Prefer groups of
+    // objects placed on a surface to a lone item in a portrait.
+    if (details.includes("arrangement") && details.includes("still-life") && facts?.stillLife === "present") {
+      if (/果[盘篮]|[杯碗盘瓶篮壶罐碟]|水果|苹果|桃子|梨子|面包|器皿|食物|器物|物件/u.test(text)) score += .17;
+    }
+    if (details.includes("gesture") && facts?.people === "present"
+      && /[人男女童农民].{0,12}(?:跳舞|起舞|奔跑|扭转|舞动|跳跃|高举|挥动)|(?:起舞|奔跑|跳舞|扭转|舞动)的?[人男女童]/u.test(text)) score += .13;
     if (details.includes("sail") && facts?.boats === "present") score += .075;
     if (details.includes("reflection") && details.includes("tree") &&
       /映[出着现有]?[^\n]{0,9}树|树[^\n]{0,9}倒[影映]|水[中面][^\n]{0,7}树影/u.test(text)) score += .16;

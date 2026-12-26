@@ -29,7 +29,7 @@ export const PEOPLE_EXCLUSION_SELECTION_VERSION = 22;
 export const PRINT_DETAIL_SELECTION_VERSION = 24;
 const SELECTION_VERSION = PRINT_DETAIL_SELECTION_VERSION;
 export const OBSERVATION_SELECTION_VERSION = 25;
-export const ACTIVE_OBSERVATION_SELECTION_VERSION = 26;
+export const ACTIVE_OBSERVATION_SELECTION_VERSION = 27;
 let reportedWordBoundaryUnavailable = false;
 
 export interface CurationRecord {
@@ -42,7 +42,7 @@ export interface CurationRecord {
   visualTermsVersion?: 1;
   intentPlanVersion?: 2 | typeof CURATION_INTENT_PLAN_VERSION;
   closingTurnVersion?: 1;
-  selectionVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | typeof VISUAL_CORRECTION_SELECTION_VERSION | 20 | 21 | typeof PEOPLE_EXCLUSION_SELECTION_VERSION | 23 | typeof SELECTION_VERSION | typeof OBSERVATION_SELECTION_VERSION | typeof ACTIVE_OBSERVATION_SELECTION_VERSION;
+  selectionVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | typeof VISUAL_CORRECTION_SELECTION_VERSION | 20 | 21 | typeof PEOPLE_EXCLUSION_SELECTION_VERSION | 23 | typeof SELECTION_VERSION | typeof OBSERVATION_SELECTION_VERSION | 26 | typeof ACTIVE_OBSERVATION_SELECTION_VERSION;
   observationChecksum?: string;
   wordBoundarySegmentation?: string;
   unrecordedPlatePolicy?: true;
@@ -110,7 +110,7 @@ async function withinRetrievalDeadline<T>(job: Promise<T>, timeoutMs: number): P
 
 function hydrate(catalog: WebReleaseCatalog, curationId: string, value: unknown, query?: string): CuratedExhibition {
   const record = value as CurationRecord;
-  const wordBoundary = record?.selectionVersion === ACTIVE_OBSERVATION_SELECTION_VERSION;
+  const wordBoundary = record?.selectionVersion === 26 || record?.selectionVersion === ACTIVE_OBSERVATION_SELECTION_VERSION;
   if (!record || record.schemaVersion !== 1 || record.recipeVersion !== CURATION_RECIPE_VERSION
     || record.releaseVersion !== catalog.releaseVersion || typeof record.query !== "string" || !record.query.trim() || record.query.length > 1000
     || query !== undefined && record.query !== query || !Array.isArray(record.assignments) || record.assignments.length > 12

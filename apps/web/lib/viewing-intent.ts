@@ -343,10 +343,11 @@ export function parseViewingIntent(query: string, catalogArtists: readonly strin
     if (spaciousMatch && !isNegated(clause, spaciousMatch.index ?? 0)) spacious = true;
   }
   const normalized = query.normalize("NFKC").trim();
-  for (const name of catalogArtists) {
+  const artistClauses = intentClauses(normalized).map(clause => ({ clause, lower: clause.toLocaleLowerCase() }));
+  for (const name of new Set(catalogArtists)) {
     if (!name.trim()) continue;
-    for (const clause of intentClauses(normalized)) {
-      const lower = clause.toLocaleLowerCase(), needle = name.toLocaleLowerCase();
+    const needle = name.toLocaleLowerCase();
+    for (const { clause, lower } of artistClauses) {
       let index = lower.indexOf(needle);
       while (index >= 0) {
         (isNegated(clause, index) ? excludedArtists : artists).add(name.toLowerCase());

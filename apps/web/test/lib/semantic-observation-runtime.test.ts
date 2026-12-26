@@ -49,7 +49,7 @@ test("the optional verified sidecar isolates query and archive identity and relo
     assert.equal(loaded.checksum, output.checksum);
     assert.equal(runtimeObservationIndex(catalog), loaded);
     const paired = await curateExhibition(input);
-    assert.equal(paired.record.selectionVersion, 26);
+    assert.equal(paired.record.selectionVersion, 27);
     assert.equal(paired.record.wordBoundarySegmentation, WORD_BOUNDARY_SEGMENTATION);
     assert.equal(paired.record.observationChecksum, output.checksum);
     assert.deepEqual(paired.record.degraded, []);
@@ -88,7 +88,7 @@ test("the optional verified sidecar isolates query and archive identity and relo
     assert.equal(intents, 4);
     const observedFirst = await curateExhibition(invalid);
     const observedSecond = await curateExhibition(invalid);
-    assert.equal(observedFirst.record.selectionVersion, 26);
+    assert.equal(observedFirst.record.selectionVersion, 27);
     assert.equal(observedSecond.record.observationChecksum, output.checksum);
     assert.equal(intents, 6, "the two hash fallbacks did not cool down the observation key");
     assert.equal((await curateExhibition(invalid)).curationId, observedSecond.curationId);
@@ -146,7 +146,7 @@ test("the optional verified sidecar isolates query and archive identity and relo
 
     const ruleRoot = path.join(root, "boundary-rules");
     const rule = await curateExhibition({ ...bridgeInput, rootDir: ruleRoot });
-    assert.equal(rule.record.selectionVersion, 26);
+    assert.equal(rule.record.selectionVersion, 27);
     assert.deepEqual(rule.record.degraded, ["intent-unavailable"]);
     // Without a model the new rule can still see both the bridge and its material.
     assert.equal(rule.assignments.length, 1);
@@ -158,6 +158,10 @@ test("the optional verified sidecar isolates query and archive identity and relo
     const directory = curationDirectory(legacyRoot);
     mkdirSync(directory, { recursive: true });
     writeFileSync(path.join(directory, `${legacyId}.json`), JSON.stringify(legacy));
+    const previous = { ...rule.record, selectionVersion: 26 };
+    const previousId = semanticFingerprint(JSON.stringify(previous));
+    writeFileSync(path.join(directory, previousId + ".json"), JSON.stringify(previous));
+    assert.deepEqual(readSavedCuration(catalog, previousId, rule.record.query, legacyRoot).assignments, rule.assignments);
     const restored = await curateExhibition({ ...bridgeInput, rootDir: legacyRoot, curationId: legacyId });
     assert.equal(restored.record.selectionVersion, 25);
     assert.deepEqual(restored.assignments, v25.assignments);
@@ -170,7 +174,7 @@ test("the optional verified sidecar isolates query and archive identity and relo
       observationChecksum: legacy.observationChecksum, unrecordedPlatePolicy: legacy.unrecordedPlatePolicy }));
     writeFileSync(path.join(directory, `request-${oldLookup}.json`), JSON.stringify(legacyId));
     const fresh = await curateExhibition({ ...bridgeInput, rootDir: legacyRoot });
-    assert.equal(fresh.record.selectionVersion, 26);
+    assert.equal(fresh.record.selectionVersion, 27);
     assert.notEqual(fresh.curationId, legacyId);
 
     for (const mode of ["accepted", "invalid", "timeout"] as const) {
@@ -188,7 +192,7 @@ test("the optional verified sidecar isolates query and archive identity and relo
       const result = await curateExhibition(modeInput);
       assert.equal(reranks, 1);
       assert.match(prompt, /"id":"smk-KMS3619"/u);
-      assert.equal(result.record.selectionVersion, 26);
+      assert.equal(result.record.selectionVersion, 27);
       if (mode === "accepted") {
         assert.deepEqual(result.assignments.map(row => row.artworkId), [promoted]);
         assert.deepEqual(result.record.degraded, []);
