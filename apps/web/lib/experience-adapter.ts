@@ -25,6 +25,15 @@ const INTENT_FAMILY: Record<TransitionIntent, TransitionFamily> = {
   return: "dissolve",
 };
 const CONTINUED_CHAPTER_SELECTION_VERSION = 20;
+const comparisonSubjects: Partial<Record<(typeof VISUAL_SUBJECTS)[number], RegExp>> = {
+  waterfall: /瀑布|飞瀑/u, moon: /月亮|月牙|满月|弯月|圆月|明月/u, boats: /船|小舟|帆影/u,
+  flowers: /花朵|花丛|花卉|花枝|鲜花|花束|花瓣|睡莲|荷花|菊花|玫瑰|向日葵|郁金香/u,
+  mountain: /山[峦峰脉坡体]|远山|群山|雪山|高山/u, sea: /海面|海浪|海岸|海水|海湾|大海/u,
+  forest: /树林|森林|林间|松林|林地|林木/u, stillLife: /静物|器物|摆放|果盘|瓶罐/u,
+  portrait: /肖像|半身|头像/u, water: /水面|水域|池水|河面|湖面|湖水|海面|河流|溪流|水道|池塘/u,
+  architecture: /建筑|教堂|屋顶|房屋|楼房|宫殿|塔楼|屋舍/u,
+  interior: /室内|屋内|房间|卧室|客厅/u, people: /人物|女子|男子|妇人|男孩|女孩|人群|行人/u,
+};
 
 function stableHash(value: string): string {
   let hash = 2166136261;
@@ -199,6 +208,9 @@ export function buildExperienceSnapshot(input: {
     const closingObservation = endingByArtwork.get(record.id);
     const displayCategory = inferDisplayCategory(result);
     const bridgeThemes = displayCategory === "wall-painting" ? sculptureBridgeThemes(result.artwork) : [];
+    // A tiny incidental flower and a field of flowers can share a broad
+    // catalogue flag. A comparison needs the subject in the visible account too.
+    const observation = reviewedObservation(result.artwork);
     const measuredAppearance = result.artwork.appearance;
     const appearance = measuredAppearance && [measuredAppearance.meanLightness, measuredAppearance.chroma]
       .every(value => Number.isFinite(value) && value >= 0 && value <= 1)
@@ -209,8 +221,9 @@ export function buildExperienceSnapshot(input: {
       artwork: record,
       displayCredits: record.displayCredits,
       ...(appearance ? { appearance } : {}),
-      ...(reviewedObservation(result.artwork) ? {
-        visibleSubjects: VISUAL_SUBJECTS.filter(key => result.artwork.visualEvidence?.facts[key] === "present"),
+      ...(observation ? {
+        visibleSubjects: VISUAL_SUBJECTS.filter(key => result.artwork.visualEvidence?.facts[key] === "present"
+          && comparisonSubjects[key]?.test(observation)),
       } : {}),
       scene,
       stageId: stageForArtwork(record.id, stages, artworkIdsByStage),

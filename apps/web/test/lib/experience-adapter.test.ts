@@ -194,3 +194,18 @@ test("experience prose uses the actual exhibition and excludes long titles, raw 
   assert.ok(snapshot.units[0]!.caption.text.includes("Oil on canvas"));
   assert.equal(snapshot.units[0]!.artwork.metadata.title, first.metadata.title);
 });
+
+test("a broad catalogue flag alone cannot drive a comparison between two paintings", () => {
+  const input = fixture(1);
+  const work = input.search.results[0]!.artwork;
+  work.visualEvidence = {
+    reviewer: "local-image-review", artworkId: work.id, imagePath: work.imageUrl,
+    imageSha256: "sha256:" + "a".repeat(64), reviewedAt: "2026-12-25",
+    observation: "中景湖面平静，远处低丘连绵。花朵无法确认。",
+    facts: { water: "present", flowers: "present", mountain: "unknown" },
+  };
+  const snapshot = () => buildExperienceSnapshot({ query: input.search.query, ...input }).units[0]!;
+  assert.deepEqual(snapshot().visibleSubjects, ["water"]);
+  work.visualEvidence.imagePath = "other";
+  assert.equal(snapshot().visibleSubjects, undefined);
+});
