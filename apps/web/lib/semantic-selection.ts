@@ -11,7 +11,7 @@ import { isGalleryArtwork } from "./artwork-eligibility";
 import { selectBackgroundScene, type WebArtwork, type WebReleaseCatalog, type WebSearchResult } from "./release-catalog";
 import { depictsEvening, hasIntenseContent, matchesViewingIntent, mentionsMorning, parseViewingIntent, prefersRiverBank, reviewedLandscapeFocus, viewingIntentEvidence, viewingFocusEvidence, type ViewingIntentOptions } from "./viewing-intent";
 import { MUSEUM_VECTOR_WEIGHT, stageVectorContributions, type StageVectorExperiment } from "./stage-vector-experiment";
-import { directedObservation } from "./quick-route";
+import { directedObservation, isLakeStop, lakeObservation, quickRoute } from "./quick-route";
 import { reviewedObservation, visualMotifs } from "./visual-motifs";
 import { requestedArtworkCount } from "../../api/src/services/curation/intent-planner";
 
@@ -47,7 +47,14 @@ export function eligibleCurationArtworks(catalog: WebReleaseCatalog, query: stri
   const effective = { ...intent, rest: intent.rest || (plan.wantsRelief && !intent.allowIntense && !named) };
   const affect = buildUserAffectAgent(query);
   const hardSignals = [...affect.resistances.map((signal) => signal.value), ...affect.visualConstraints.filter((item) => item.severity === "hard" && item.polarity === "avoid").map((item) => item.value)];
-  return pool.filter((artwork) => isGalleryArtwork(artwork) && matchesViewingIntent(artwork, effective) && !artworkHardConflict(artwork, hardSignals));
+  // A sea-to-lake crossing would otherwise discard every lake before ranking.
+  // Admit only reviewed lakes, keeping other constraints and old routes intact.
+  const lakeIntent = effective.subjects.includes("sea") && /湖面|湖水/u.test(query)
+    && quickRoute(query)?.stages.some(stage => isLakeStop(stage.label))
+    ? { ...effective, subjects: effective.subjects.filter(subject => subject !== "sea") } : undefined;
+  return pool.filter(artwork => isGalleryArtwork(artwork) && !artworkHardConflict(artwork, hardSignals) &&
+    (matchesViewingIntent(artwork, effective) || (lakeIntent && lakeObservation.test(reviewedObservation(artwork))
+      && matchesViewingIntent(artwork, lakeIntent))));
 }
 // Stage queries are atmospheric English. "Breathing room" or "a lit window" names
 // a feeling of space or light, not a depicted interior or building.

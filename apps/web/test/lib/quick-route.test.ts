@@ -34,6 +34,9 @@ test("the first and last subjects of a crossing stay separate", () => {
   assert.ok(!start.test("火山在海岸上喷发"));
   assert.ok(end.test("平静湖面映出山脊"));
   assert.ok(!end.test("海浪拍岸"));
+  assert.ok(!end.test("河口平静水面上有多艘帆船。"));
+  assert.ok(directedObservation("安静的水面")!.test("河口平静水面上有多艘帆船。"));
+  assert.match(plan.stages[2]!.query, /lake/);
 });
 
 test("distinguish a single scene from separate works, alternatives and exclusions", () => {

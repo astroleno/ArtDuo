@@ -16,7 +16,10 @@ const directions = [
 // scene on a coastline is insufficient when the opening asks for a wave.
 const endpoint = (text: string) => directions.find(([pattern]) => pattern.test(text));
 
+export const lakeObservation = /湖面|湖水|湖岸|湖畔|湖泊/u;
+export const isLakeStop = (label: string) => /湖面|湖水/u.test(label) && Boolean(endpoint(label));
 export function directedObservation(label: string) {
+  if (isLakeStop(label)) return lakeObservation;
   return endpoint(label)?.[3];
 }
 
@@ -52,7 +55,7 @@ export function quickRoute(query: string) {
     currentFeeling: feeling?.slice(0,-1) ?? "未陈述情绪", desiredExperience: text,
     stages: searches.map((search, i) => {
       const arousal = a + (b-a) * i/2;
-      return { label:labels[i], query:search, role:["threshold","turn","afterglow"][i],
+      return { label:labels[i], query:isLakeStop(labels[i]!) ? "calm lake water lakeshore still reflections" : search, role:["threshold","turn","afterglow"][i],
         transitionIntent:i === 2 ? "hold" : rising ? "push" : "drift",
         signals:portrait ? ["portrait","drapery"] : arousal > .6 ? ["animated"] : arousal < .3 ? ["quiet"] : ["breezy"],
         arousal, valence:.59, tension:.08 + .26*arousal, wonder:.37, intimacy:portrait ? .67 : .39 };

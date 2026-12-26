@@ -133,6 +133,15 @@ test("the optional verified sidecar isolates query and archive identity and relo
     assert.equal((await check()).reason, "identity-mismatch");
     writeFileSync(sidecar, bytes);
     assert.equal((await check()).reason, "verified");
+    // The first subject must not remove the destination from the catalog.
+    for (const [wish, lakeAt] of [["给我五幅，先看海浪，再看安静的湖面。", -1], ["先看湖面，再看海浪", 0]] as const) {
+      const trip = await curateExhibition({ catalog, query: wish, encoder, rootDir: root, intentModel: "local-lake" });
+      const review = (at: number) => catalog.artworkById.get(trip.assignments.at(at)!.artworkId)!.visualEvidence!.observation;
+      assert.equal(trip.record.localPlanVersion, 2);
+      assert.match(review(lakeAt), /湖面|湖水|湖岸|湖畔|湖泊/u);
+      assert.match(review(lakeAt === 0 ? -1 : 0), /浪|波涛|翻卷|翻涌/u);
+      assert.deepEqual((await curateExhibition({ catalog, query: wish, rootDir: root, curationId: trip.curationId })).assignments, trip.assignments);
+    }
     const bridgeQuery = "想看画里的石桥，一幅";
     const bridgePlan = fallbackCurationIntent(catalog, bridgeQuery);
     const bridgeInput = { catalog, query: bridgeQuery, encoder, intentModel: "word-boundary-fixture" };
