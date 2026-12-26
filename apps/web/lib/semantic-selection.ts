@@ -131,11 +131,12 @@ export function selectForCurationStages(input: {
   const queries = input.semantic?.queries ?? plan.stages.map((stage) => embedText(stage.query, { dimensions }).vector);
   if (queries.length !== plan.stages.length || queries.some((vector) => vector.length !== dimensions || vector.some((value) => !Number.isFinite(value)))) throw new TypeError("Stage query vectors do not match their index");
   if (!input.semantic && catalog.embeddingRecords.some((record) => record.model !== "local-hash-embedding-v1")) throw new TypeError("Hash fallback requires a separate hash index");
+  const exactIds = new Set(eligible.filter(artwork => exactName(artwork, query)).map(artwork => artwork.id));
   const phraseScores = input.visualPhraseScores && experiment?.variant === "observation" && !intent.artists.length && !intent.artworkTitles?.length
-    && !eligible.some(artwork => exactName(artwork, query)) ? input.visualPhraseScores : undefined;
+    && !exactIds.size ? input.visualPhraseScores : undefined;
   const casual = !intent.allowIntense && !intent.rest && !intent.bright && !intent.spacious
     && !intent.subjects.length && !intent.artists.length && !intent.media?.length && !intent.focuses?.length
-    && !intent.artworkTitles?.length && !eligible.some(artwork => exactName(artwork, query));
+    && !intent.artworkTitles?.length && !exactIds.size;
   const moodRequested = intent.rest || intent.bright;
   const riverBank = prefersRiverBank(query) && !intent.subjects.includes("sea") && !intent.excludedSubjects.includes("water");
   const morningRiverBank = riverBank && mentionsMorning(query);
@@ -144,11 +145,14 @@ export function selectForCurationStages(input: {
   // woods as a setting when the visitor actually describes being in them.
   const woodland = forest && /森林|林间|林中|树林|林地|林深|\b(?:forest|woods|woodland)\b/iu.test(query);
   const motifs = input.wordBoundaryPools && experiment?.variant === "observation" && !intent.artists.length
-    && !intent.artworkTitles?.length && !eligible.some(a => exactName(a, query)) ? visualMotifs(query) : undefined;
+    && !intent.artworkTitles?.length && !exactIds.size ? visualMotifs(query) : undefined;
   const humanAction = motifs && /(?:画[中里]|想看|看见|幅|件)有人(?:在|正|骑|坐|跳|走|跑)/u.test(query) && !/不要人|不想看人|没有人/u.test(query);
   const candidates = eligible.map(artwork => {
     const details = input.directed && !motifs?.joint.length ? [] : motifs?.(artwork) ?? [];
-    return { artwork, details, support: motifs?.strength(artwork, details) ?? 0, offering: artworkOffering(artwork),
+    const tags = new Set([...artwork.moodTags, ...artwork.emotionLabels, ...artwork.colorTags].map(value => value.toLowerCase()));
+    return { artwork, details, tags, evidence: viewingIntentEvidence(artwork, intent),
+      detailedFocus: viewingFocusEvidence(artwork, intent), heavyPenalty: casual && hasIntenseContent(artwork) ? .3 : 0,
+      support: motifs?.strength(artwork, details) ?? 0, offering: artworkOffering(artwork),
       riverFit: riverBank && reviewedLandscapeFocus(artwork, "riverbank"), evening: morningRiverBank && depictsEvening(artwork),
       forestFit: forest && reviewedLandscapeFocus(artwork, "forest") };
   });
@@ -170,19 +174,16 @@ export function selectForCurationStages(input: {
     };
     const museum = experiment && candidates.map(({ artwork }) => ({ artworkId: artwork.id, museumCosine: similarity(artwork.id) }));
     const emphasized = experiment && museum && stageVectorContributions(museum, queries[stageIndex], experiment);
-    return candidates.map(({ artwork, details, support, offering, riverFit, evening, forestFit }, index) => {
+    return candidates.map(({ artwork, details, support, offering, riverFit, evening, forestFit, tags, evidence, detailedFocus, heavyPenalty }, index) => {
     const vectorScore = museum ? museum[index]!.museumCosine : similarity(artwork.id);
     const vectorContribution = emphasized ? emphasized[index]! : vectorScore * MUSEUM_VECTOR_WEIGHT;
     const affectFit = stageFit(offering, stage);
-    const tags = new Set([...artwork.moodTags, ...artwork.emotionLabels, ...artwork.colorTags].map((value) => value.toLowerCase()));
     const matched = stage.signals.filter((signal) => tags.has(signal));
-    const evidence = viewingIntentEvidence(artwork, intent);
     // A building behind a portrait is weaker architectural evidence than a
     // named building or a reviewed interior. All hard constraints still apply.
     const architectureFocus = !intent.subjects.includes("architecture") ? 0
       : evidence.includes("title-subject:architecture") || evidence.includes("primary-subject:architecture") ? 0.12
       : artwork.visualEvidence?.facts.interior === "present" && artwork.visualEvidence.facts.portrait !== "present" ? 0.08 : 0;
-    const detailedFocus = viewingFocusEvidence(artwork, intent);
     const stageSubjects = viewingIntentEvidence(artwork, stageIntent).filter(item => item.startsWith("subject:"));
     const subjectFit = !stageIntent.subjects.length ? 0 : stageIntent.alternativeSubjects || stillLifeOrInterior
       ? Number(stageSubjects.length > 0) : stageSubjects.length / stageIntent.subjects.length;
@@ -200,9 +201,8 @@ export function selectForCurationStages(input: {
     // Keep night scenes eligible, and honor an explicit request to see one.
     const nightPenalty = intent.bright && !/夜|月|\b(?:night|nocturne|moon\w*)\b/iu.test(query)
       && /夜景|夜色|夜晚|\b(?:nocturne|night|moonlit)\b/iu.test([artwork.title, artwork.visualEvidence?.observation].join(" ")) ? .16 : 0;
-    const heavyPenalty = casual && hasIntenseContent(artwork) ? .3 : 0;
     // Rotate among equally fitting works across visitors; never away from a named work or artist.
-    const named = exactName(artwork, query) || intent.artists.length > 0 || Boolean(intent.artworkTitles?.length);
+    const named = exactIds.has(artwork.id) || intent.artists.length > 0 || Boolean(intent.artworkTitles?.length);
     const shown = named ? 0 : input.recentExposure?.get(artwork.id) ?? 0;
     const exposurePenalty = Math.min(RECENT_PENALTY_CAP, shown * RECENT_PENALTY_STEP);
     // Reward combined details in one verified image, including on a rules-only route.
@@ -217,13 +217,13 @@ export function selectForCurationStages(input: {
     const stageDetail = visible && visible.test(reviewedObservation(artwork));
     const score = (stageDetail ? .5 : 0) + detailFit - (humanAction && visual?.facts.people === "absent" ? .5 : 0) + (input.wordBoundaryPools ? 0 : phraseScores?.get(artwork.id) ?? 0) + vectorContribution + affectFit * AFFECT_WEIGHT + Math.min(2, matched.length) * 0.04 + architectureFocus - (enclosedConflict ? 0.12 : 0)
       + Math.min(0.16, detailedFocus.length * 0.1) + subjectFit * 0.12 + (openFit ? 0.12 : 0) + (warmFit ? .24 : 0)
-      + brightFit + (forestFit ? .10 : 0) + (evening ? -.12 : riverFit ? .24 : 0) - nightPenalty - heavyPenalty - exposurePenalty + (exactName(artwork, query) ? 2 : 0);
+      + brightFit + (forestFit ? .10 : 0) + (evening ? -.12 : riverFit ? .24 : 0) - nightPenalty - heavyPenalty - exposurePenalty + (exactIds.has(artwork.id) ? 2 : 0);
     return { artwork, vectorScore, score, affectFit, evidence: [...evidence, ...(stageDetail ? ["focus:direction"] : []), ...details.map(name => "motif:" + name), ...(architectureFocus ? ["focus:architecture"] : []), ...detailedFocus.map(focus => `focus:${focus.topic}`),
-      ...stageSubjects.map(subject => `stage-${subject}`), ...(openFit ? ["stage-space:open"] : []), ...(enclosedConflict ? ["stage-space:enclosed-conflict"] : []), ...(warmFit ? ["stage-light:warm"] : []), ...(riverFit && !evening ? ["reviewed-focus:riverbank"] : []), ...(forestFit ? ["reviewed-focus:forest"] : []), ...(intent.bright && appearance ? ["pixels:brightness"] : []), ...(heavyPenalty ? ["default:gentle"] : []), ...(exposurePenalty ? [`recent:${shown}`] : []), ...matched.map((signal) => `stage:${signal}`), ...(exactName(artwork, query) ? ["catalog:name"] : [])] };
+      ...stageSubjects.map(subject => `stage-${subject}`), ...(openFit ? ["stage-space:open"] : []), ...(enclosedConflict ? ["stage-space:enclosed-conflict"] : []), ...(warmFit ? ["stage-light:warm"] : []), ...(riverFit && !evening ? ["reviewed-focus:riverbank"] : []), ...(forestFit ? ["reviewed-focus:forest"] : []), ...(intent.bright && appearance ? ["pixels:brightness"] : []), ...(heavyPenalty ? ["default:gentle"] : []), ...(exposurePenalty ? [`recent:${shown}`] : []), ...matched.map((signal) => `stage:${signal}`), ...(exactIds.has(artwork.id) ? ["catalog:name"] : [])] };
     // When the visitor asked for a mood, a work that contradicts its stage is
     // left out; a shorter exhibition beats a festival in a still closing. Subject
     // requests without a stated mood still fill their count. Named works stay.
-    }).filter((row) => !moodRequested || row.affectFit >= MIN_STAGE_FIT || exactName(row.artwork, query) || intent.artworkTitles?.includes(row.artwork.title))
+    }).filter((row) => !moodRequested || row.affectFit >= MIN_STAGE_FIT || exactIds.has(row.artwork.id) || intent.artworkTitles?.includes(row.artwork.title))
       .sort((a, b) => b.score - a.score || a.artwork.id.localeCompare(b.artwork.id));
   });
   const poolBoosted = Boolean(input.wordBoundaryPools && phraseScores?.size);
@@ -242,16 +242,30 @@ export function selectForCurationStages(input: {
   for (let pass = 0; pass < Math.max(...quotas, 0); pass++) {
     for (let stageIndex = 0; stageIndex < plan.stages.length; stageIndex++) {
       if (pass >= quotas[stageIndex]) continue;
-      const open = ranked[stageIndex].filter((candidate) => !selected.has(candidate.artwork.id));
-      // One department of unknown hands fills at most two places, unless a stage has nothing else.
-      const uncrowded = open.filter((candidate) => { const hand = handOf(candidate.artwork); return !hand.startsWith("department:") || (authors.get(hand) ?? 0) < DEPARTMENT_HAND_CAP; });
-      const candidates = uncrowded.length ? uncrowded : open;
-      const winner = candidates.sort((a, b) => {
-        const penalty = (artwork: WebArtwork) => intent.artists.length || exactName(artwork, query) ? 0
-          : Math.max(0, (authors.get(handOf(artwork)) ?? 0) - (handOf(artwork).startsWith("department:") ? 0 : 1)) * 0.035
+      // A single pass over the ranked list preserves the department cap
+      // and id tie-break. Compute each diversity penalty once per pass.
+      let winner: (typeof ranked)[number][number] | undefined;
+      let bestScore = -Infinity;
+      let crowded = true;
+      for (const candidate of ranked[stageIndex]!) {
+        const { artwork } = candidate;
+        if (selected.has(artwork.id)) continue;
+        const hand = handOf(artwork);
+        const department = hand.startsWith("department:");
+        const count = authors.get(hand) ?? 0;
+        const capped = department && count >= DEPARTMENT_HAND_CAP;
+        if (capped && !crowded) continue;
+        const penalty = intent.artists.length || exactIds.has(artwork.id) ? 0
+          : Math.max(0, count - (department ? 0 : 1)) * .035
             + (casual ? Math.max(0, (subjects.get(artwork.subjectTags[0] ?? "") ?? 0) - 1) * .04 : 0);
-        return (b.score - penalty(b.artwork)) - (a.score - penalty(a.artwork)) || a.artwork.id.localeCompare(b.artwork.id);
-      })[0];
+        const score = candidate.score - penalty;
+        if (!winner || crowded && !capped || score > bestScore
+          || score === bestScore && artwork.id.localeCompare(winner.artwork.id) < 0) {
+          winner = candidate;
+          bestScore = score;
+          crowded = capped;
+        }
+      }
       if (!winner) continue;
       selected.add(winner.artwork.id);
       const author = handOf(winner.artwork);
