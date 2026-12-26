@@ -492,9 +492,10 @@ export function viewingFocusEvidence(artwork: WebArtwork, intent: ViewingIntent)
 }
 
 export function viewingIntentEvidence(artwork: WebArtwork, intent: ViewingIntent): string[] {
-  const result = intent.subjects.filter((subject) => subjectState(artwork, subject, subjectEvidence(artwork)) === "present").map((subject) => `subject:${subject}`);
-  for (const subject of intent.subjects) {
-    if (subjectState(artwork, subject, subjectEvidence(artwork)) !== "present") continue;
+  const text = intent.subjects.length ? subjectEvidence(artwork) : "";
+  const present = intent.subjects.filter(subject => subjectState(artwork, subject, text) === "present");
+  const result = present.map(subject => `subject:${subject}`);
+  for (const subject of present) {
     if (SUBJECTS[subject].test(artwork.subjectTags[0] ?? "")) result.push(`primary-subject:${subject}`);
     if (SUBJECTS[subject].test(artwork.title.split(/\bin front of\b/iu)[0]!)) result.push(`title-subject:${subject}`);
   }
