@@ -121,3 +121,26 @@ test("a late wall does not stall the next paintings or start decorative transfer
   assert.deepEqual(list({ effectiveType: "2g" }), []);
   assert.deepEqual(list({ saveData: true }), []);
 });
+
+test("two slow decorations cannot occupy both slots or delay a new painting", async () => {
+  const started: string[] = [];
+  const release = new Map<string, () => void>();
+  const queue = createPrewarmQueue(url => new Promise<void>(done => {
+    started.push(url);
+    release.set(url, done);
+  }));
+  const wall = queue.warm("wall", undefined, "wall-small", true);
+  const depth = queue.warm("depth", undefined, "depth", true);
+  const first = queue.warm("painting");
+  const next = queue.warm("next");
+  assert.deepEqual(started, ["wall-small", "painting"]);
+  release.get("painting")!();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(started, ["wall-small", "painting", "next"]);
+  release.get("wall-small")!();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(started, ["wall-small", "painting", "next", "depth"]);
+  release.get("next")!();
+  release.get("depth")!();
+  assert.deepEqual(await Promise.all([wall, depth, first, next]), [true, true, true, true]);
+});

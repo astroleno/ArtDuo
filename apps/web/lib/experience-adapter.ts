@@ -1,6 +1,6 @@
-import { partialMatchNotice } from "./visual-motifs";
+import { partialMatchNotice, reviewedObservation } from "./visual-motifs";
 import type { ExhibitionUnit, TransitionFamily, TransitionIntent } from "@artduo/contracts";
-import { appPath, presentConfirmedEtching } from "@artduo/contracts";
+import { VISUAL_SUBJECTS, appPath, presentConfirmedEtching } from "@artduo/contracts";
 import type { ExhibitionSnapshot, ExperienceStage, ExperienceUnit, NarrativeBlock } from "@artduo/ui";
 import { matchArtworkScenes, sequenceExhibition, type ExperienceSceneCandidate } from "@artduo/ui";
 import { parseViewingIntent, viewingIntentConflictMessage } from "./viewing-intent";
@@ -209,6 +209,9 @@ export function buildExperienceSnapshot(input: {
       artwork: record,
       displayCredits: record.displayCredits,
       ...(appearance ? { appearance } : {}),
+      ...(reviewedObservation(result.artwork) ? {
+        visibleSubjects: VISUAL_SUBJECTS.filter(key => result.artwork.visualEvidence?.facts[key] === "present"),
+      } : {}),
       scene,
       stageId: stageForArtwork(record.id, stages, artworkIdsByStage),
       caption,

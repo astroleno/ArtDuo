@@ -125,7 +125,9 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
     const controller = new AbortController(), started = performance.now();
     const backgrounds = new Map([nextUnit, previousUnit].flatMap(candidate => candidate?.media.backgroundUrl
       ? [[candidate.media.backgroundUrl, roomImageCandidate(candidate.media.backgroundUrl, window.innerWidth, window.devicePixelRatio, candidate.media.backgroundUrlSmall)]] : []));
-    void Promise.all(urls.map(url => experiencePrewarm.warm(url, controller.signal, backgrounds.get(url) ?? url))).then(results => {
+    const previews = [nextUnit?.media.previewUrl, lookahead, previousUnit?.media.previewUrl];
+    void Promise.all(urls.map(url => experiencePrewarm.warm(url, controller.signal,
+      backgrounds.get(url) ?? url, !previews.includes(url)))).then(results => {
       if (!wallPending && !controller.signal.aborted && urls.length) window.dispatchEvent(new CustomEvent("artduo:media-prewarmed", { detail: {
         artworkId: unit.artwork.id, nextArtworkId: nextUnit?.artwork.id, durationMs: performance.now() - started, prepared: results.filter(Boolean).length, requested: urls.length,
       } }));
@@ -196,9 +198,9 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
         <span aria-hidden="true">→</span>
       </button>}
     </dialog>
-    <Room night={night}
+    <Room night={night} previousUnit={previousUnit}
       routeNavigation={snapshot.units.length > 1 || interactiveWork ? <button type="button" className="artduo-route-trigger" aria-label={`查看本场作品，第 ${index + 1} 件，共 ${snapshot.units.length} 件`}
-        disabled={!interactiveWork} aria-busy={!interactiveWork} aria-haspopup="dialog"
+        aria-haspopup="dialog"
         onClick={() => { setRouteOpen(true); onReadingChange(true); routeDialog.current?.showModal(); }}>
         {String(index + 1).padStart(2, "0")} / {String(snapshot.units.length).padStart(2, "0")} ⌄
       </button> : undefined}
