@@ -4,6 +4,7 @@ import type {
   ExhibitionUnit,
   GrowthStageRole,
   SpatialFraming,
+  VisualSubject,
   TransitionFamily,
   TransitionIntent,
 } from "@artduo/contracts";
@@ -67,6 +68,8 @@ export interface ExperienceUnit {
   retrievalEvidence: { score: number; matchedTokens: string[] };
   /** Framing from the exact-image observation, when verified. */
   spatialFraming?: SpatialFraming;
+  /** Positive facts only, bound to the verified preview. */
+  visibleSubjects?: VisualSubject[];
   sculptureBridgeThemes?: SculptureBridgeTheme[];
   sceneMatch?: SceneMatchEvidence;
 }

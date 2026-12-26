@@ -28,11 +28,12 @@ function isCurrentPreviewNode(image: HTMLImageElement, source: string) {
   return image.isConnected && image.currentSrc === new URL(source, image.baseURI).href;
 }
 
-export function Room({ night = false, unit, index, count, routeNavigation, stage, stageLabel, entryHref = "/?view=experience", reducedMotion, motion, mouseMotion, plaqueOpen, onTogglePlaque, onDetail, detailNavigation, onPrevious, onNext, invitation, onLightboxNext, onLightboxPrevious, onLightboxRestore, onRetryMedia, onMediaFailed, onLightboxChange, onArtworkReady, onRoomReady, mediaFailed, transitioning = false, transition, transitionSeq, pace = "steady" }: {
+export function Room({ previousUnit, night = false, unit, index, count, routeNavigation, stage, stageLabel, entryHref = "/?view=experience", reducedMotion, motion, mouseMotion, plaqueOpen, onTogglePlaque, onDetail, detailNavigation, onPrevious, onNext, invitation, onLightboxNext, onLightboxPrevious, onLightboxRestore, onRetryMedia, onMediaFailed, onLightboxChange, onArtworkReady, onRoomReady, mediaFailed, transitioning = false, transition, transitionSeq, pace = "steady" }: {
   night?: boolean;
   unit: ExperienceUnit;
   index: number;
   count: number;
+  previousUnit?: ExperienceUnit;
   routeNavigation?: ReactNode;
   stageLabel?: string;
   stage?: ExperienceStage;
@@ -380,7 +381,7 @@ export function Room({ night = false, unit, index, count, routeNavigation, stage
       height: `${layout.plaque.height}px`,
       "--plaque-max-height": `${layout.plaque.height}px`,
     } as CSSProperties}>
-      <Plaque readingMotion={motionAllowed} unit={unit} previewSource={experienceImageSource(unit.media.previewUrl)} backgroundSource={unit.media.backgroundUrl ? experienceImageSource(unit.media.backgroundUrl) : undefined} expanded={plaqueOpen} onToggle={onTogglePlaque} onDetail={onDetail} detailNavigation={detailNavigation} onSizeChange={plaqueMeasured} measureWidth={plaqueMeasureWidth} />
+      <Plaque previousUnit={previousUnit} readingMotion={motionAllowed} unit={unit} previewSource={experienceImageSource(unit.media.previewUrl)} backgroundSource={unit.media.backgroundUrl ? experienceImageSource(unit.media.backgroundUrl) : undefined} expanded={plaqueOpen} onToggle={onTogglePlaque} onDetail={onDetail} detailNavigation={detailNavigation} onSizeChange={plaqueMeasured} measureWidth={plaqueMeasureWidth} />
     </div>
     <nav className="experience-walk-controls" aria-label="作品导航">
       <button aria-label="上一件作品" disabled={index === 0} onClick={onPrevious} type="button">← <span>上一件</span></button>

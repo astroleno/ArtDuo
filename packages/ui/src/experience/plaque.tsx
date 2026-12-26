@@ -7,6 +7,7 @@ import { recordedArtistName } from "./artwork-credits";
 import { displaySourceCredit, sameReadingText } from "./reading-copy";
 import { prepareReadingImage } from "./reading-image";
 import { moveArtworkImage } from "./artwork-transition";
+import { paintingPair } from "./painting-pair";
 import { useOverlayHistory } from "./use-overlay-history";
 
 function ReadingNote({ note, caption }: { note?: NarrativeBlock; caption: NarrativeBlock }) {
@@ -27,9 +28,29 @@ function LabelLines({ title, artistName, yearLabel, opening = false }: { title: 
   </>;
 }
 
-export type PlaqueArtwork = Pick<ExperienceUnit, "displayCredits" | "caption" | "curatorNote" | "media"> & { artwork: Pick<ExperienceUnit["artwork"], "id" | "metadata"> };
+export type PlaqueArtwork = Pick<ExperienceUnit, "displayCredits" | "caption" | "curatorNote" | "media" | "appearance" | "spatialFraming" | "visibleSubjects"> & { artwork: Pick<ExperienceUnit["artwork"], "id" | "metadata"> };
 
-export function Plaque({ readingMotion = false, unit, previewSource, backgroundSource, expanded, onToggle, onDetail, detailNavigation, onSizeChange, measureWidth = 188, artworkKind = "painting", referrerPolicy }: {
+function PairReading({ previous, current }: { previous: ExperienceUnit; current: PlaqueArtwork }) {
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const text = paintingPair(previous, current);
+  if (!text) return null;
+  return <section className="experience-pair" aria-label="画面之间">
+    <button type="button" aria-expanded={open} onClick={() => setOpen(value => !value)}>
+      <span>与上一幅对照</span><span aria-hidden="true">{open ? "−" : "＋"}</span>
+    </button>
+    {open && <div>
+      <figure>
+        {!failed && <img src={previous.media.previewUrl} crossOrigin="anonymous" alt="" onError={() => setFailed(true)} />}
+        <figcaption><small>上一幅</small>{previous.artwork.metadata.title}</figcaption>
+      </figure>
+      <p>{text}</p>
+    </div>}
+  </section>;
+}
+
+export function Plaque({ previousUnit, readingMotion = false, unit, previewSource, backgroundSource, expanded, onToggle, onDetail, detailNavigation, onSizeChange, measureWidth = 188, artworkKind = "painting", referrerPolicy }: {
+  previousUnit?: ExperienceUnit;
   readingMotion?: boolean;
   unit: PlaqueArtwork;
   previewSource?: string;
@@ -129,6 +150,8 @@ export function Plaque({ readingMotion = false, unit, previewSource, backgroundS
       {byline ? <p className="experience-reading-byline">{byline}</p> : null}
       <div className="experience-plaque-detail">
       {expanded ? <ReadingNote key={artwork.id} note={unit.curatorNote} caption={unit.caption} /> : null}
+      {expanded && previousUnit && artworkKind === "painting" &&
+        <PairReading key={previousUnit.artwork.id} previous={previousUnit} current={unit} />}
       <dl>
         {[
           ["出版", unit.displayCredits?.publishers.join("; ")],

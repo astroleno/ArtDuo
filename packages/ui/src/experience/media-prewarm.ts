@@ -29,9 +29,18 @@ export function createPrewarmQueue<T = void>(load: (url: string) => Promise<T>, 
   type Entry = { promise: Promise<boolean>; ready: boolean; resource?: T; waitingSignals?: Set<AbortSignal | undefined> };
   const known = new Map<string, Entry>();
   let retained = new Set<string>();
-  const waiting: Array<() => void> = [];
+  const waiting: Array<{ start: () => void; decor: boolean }> = [];
   let active = 0;
-  const pump = () => { while (active < concurrency && waiting.length) waiting.shift()!(); };
+  let activeDecor = 0;
+  // Keep a lane for the next painting even when wall textures stall. Earlier
+  // decor may still be in flight when the visitor advances several times.
+  const pump = () => {
+    while (active < concurrency && waiting.length) {
+      const preview = waiting.findIndex(item => !item.decor);
+      if (preview < 0 && activeDecor) return;
+      waiting.splice(Math.max(0, preview), 1)[0]!.start();
+    }
+  };
   const trim = () => {
     for (const [key, cached] of known) {
       if (known.size <= capacity) break;
@@ -51,7 +60,7 @@ export function createPrewarmQueue<T = void>(load: (url: string) => Promise<T>, 
       return item.resource;
     },
     retain(urls: string[]) { retained = new Set(urls); trim(); },
-    warm(url: string, signal?: AbortSignal, sourceUrl = url): Promise<boolean> {
+    warm(url: string, signal?: AbortSignal, sourceUrl = url, decor = false): Promise<boolean> {
       if (!url || signal?.aborted) return Promise.resolve(false);
       const existing = known.get(url);
       if (existing) {
@@ -64,16 +73,18 @@ export function createPrewarmQueue<T = void>(load: (url: string) => Promise<T>, 
       const waitingSignals = new Set([signal]);
       const item: Entry = { promise: new Promise<boolean>(resolve => { finish = resolve; }), ready: false, waitingSignals };
       known.set(url, item);
-      waiting.push(() => {
+      waiting.push({ decor, start() {
         item.waitingSignals = undefined;
         if ([...waitingSignals].every(request => request?.aborted)) { known.delete(url); finish(false); return; }
         active++;
+        if (decor) activeDecor++;
         void load(sourceUrl).then(resource => { item.resource = resource; item.ready = true; finish(true); }, () => { known.delete(url); finish(false); }).finally(() => {
           active--;
+          if (decor) activeDecor--;
           trim();
           pump();
         });
-      });
+      }});
       pump();
       return item.promise;
     },
