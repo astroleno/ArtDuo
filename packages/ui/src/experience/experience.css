@@ -751,7 +751,8 @@
 
 .experience-pair { margin: 16px 0 0; border-top: 1px solid #c9beaa; color: #574832; }
 .experience-pair button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 46px; padding: 4px 0; border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; letter-spacing: .06em; }
-.experience-pair button:is(:hover,:focus-visible) { color: #312614; text-decoration: underline; text-underline-offset: 5px; }
+.experience-pair button:is(:hover,:focus-visible) { color: #312614; }
+.experience-pair button:is(:hover,:focus-visible) span:first-child { text-decoration: underline; text-underline-offset: 5px; }
 .experience-pair figure { display: flex; align-items: center; gap: 16px; margin: 4px 0 12px; }
 .experience-pair img { width: 45%; height: 112px; object-fit: contain; background: #393832; }
 .experience-pair figcaption { min-width: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }

@@ -45,3 +45,53 @@ for (const width of [390, 1440]) {
     await expect(label).toBeFocused();
   });
 }
+
+test.describe("touch navigation", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+
+  test("loading the visible strip leaves distant previews idle until scrolled into view", async ({ page }) => {
+    await page.goto(walk, { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "进入展厅" }).tap();
+    await page.getByRole("button", { name: /查看本场作品/ }).tap();
+    const route = page.getByRole("dialog", { name: "本场作品" });
+    const items = route.locator(".artduo-artwork-strip button");
+    await expect(items.nth(1).locator("img")).toHaveAttribute("src", /previewVersion/);
+    await expect(items.last().locator("img")).not.toHaveAttribute("src");
+    await items.last().scrollIntoViewIfNeeded();
+    await expect(items.last().locator("img")).toHaveAttribute("src", /previewVersion/);
+    await items.nth(1).tap();
+    await expect(page.getByRole("button", { name: /第 2 件/ })).toBeVisible();
+  });
+
+  test("a lost preview and rapid comparison taps preserve the route offline", async ({ page, context }) => {
+    await page.goto(walk, { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "进入展厅" }).tap();
+    const room = page.getByTestId("experience-room");
+    await expect(room).toHaveAttribute("data-artwork-reveal", "settled", { timeout: 30_000 });
+    await page.getByRole("button", { name: "下一件作品" }).tap();
+    const index = page.getByRole("button", { name: /第 2 件/ });
+    await expect(index).toBeVisible();
+    await expect(room).toHaveAttribute("data-artwork-reveal", "settled", { timeout: 30_000 });
+    await page.locator("button.experience-plaque-heading").tap();
+    const compare = page.getByRole("button", { name: "与上一幅对照" });
+    await expect(compare).toBeEnabled();
+    await context.setOffline(true);
+    try {
+      await compare.tap();
+      const pair = page.getByRole("region", { name: "画面之间" });
+      // A browser can serve the previous image from memory while offline.
+      await pair.evaluate(el => el.querySelector("img")?.dispatchEvent(new Event("error")));
+      await expect(pair.locator("figcaption")).toContainText("预览暂不可用");
+      await expect(pair.locator("p")).not.toBeEmpty();
+      await compare.tap();
+      await compare.tap();
+      await expect(compare).toHaveAttribute("aria-expanded", "true");
+      await page.keyboard.press("Escape");
+      await expect(index).toBeVisible();
+    } finally {
+      await context.setOffline(false);
+    }
+    await page.getByRole("button", { name: "下一件作品" }).tap();
+    await expect(page.getByRole("button", { name: /第 3 件/ })).toBeVisible();
+  });
+});

@@ -203,7 +203,7 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
     <Room night={night} previousUnit={previousUnit}
       routeNavigation={snapshot.units.length > 1 || interactiveWork ? <button type="button" className="artduo-route-trigger" aria-label={`查看本场作品，第 ${index + 1} 件，共 ${snapshot.units.length} 件`}
         disabled={!mounted} aria-busy={!mounted} aria-haspopup="dialog"
-        onClick={() => { setRouteOpen(true); onReadingChange(true); routeDialog.current?.showModal(); }}>
+        onClick={() => { if (interactiveWork) prepareBrushes(); setRouteOpen(true); onReadingChange(true); routeDialog.current?.showModal(); }}>
         {String(index + 1).padStart(2, "0")} / {String(snapshot.units.length).padStart(2, "0")} ⌄
       </button> : undefined}
       count={snapshot.units.length}

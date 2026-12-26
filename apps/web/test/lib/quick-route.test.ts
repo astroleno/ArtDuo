@@ -81,7 +81,7 @@ test("a complete two-stop wish is local, extra requirements still use the planne
   assert.equal(journey.artworkCount, 5);
   assert.deepEqual(journey.stages.map(s => s.label), ["海浪", "沿着水岸", "安静的湖面"]);
   assert.equal(quickRoute("先看喧闹的人群，然后看安静的画面")?.pace, "slow");
-  for (const query of ["先看夜色，再看清晨的花", "先看海浪，再看湖面，最后看夕阳", "先看海浪，再看湖面不要人", "先看夜晚，再看月夜", "先看两幅海浪，再看一幅湖面"]) {
+  for (const query of ["海浪之后是湖面", "先看海浪再看它", "先看夜色，然后看海浪或湖面", "先看夜色，再看清晨的花", "先看海浪，再看湖面，最后看夕阳", "先看海浪，再看湖面不要人", "先看夜晚，再看月夜", "先看两幅海浪，再看一幅湖面"]) {
     assert.equal(quickRoute(query), undefined, query);
   }
 });
@@ -93,6 +93,9 @@ test("distinguish leading, pulling and riding and avoid reading arrangements int
       observation, facts: { stillLife },
     },
   } as unknown as WebArtwork);
+  assert.deepEqual(find("想看跳舞的人", "两人面对面，一人高举手臂。"), []);
+  assert.deepEqual(find("想看奔跑的人", "男子起舞，旁边有几个人奏乐。"), []);
+  assert.deepEqual(find("有人奔跑或舞动", "三人围鼓起舞。"), ["gesture"]);
   const query = "想看马车或牵马";
   assert.deepEqual(find(query, "人物牵着一匹白马。"), ["leading-horse"]);
   assert.deepEqual(find(query, "画中两匹马拉着车。"), ["carriage"]);

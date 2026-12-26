@@ -35,7 +35,7 @@ const cues: Cue[] = [
   ["sky", /天空|夜空|云天|蓝天|天幕|\bsky\b/iu, /天空|夜空|云天|蓝天|天际|天色|天光/u],
   ["horizon", /地平线|天际线|海平线|\bhorizon\b/iu, /地平线|海平线|天际线|水天|天边|远方的?天际/u],
   ["rest", /歇息|歇着|躺卧|躺着|\b(?:resting|reclining)\b/iu, /坐[在着于姿]|端坐|坐下|席地|坐靠|坐到|围坐|倚坐|斜倚|静坐|坐像|躺|卧[于在姿]|睡眠|歇息/u],
-  ["gesture", /奔跑|扭转|舞动|跳舞|动作幅度|运动感|\b(?:running|dancing)\b/iu, /奔跑|奔向|奔走|跳舞|舞蹈|起舞|跳跃|挥动|舞动|扭[动转身]|转身|跃起|扬起|抬臂|举起|高举/u],
+  ["gesture", /奔跑|跑步|扭转|舞动|跳舞|舞蹈|起舞|动作幅度|运动感|\b(?:running|dancing)\b/iu, /奔跑|奔向|奔走|跳舞|舞蹈|起舞|跳跃|挥动|舞动|扭[动转身]|转身|跃起|扬起|抬臂|举起|高举/u],
   ["table", /桌边|桌面|桌上|餐桌|桌旁|桌前|围桌|\btable\b/iu, /围桌|桌[边子面旁上前布]|餐桌|书桌|圆桌|方桌/u],
   ["arrangement", /陈设|摆放|摆列|陈列的|摆在|\barranged objects\b/iu, /陈列|摆放|放置|摆[着有在]|散[落放置]|堆[叠放]|排列|并排|排开|[桌台][上面].{0,8}[杯盘瓶碗壶罐果]|[杯盘瓶碗壶罐果].{0,8}[桌台][上面]/u],
   ["vessel", /瓷瓶|花瓶|瓶罐|木桶|水桶|\bvases?\b/iu, /木桶|水桶|陶罐|瓦罐|花瓶|陶壶|瓷瓶|罐子|瓶罐/u],
@@ -67,12 +67,22 @@ export function visualMotifs(query: string) {
   const asked = cues.filter(([, match]) => match.test(terms));
   const joint = !separate.test(query) && !negative.test(normalized)
     ? asked.map(([key]) => key).filter(key => descriptions[key]) : [];
+  // When specific movements are named, only those movements count.
+  // A raised hand can suggest energy but does not establish a dance.
+  const actions = ([
+    [/奔跑|跑步|\brunning\b/iu, /奔跑|跑步|奔向|跑向|飞跑|疾跑|奔走/u],
+    [/跳舞|舞蹈|起舞|舞动|\bdancing\b/iu, /跳舞|舞蹈|起舞|舞动|舞姿|舞者/u],
+    [/扭转/u, /扭转|扭身|扭动|转身/u],
+  ] as const).filter(([request]) => request.test(terms));
   const match = (art: WebArtwork): string[] => {
     if (!asked.length) return [];
     const text = reviewedObservation(art);
     if (!text) return [];
     return asked.flatMap(([key, request, visible]) => {
       const facts = art.visualEvidence?.facts;
+      if (key === "gesture" && actions.length) {
+        return facts?.people !== "absent" && actions.some(([, action]) => action.test(text)) ? [key] : [];
+      }
       if (key === "arrangement" && facts?.stillLife !== "present") return [];
       if (key === "still-life" && facts?.stillLife === "present") return [key];
       if (key === "inside" && facts?.interior === "present") return [key];
