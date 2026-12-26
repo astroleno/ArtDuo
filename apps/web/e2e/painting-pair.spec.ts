@@ -47,7 +47,7 @@ for (const width of [390, 1440]) {
 }
 
 test.describe("touch navigation", () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test("loading the visible strip leaves distant previews idle until scrolled into view", async ({ page }) => {
     await page.goto(walk, { waitUntil: "domcontentloaded" });
