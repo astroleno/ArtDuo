@@ -60,7 +60,9 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
   const [readySeq, setReadySeq] = useState<number>();
   const [roomReadySeq, setRoomReadySeq] = useState<number>();
   const [night, setNight] = useState(false);
+  const [mounted, setMounted] = useState(false);
   useEffect(() => {
+    setMounted(true);
     function restore() { try { setNight(localStorage.getItem("artduo.room-light.v1") === "night"); } catch { /* Private storage is optional. */ } }
     restore();
     window.addEventListener("storage", restore);
@@ -200,7 +202,7 @@ export function Walk({ snapshot, preface, onPrefaceVisibilityChange, state, disp
     </dialog>
     <Room night={night} previousUnit={previousUnit}
       routeNavigation={snapshot.units.length > 1 || interactiveWork ? <button type="button" className="artduo-route-trigger" aria-label={`查看本场作品，第 ${index + 1} 件，共 ${snapshot.units.length} 件`}
-        aria-haspopup="dialog"
+        disabled={!mounted} aria-busy={!mounted} aria-haspopup="dialog"
         onClick={() => { setRouteOpen(true); onReadingChange(true); routeDialog.current?.showModal(); }}>
         {String(index + 1).padStart(2, "0")} / {String(snapshot.units.length).padStart(2, "0")} ⌄
       </button> : undefined}

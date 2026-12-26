@@ -34,17 +34,17 @@ function PairReading({ previous, current }: { previous: ExperienceUnit; current:
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const text = paintingPair(previous, current);
-  if (!text) return null;
+  if (previous.artwork.id === current.artwork.id) return null;
   return <section className="experience-pair" aria-label="画面之间">
     <button type="button" aria-expanded={open} onClick={() => setOpen(value => !value)}>
       <span>与上一幅对照</span><span aria-hidden="true">{open ? "−" : "＋"}</span>
     </button>
     {open && <div>
       <figure>
-        {!failed && <img src={previous.media.previewUrl} crossOrigin="anonymous" alt="" onError={() => setFailed(true)} />}
-        <figcaption><small>上一幅</small>{previous.artwork.metadata.title}</figcaption>
+        {!failed && <img src={previous.media.previewUrl} crossOrigin="anonymous" alt="上一幅作品的预览" onError={() => setFailed(true)} />}
+        <figcaption><small>{failed ? "上一幅 · 预览暂不可用" : "上一幅"}</small>{previous.artwork.metadata.title}</figcaption>
       </figure>
-      <p>{text}</p>
+      <p>{text ?? "暂时没有足够的画面线索作对照。你可以从两幅画里最先吸引你的地方看起。"}</p>
     </div>}
   </section>;
 }
