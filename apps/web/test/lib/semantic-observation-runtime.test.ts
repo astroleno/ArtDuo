@@ -7,6 +7,7 @@ import { LOCAL_SEMANTIC_MODEL, semanticFingerprint } from "@artduo/corpus/src/se
 import { loadSemanticIndex } from "@artduo/corpus/src/semantic-loader";
 import { buildSemanticObservationIndex } from "@artduo/corpus/src/semantic-observation-index";
 import { loadWebReleaseCatalog } from "../../lib/release-catalog";
+import { exhibitionNarrativeInput } from "../../lib/exhibition-narrative-server";
 import { curateExhibition, curationDirectory, readSavedCuration } from "../../lib/semantic-curator";
 import { fallbackCurationIntent, selectForCurationStages } from "../../lib/semantic-selection";
 import { visualPhraseRecall, WORD_BOUNDARY_SEGMENTATION } from "../../lib/visual-phrase-recall";
@@ -138,6 +139,9 @@ test("the optional verified sidecar isolates query and archive identity and relo
       const trip = await curateExhibition({ catalog, query: wish, encoder, rootDir: root, intentModel: "local-lake" });
       const review = (at: number) => catalog.artworkById.get(trip.assignments.at(at)!.artworkId)!.visualEvidence!.observation;
       assert.equal(trip.record.localPlanVersion, 2);
+      const narrative = exhibitionNarrativeInput(catalog, trip);
+      assert.equal(narrative.artworks.length, trip.assignments.length);
+      assert.ok(!narrative.requirements?.subjects?.includes("sea"));
       assert.match(review(lakeAt), /湖面|湖水|湖岸|湖畔|湖泊/u);
       assert.match(review(lakeAt === 0 ? -1 : 0), /浪|波涛|翻卷|翻涌/u);
       assert.deepEqual((await curateExhibition({ catalog, query: wish, rootDir: root, curationId: trip.curationId })).assignments, trip.assignments);

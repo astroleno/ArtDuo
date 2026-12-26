@@ -47,14 +47,20 @@ export function eligibleCurationArtworks(catalog: WebReleaseCatalog, query: stri
   const effective = { ...intent, rest: intent.rest || (plan.wantsRelief && !intent.allowIntense && !named) };
   const affect = buildUserAffectAgent(query);
   const hardSignals = [...affect.resistances.map((signal) => signal.value), ...affect.visualConstraints.filter((item) => item.severity === "hard" && item.polarity === "avoid").map((item) => item.value)];
-  // A sea-to-lake crossing would otherwise discard every lake before ranking.
-  // Admit only reviewed lakes, keeping other constraints and old routes intact.
-  const lakeIntent = effective.subjects.includes("sea") && /湖面|湖水/u.test(query)
-    && quickRoute(query)?.stages.some(stage => isLakeStop(stage.label))
-    ? { ...effective, subjects: effective.subjects.filter(subject => subject !== "sea") } : undefined;
-  return pool.filter(artwork => isGalleryArtwork(artwork) && !artworkHardConflict(artwork, hardSignals) &&
-    (matchesViewingIntent(artwork, effective) || (lakeIntent && lakeObservation.test(reviewedObservation(artwork))
-      && matchesViewingIntent(artwork, lakeIntent))));
+  const { forArtwork } = routeRequirements(query, effective);
+  return pool.filter(artwork => isGalleryArtwork(artwork) && matchesViewingIntent(artwork, forArtwork(artwork))
+    && !artworkHardConflict(artwork, hardSignals));
+}
+
+// Selection, replay and narrative validation must agree about which
+// requirements apply throughout the route and which belong to one stop.
+export function routeRequirements(query: string, intent: ReturnType<typeof parseViewingIntent>) {
+  const crossing = intent.subjects.includes("sea") && /湖面|湖水/u.test(query)
+    && quickRoute(query)?.stages.some(stage => isLakeStop(stage.label));
+  const shared = crossing ? { ...intent, subjects: intent.subjects.filter(subject => subject !== "sea") } : intent;
+  const forArtwork = (artwork: WebArtwork) =>
+    crossing && lakeObservation.test(reviewedObservation(artwork)) ? shared : intent;
+  return { shared, forArtwork };
 }
 // Stage queries are atmospheric English. "Breathing room" or "a lit window" names
 // a feeling of space or light, not a depicted interior or building.
