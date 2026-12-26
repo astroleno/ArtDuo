@@ -44,3 +44,14 @@ test("links cannot redirect a restore", t => {
   symlinkSync(target, path.join(source, "data/link"), "dir");
   assert.throws(() => restore(source, target, groups), /Unexpected link/);
 });
+
+test("ignore paired AppleDouble metadata but reject an ordinary hidden file", t => {
+  const { source, target, groups } = fixture(t);
+  const metadata = Buffer.alloc(4096);
+  metadata.writeUInt32BE(0x00051607);
+  writeFileSync(path.join(source, "data/._a"), metadata);
+  assert.equal(restore(source, target, groups), 2);
+  assert.ok(!existsSync(path.join(target, "data/._a")));
+  writeFileSync(path.join(source, "data/._a"), "unexpected file");
+  assert.throws(() => restore(source, target, groups), /Snapshot mismatch/);
+});

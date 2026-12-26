@@ -21,7 +21,7 @@ test("the DA3 library completely removes the nine artworks and uses DA3 for all 
   assert.equal(report.count, 630); assert.equal(report.importedCount, 630); assert.equal(report.retainedCount, 0);
   assert.deepEqual(report.retainedIds, []);
   assert.deepEqual(report.excludedArtworkIds, [...removed].sort());
-  assert.equal(readdirSync(path.join(current.releaseDir, "depth")).length, 630);
+  assert.equal(readdirSync(path.join(current.releaseDir, "depth")).filter(name => !name.startsWith("._")).length, 630);
   for (const id of removed) {
     assert.equal(current.artworkById.has(id), false);
     assert.equal(current.artworkRecordById.has(id), false);

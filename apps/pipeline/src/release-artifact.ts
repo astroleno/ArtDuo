@@ -478,7 +478,7 @@ export function toMediaIndexRecord(record: ArtworkRecord): ArtworkMediaIndexReco
 export function loadBackgroundScenes(rootDir: string): BackgroundSceneRecord[] {
   const scenesDir = path.join(rootDir, "public", "artduo-gallery", "scenes");
   const fileNames = readdirSync(scenesDir)
-    .filter((fileName) => fileName.endsWith(".json"))
+    .filter((fileName) => !fileName.startsWith("._") && fileName.endsWith(".json"))
     .sort();
 
   const scenes = fileNames.map((fileName) => readJsonFile<unknown>(path.join(scenesDir, fileName)));
@@ -496,7 +496,7 @@ export function resolvePreferredCorpusPath(rootDir: string, explicitCorpusPath?:
   }
 
   const candidates = readdirSync(curatedRoot)
-    .filter((fileName) => fileName.endsWith(".json"))
+    .filter((fileName) => !fileName.startsWith("._") && fileName.endsWith(".json"))
     .sort();
   const latest = candidates.at(-1);
 

@@ -12,7 +12,15 @@ const sha256 = file => createHash("sha256").update(readFileSync(file)).digest("h
 function files(base, relative) {
   const name = path.join(base, relative);
   const stat = lstatSync(name);
-  if (stat.isFile()) return [relative];
+  if (stat.isFile()) {
+    // macOS stores resource forks alongside originals on exFAT. An unrelated
+    // hidden file must still change the snapshot digest.
+    const file = path.basename(name);
+    if (file.startsWith("._") && file.length > 2 && stat.size >= 26 && stat.size <= 65536
+      && existsSync(path.join(path.dirname(name), file.slice(2)))
+      && readFileSync(name).readUInt32BE(0) === 0x00051607) return [];
+    return [relative];
+  }
   if (!stat.isDirectory()) throw new Error("Unexpected link or special file: " + relative);
   return readdirSync(name).filter(entry => entry !== ".DS_Store" && !entry.endsWith(".upload.json"))
     .flatMap(entry => files(base, relative + "/" + entry));
