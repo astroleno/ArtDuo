@@ -10,6 +10,7 @@ import { fallbackExhibitionNarrative, generateExhibitionNarrative, narrativePiec
 import { curationDirectory, curationRoot, PEOPLE_EXCLUSION_SELECTION_VERSION, PRINT_DETAIL_SELECTION_VERSION, VISUAL_CORRECTION_SELECTION_VERSION, type CuratedExhibition } from "./semantic-curator";
 import type { WebReleaseCatalog } from "./release-catalog";
 import type { CurationNarrative } from "./curation-narrative";
+import { routeRequirements } from "./semantic-selection";
 import { parseViewingIntent, viewingIntentDecision, viewingIntentEvidence, viewingFocusEvidence } from "./viewing-intent";
 
 function narrativePresentationInput(input: ExhibitionNarrativeInput, presentText?: (text: string) => string): ExhibitionNarrativeInput {
@@ -62,20 +63,21 @@ export function exhibitionNarrativeInput(catalog: WebReleaseCatalog, curation: C
     scopedMountainSubject: (curation.record.selectionVersion ?? 0) >= PRINT_DETAIL_SELECTION_VERSION,
     scopedUnrecordedPlate: curation.record.unrecordedPlatePolicy === true,
   });
+  const requirements = routeRequirements(curation.record.query, intent);
   const artworks = scopeEvidence
     ? new Map(curation.search.results.map(({ artwork }) => [artwork.id, artwork])) : catalog.artworkById;
   return { query: curation.record.query, plan: curation.record.plan,
-    requirements: { subjects: intent.subjects, excludedSubjects: intent.excludedSubjects, media: intent.media, excludedMedia: intent.excludedMedia, spacious: intent.spacious, artists: intent.artists, excludedArtists: intent.excludedArtists },
+    requirements: { subjects: requirements.shared.subjects, excludedSubjects: intent.excludedSubjects, media: intent.media, excludedMedia: intent.excludedMedia, spacious: intent.spacious, artists: intent.artists, excludedArtists: intent.excludedArtists },
     viewingFocus: intent.focuses?.length ? intent.focuses.map(topic => ({ topic, label: topic === "hands" ? "手部与手势" : "道路",
       evidenceIds: curation.assignments.filter(item => viewingFocusEvidence(artworks.get(item.artworkId)!, intent).some(focus => focus.topic === topic)).map(item => item.artworkId) })) : undefined,
     artworks: curation.assignments.map((item) => {
     const artwork = artworks.get(item.artworkId)!;
-    if (!artwork || !viewingIntentDecision(artwork, intent).matches) throw new TypeError("Narrative selection no longer satisfies its explicit requirements");
+    if (!artwork || !viewingIntentDecision(artwork, requirements.forArtwork(artwork)).matches) throw new TypeError("Narrative selection no longer satisfies its explicit requirements");
     const description = curation.record.narrativeVersion === NARRATIVE_RECIPE_VERSION && artwork.visualEvidence
       ? undefined : artwork.description ?? artwork.storySnippet;
     return { id: artwork.id, title: artwork.title, artist: artwork.artistDisplayName, date: artwork.yearLabel, medium: artwork.medium,
       visualObservation: artwork.visualEvidence ? { text: artwork.visualEvidence.observation, imageSha256: artwork.visualEvidence.imageSha256, source: "local-image-review" as const, facts: artwork.visualEvidence.facts, spatialFraming: artwork.visualEvidence.spatialFraming } : undefined,
-      selectionEvidence: viewingIntentEvidence(artwork, intent),
+      selectionEvidence: viewingIntentEvidence(artwork, requirements.forArtwork(artwork)),
       description: description && !/Strong\s+.+\s+fit with usable image and title signal/iu.test(description) ? description.slice(0, 1600) : undefined,
       stageIndex: item.stageIndex, editorialMoods: artwork.moodTags, editorialPalette: artwork.colorTags, editorialComposition: artwork.compositionTags };
   }) };
