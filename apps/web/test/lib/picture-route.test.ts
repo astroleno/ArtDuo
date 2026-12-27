@@ -18,9 +18,15 @@ test("literal stops cover the full sentence and leave other requests to the plan
   assert.equal(journey.plan.stages.at(-1)?.label, "月光");
   assert.equal(pictureRoute("我想看两件作品，先看雪景，再看静物")!.plan.artworkCount, 2);
   assert.equal(pictureRoute("给我一幅窗边读书的人")!.plan.artworkCount, 1);
+  assert.equal(pictureRoute("请让我看３幅关于田野的画。")!.plan.artworkCount, 3);
+  assert.equal(pictureRoute("我想看看三幅有船只的画")!.plan.stages[0]!.label, "船只");
+  assert.equal(pictureRoute("从城市开始，逐渐走向田野。")!.plan.stages[2]!.label, "田野");
+  assert.equal(pictureRoute("请选两幅能看到树影的作品")!.plan.artworkCount, 2);
+  assert.equal(pictureRoute("石桥")!.plan.stages[0]!.label, "石桥");
   for (const wish of ["给我一幅，先看海浪再看月光", "先看海浪和月亮再看湖面", "先看月光再看月亮", "莫奈的湖面",
     "先看两件树林，再看海浪", "给我海浪，不要人物", "来幅静物，但只看版画", "先看海浪再看静物，最后看花朵",
-    "先看海浪再看《月亮》", "不想看海浪", "先看海浪再看它", "我想看十三幅室内", "给我一幅中有海浪和月光的画"]) {
+    "先看海浪再看《月亮》", "不想看海浪", "先看海浪再看它", "我想看十三幅室内", "给我一幅中有海浪和月光的画",
+    "请选有睡莲但没有桥的画", "带我看看宁静的城市", "三幅版画，先看花瓶再看日落", "《石桥》", "我要莫奈的睡莲"]) {
     assert.equal(pictureRoute(wish), undefined, wish);
   }
   assert.equal(savedPictureRoute("先看月光再看海浪", 2), undefined);
@@ -29,6 +35,10 @@ test("literal stops cover the full sentence and leave other requests to the plan
   const shared = routeRequirements("先看海浪，再看月光", intent, journey).shared;
   assert.deepEqual(shared.subjects, ["flowers"]);
   assert.deepEqual(shared.excludedSubjects, ["boats"]);
+  const lilies = pictureRoute("先看睡莲再看跳舞的人")!;
+  const lilyIntent = parseViewingIntent("睡莲和人物，不要建筑");
+  assert.deepEqual(routeRequirements("", lilyIntent, lilies).shared.subjects, []);
+  assert.deepEqual(routeRequirements("", lilyIntent, lilies).shared.excludedSubjects, ["architecture"]);
 });
 
 test("a broad neighbour, uncertain detail or review of another file cannot satisfy a literal request", () => {
@@ -37,7 +47,8 @@ test("a broad neighbour, uncertain detail or review of another file cannot satis
     observation, facts: { boats: "present", people: "present", sea: "absent" },
   } }) as unknown as WebArtwork;
   const mast = pictureRoute("我想看桅杆")!;
-  for (const observation of ["帆船在河面上。", "那可能是桅杆。", "桅杆未必可见。", "帆船，远处没有桅杆。", "看似桅杆。"]) {
+  for (const observation of ["帆船在河面上。", "那可能是桅杆。", "桅杆未必可见。", "帆船，远处没有桅杆。", "看似桅杆。",
+    "未见船帆，桅杆或飞鸟。", "无桅杆。", "无法确定是否有船，桅杆和水手。"]) {
     assert.equal(picturePosition(mast, work(observation)), undefined, observation);
   }
   assert.equal(picturePosition(mast, work("帆船上竖着桅杆。", "b")), undefined);
@@ -46,6 +57,13 @@ test("a broad neighbour, uncertain detail or review of another file cannot satis
   assert.equal(picturePosition(pictureRoute("想看飞鸟")!, work("上方有公鸡与蓝鸟装饰。")), undefined);
   assert.equal(picturePosition(pictureRoute("想看一幅窗边读书的人")!, work("人坐在窗边，右侧书架。")), undefined);
   assert.equal(picturePosition(mast, work("背景不能确认，船上的桅杆向右倾斜。")), 1);
+  assert.equal(picturePosition(mast, work("未见白帆；桅杆向左倾斜。")), 1);
+  assert.equal(picturePosition(pictureRoute("白马")!, work("浅色马匹站在树旁。")), undefined);
+  assert.equal(picturePosition(pictureRoute("想看骑马的人")!, work("广场上有骑马雕像。")), undefined);
+  assert.equal(picturePosition(pictureRoute("想看下雨")!, work("雨天的街道上有伞。")), undefined);
+  assert.equal(picturePosition(pictureRoute("雨天")!, work("女子手持遮阳伞。")), undefined);
+  assert.equal(picturePosition(pictureRoute("雨天")!, work("远方出现灰色雨幕。")), 1);
+  assert.equal(picturePosition(pictureRoute("小船")!, work("巨大的帆船驶来。")), undefined);
 });
 
 test("fresh, saved and narrated routes enforce the same two stops in either order", async () => {

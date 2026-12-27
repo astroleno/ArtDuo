@@ -81,8 +81,8 @@ export function routeRequirements(query: string, intent: ReturnType<typeof parse
   if (picture?.last) {
     // Only the subjects explicitly bound to different stops change scope.
     // Media, exclusions, names and other constraints remain route-wide.
-    const shared = { ...intent, subjects: intent.subjects.filter(subject =>
-      subject !== picture.first[4] && subject !== picture.last![4]) };
+    const scoped = new Set([picture.first[4], picture.first[5], picture.last[4], picture.last[5]]);
+    const shared = { ...intent, subjects: intent.subjects.filter(subject => !scoped.has(subject)) };
     return { shared, forArtwork: (_artwork: WebArtwork) => shared };
   }
   const crossing = intent.subjects.includes("sea") && /湖面|湖水/u.test(query)

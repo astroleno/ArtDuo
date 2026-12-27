@@ -46,18 +46,34 @@ const cues: Cue[] = [
 ];
 const negative = /不要|别给|不看|不想|不需要|避开|排除|没有|不含|不见|未见|不确定|不清楚|并无|看不出|似乎|疑似|看不[到清]|像.{1,18}一样|未能|不能|难以|无法|不足以|不易辨|未确认|难辨|看不准|难确认|不明确|是否为|形似|疑为|看不明|\b(?:no|not|don['’]t|cannot|without|avoid|exclude)\b/iu;
 
-export function reviewedObservation(art: WebArtwork) {
+function boundObservation(art: WebArtwork) {
   const review = art.visualEvidence;
   if (!review || art.visualEvidenceUnavailable || review.reviewer !== "local-image-review"
     || review.artworkId !== art.id || review.imagePath !== art.imageUrl || !/^sha256:[a-f0-9]{64}$/u.test(review.imageSha256)) return "";
-  return review.observation.split(/[，。！？；,;.!?\n]/u).filter(t => !negative.test(t)).join("\n");
+  return review.observation;
+}
+
+export function reviewedObservation(art: WebArtwork) {
+  return boundObservation(art).split(/[，。！？；,;.!?\n]/u).filter(t => !negative.test(t)).join("\n");
 }
 
 // New selections and visitor-facing descriptions may rely on a clause only
 // when the reviewer affirmed it. Keep the old reader for saved lake routes.
 const uncertain = /可能|未必|仿佛|好像|如同|类似|并非|未辨|不明|不易|无法|不详|尚未|难以|难[辨认]|难确认|或许|不可见|是否|不一定|像是|近似|形如|未[能见]|没有|看似|疑[为似]|不能|看不|未发现|不像|轮廓模糊|\b(?:unclear|might|possibly|resembl\w*|unconfirmed)\b/iu;
 export function confirmedObservation(art: WebArtwork) {
-  return reviewedObservation(art).split("\n").filter(clause => !uncertain.test(clause)).join("\n");
+  // A qualifier can govern an entire list ("未见帆船，桅杆或飞鸟").
+  // A completed qualification ("背景不能确认") can instead finish a clause.
+  const clauses: string[] = [];
+  for (const sentence of boundObservation(art).split(/[。！？；;.!?\n]/u)) {
+    for (const part of sentence.split(/[，,]/u)) {
+      if (negative.test(part) || uncertain.test(part) || /无(?!边|际|尽|数|垠|云)|不等同|不代表|并不是|不作为/u.test(part)) {
+        if (/(?:不能|未能|无法|难以)(?:可靠|清楚)?(?:确认|辨认|判断)\s*$/u.test(part)) continue;
+        break;
+      }
+      if (part.trim()) clauses.push(part.trim());
+    }
+  }
+  return clauses.join("\n");
 }
 
 const descriptions: Record<string,string> = {
