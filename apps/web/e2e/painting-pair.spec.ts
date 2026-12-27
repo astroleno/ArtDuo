@@ -71,6 +71,35 @@ test.describe("touch navigation", () => {
     await expect(page.getByRole("button", { name: /第 2 件/ })).toBeVisible();
   });
 
+  test("after retrying a failed reader image, comparison restores both large frames", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(walk, { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "进入展厅" }).tap();
+    const room = page.getByTestId("experience-room");
+    await expect(room).toHaveAttribute("data-artwork-reveal", "settled", { timeout: 30_000 });
+    await page.getByRole("button", { name: "下一件作品" }).tap();
+    await expect(page.getByRole("button", { name: /第 2 件/ })).toBeVisible();
+    await expect(room).toHaveAttribute("data-artwork-reveal", "settled", { timeout: 30_000 });
+    await page.evaluate(() => {
+      const original = HTMLImageElement.prototype.decode;
+      HTMLImageElement.prototype.decode = function () {
+        if (!this.closest(".experience-reading-artwork")) return original.call(this);
+        HTMLImageElement.prototype.decode = original;
+        return Promise.reject(new Error("Simulated reader decode failure"));
+      };
+    });
+    await page.locator("button.experience-plaque-heading").tap();
+    const reader = page.locator("dialog.experience-reading-layer");
+    await reader.getByRole("button", { name: "重试图片" }).tap();
+    await expect(reader).toHaveAttribute("data-image-layout", "compact");
+    const toggle = reader.getByRole("button", { name: /与上一幅对照/ });
+    await toggle.tap();
+    await expect(reader).toHaveAttribute("data-image-layout", "full");
+    await expect.poll(() => reader.locator(".experience-reading-artwork img").evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThan(100);
+    await toggle.tap();
+    await expect(reader).toHaveAttribute("data-image-layout", "compact");
+  });
+
   test("a lost preview and rapid comparison taps preserve the route offline", async ({ page, context }) => {
     await page.goto(walk, { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "进入展厅" }).tap();

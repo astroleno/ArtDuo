@@ -59,6 +59,10 @@ test("the reader points to the requested detail without displacing a grounded no
   const grounded = render();
   assert.ok(grounded.includes(unit.curatorNote.text));
   assert.equal(grounded.split(detail).length - 1, 1);
+  unit.curatorNote.text = "海浪给人平静的印象。";
+  const keyword = render();
+  assert.ok(keyword.includes("<mark>海浪</mark>"));
+  assert.equal(keyword.split(detail).length - 1, 1);
   unit.curatorNote.text = "上方大片淡蓝天空，" + detail + "。";
   const marked = render();
   assert.ok(marked.includes("<mark>" + detail + "</mark>"));

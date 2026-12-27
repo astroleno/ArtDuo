@@ -123,6 +123,20 @@ test("request feedback preserves frozen prose and distinguishes short results fr
   assert.match(conflict.selectionNotice ?? "", /同时要求和排除了同一位作者/u);
 });
 
+test("a fulfilled two-stop request never inherits a missing joint-subject notice", () => {
+  const input = fixture(2);
+  for (const [i, result] of input.search.results.entries()) {
+    const { artwork } = result;
+    artwork.visualEvidence = { reviewer: "local-image-review", artworkId: artwork.id, imagePath: artwork.imageUrl,
+      imageSha256: "sha256:" + "f".repeat(64), observation: i ? "巨浪向船只卷起。" : "船桅和绳索交错。",
+      facts: i ? { sea: "present" } : { boats: "present" } } as WebArtwork["visualEvidence"];
+  }
+  const view = buildExperienceSnapshot({ ...input, curationId: "ordered", localPlanVersion: 3, query: "给我两幅，从桅杆转向海浪" });
+  assert.equal(view.selectionNotice, undefined);
+  assert.deepEqual(view.units.map(unit => unit.comparison?.focus?.label), ["桅杆", "海浪"]);
+  assert.deepEqual(view.units.map(unit => unit.closingObservation?.text), ["船桅和绳索交错。", "巨浪向船只卷起。"]);
+});
+
 test("experience adapter counts missing records and rejects duplicate artwork references", () => {
   const missing = fixture(2, true);
   const snapshot = buildExperienceSnapshot({ query: missing.search.query, ...missing });

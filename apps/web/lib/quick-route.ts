@@ -1,5 +1,6 @@
 import { parseCurationIntentPlan } from "@artduo/contracts";
 import { simpleViewingPlan } from "../../api/src/services/curation/simple-viewing-plan";
+import { giantWave } from "./visual-motifs";
 
 // A deliberately small grammar. Both endpoints must be accounted for, as
 // must every other clause. Unknown subjects and exclusions go to the planner.
@@ -19,6 +20,7 @@ const endpoint = (text: string) => directions.find(([pattern]) => pattern.test(t
 export const lakeObservation = /湖面|湖水|湖岸|湖畔|湖泊/u;
 export const isLakeStop = (label: string) => /湖面|湖水/u.test(label) && Boolean(endpoint(label));
 export function directedObservation(label: string) {
+  if (label.includes("巨浪")) return giantWave;
   if (isLakeStop(label)) return lakeObservation;
   return endpoint(label)?.[3];
 }

@@ -25,12 +25,14 @@ test("a slow work keeps its own composition without recording arrival, and a fai
   try {
     await expect(room).toHaveAttribute("data-artwork-hint", "on", { timeout: 30_000 });
     await expect(room).toHaveAttribute("data-artwork-reveal", "waiting");
+    await expect(room.locator(".experience-swipe-cue")).toHaveCount(0);
     await expect(room.locator(".immersive-artwork-frame")).toHaveCSS("background-image", /^url\("data:image\/webp;base64,/);
     await expect(page.locator("html")).not.toHaveAttribute("data-last-arrival", /.+/);
   } finally { release(); }
   const retry = page.getByRole("button", { name: "重试载入" });
   // On a direct visit the placeholder can paint before client hydration.
   await expect(retry).toBeVisible({ timeout: 30_000 });
+  await expect(room.locator(".experience-swipe-cue")).toHaveCount(0);
   await expect(room).not.toHaveAttribute("data-artwork-hint", "on");
   await expect(page.locator("html")).not.toHaveAttribute("data-last-arrival", /.+/);
   fail = false;
@@ -38,4 +40,5 @@ test("a slow work keeps its own composition without recording arrival, and a fai
   await expect(room).toHaveAttribute("data-artwork-reveal", "settled", { timeout: 30_000 });
   await expect(room).not.toHaveAttribute("data-artwork-hint", "on");
   await expect(page.locator("html")).toHaveAttribute("data-last-arrival", "artic-16568");
+  await expect(room.locator(".experience-swipe-cue")).toHaveCount(1);
 });
