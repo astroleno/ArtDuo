@@ -1,8 +1,30 @@
 # ArtDuo 双域名部署
 
-## 2026-12-26 现行入口
+## 2026-12-27 现行入口
 
 主站为 [aitoshuu.art/ArtDuo](https://aitoshuu.art/ArtDuo)，腾讯源站使用 `/opt/artduo/current` 与本机 3240 端口。两个旧域名的首页现已 308 跳转到主站，原展深链与 `/ArtDuo/memories` 仍需在旧域名下工作，供用户在原浏览器找回留念。请保留这两条同源访问路径。来源配置为 `ARTDUO_PUBLIC_ORIGIN=https://aitoshuu.me` 和 `ARTDUO_PUBLIC_ORIGINS=https://tongye.me,https://aitoshuu.art`，手写服务继续检查请求的实际 Host。后续发布应先核对服务器实时配置、系统盘空间和[互动馆藏的来源及上一版恢复记录](../verification/artduo-brushes-2026-12-11/README.md)。
+
+### 2026-12-27 桌面导航悬停修订
+
+当前发布提交为 `1f77dfccf78d4f9fd48bc7d58c2efb1c7695433b`，源站目录 `/opt/artduo/releases/20261227-flow-1f77dfc`，构建 `NTHcy01ZP1VW0rr-vBU0Y`。修订仅涉及导航悬停逻辑和回归用例，沿用选画版本 28。先在 3246 确认新构建和三种指针轨迹，再核对 917 项源码和 964 项发布数据。UTC 05:34:55 完成切换确认，重启和服务检查用时 6.2 秒。两个服务均为 active。未修改公网路由。
+
+从外网连续采样 17 次，15 次 HTTP 200，两次在 4 秒内未能完成 TLS 连接，最后连续五次均为 200。随后三个域名的 30 项检查全部通过，含主页、健康检查、留念页、两种深链以及新旧五版静态清单。新旧展各五件的顺序保持不变。浏览器验收见[观展记录](../reviews/2026-12-27-artduo-verification.md)。
+
+系统盘空间波动较大。备份时逐项校验 1,478 个预览目录条目，以硬链接复用上次全量快照，新增归档 1,955,840 字节。保留历史版本和全部快照。切换脚本在复用已核对的快照时要求至少 600 MB 可用，另限新增归档小于 20 MB。验收期间可用空间从约 0.83 GB 恢复到约 2.07 GB。下次构建前需重新检查容量。
+
+**代码回退**　先核对 `readlink -f /opt/artduo/current` 仍指向 `20261227-flow-1f77dfc`。执行 `sudo /usr/bin/python3 /opt/artduo/flow27-be03fe5188/run.py rollback` 仅切回下文的 `6782d24`，保留持久数据。核对 3240 的健康状态、页面构建号、两个服务和三个公网域名。下一次增量部署以当前源站发布提交为基准，之后提交的测试和文档未进入本次构建。
+
+**备份恢复**　目录 `/var/backups/artduo/20261227-flow-1f77dfc/` 中的两个归档都已通过 `sha256sum -c state.sha256`。`preview-base.tar` 与上一版 `state.tar` 共享底层文件。恢复时在独立的空目录中仅提取 `preview-base.tar` 的 `var/lib/artduo/artwork-previews` 子树，再完整提取本次 `state.tar` 里的其余状态和配置。不要从旧快照提取旧配置或覆盖正在使用的展览数据。上线没有实际执行数据恢复或代码回退。
+
+### 2026-12-27 分段选画、对照和回看
+
+本次发布提交 `6782d247654bb4cb55e659bce447766d793afed5`，源站目录 `/opt/artduo/releases/20261227-flow-6782d24`，构建 `ZnFeRMzub179RQWz48RSq`。仍使用 `2026-11-19-open-gap-739` 和原持久目录。观察索引选画版本升到 28，完整画面请求使用本地规划版本 3。问句和排除词采用按记录保存的规则，保留旧展顺序和导览。详见[选画、性能和浏览器验收](../reviews/2026-12-27-artduo-verification.md)。
+
+以 3246 隔离实例复核 917 项源码、964 项发布数据、739 套图像、预览及深度图。低清预览索引 `.cache/artduo-derived/preview-hints-v1.json` 由已校验的预览生成，绑定发布版媒体清单，文件 SHA-256 为 `cebb238d789ebd1443b844ea95b67117addaa3b0e3f656c71b173828faedbc5d`。此文件可按对应版本重新生成。缺失或校验失败时使用常规加载方式。切换保留上一版静态资源。
+
+UTC 05:13:34 完成源站确认，服务重启及健康检查用时 6.1 秒。公网连续采样 26 次，切换期间一次 502，随后恢复。三个域名的 27 项检查全部通过，包含两个旧首页的 308、留念页、观展深链、健康状态和四代静态资源清单。抽查线上旧展，五件作品的标识与顺序一致。
+
+备份 `/var/backups/artduo/20261227-flow-6782d24/state.tar` 的成员和 SHA-256 均已核验。切换后系统盘约余 2.2 GiB，下次构建前重新检查空间。仅在 `/opt/artduo/current` 仍指向本次目录时，用 `sudo /usr/bin/python3 /opt/artduo/flow27-b82b1a949f/run.py rollback` 切回 `/opt/artduo/releases/20261226-flow-a445a22`。回退保留当前数据。旧代码不能恢复本次新增的版本 28 展览，须重新切到支持该版本的代码。不要用历史快照覆盖上线后写入的留念及展览。
 
 ### 2026-12-26 连续观展与画面线索
 
