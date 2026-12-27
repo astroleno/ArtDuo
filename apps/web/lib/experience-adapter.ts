@@ -10,6 +10,7 @@ import { requestedArtworkCount } from "../../api/src/services/curation/intent-pl
 import type { CurationNarrative } from "./curation-narrative";
 import { isGalleryArtwork } from "./artwork-eligibility";
 import { artworkImageUrl } from "./artwork-image-url";
+import { previewHints } from "./preview-hints";
 import { publicStaticMediaUrl } from "./public-media";
 import { PUBLIC_AUDIO_TRACKS } from "./public-media-manifest";
 import { sceneRouteStopForIndex, type GallerySceneRouteStop } from "./gallery-route";
@@ -193,6 +194,10 @@ export function buildExperienceSnapshot(input: {
   const unitIds = new Set<string>();
   const artworkIds = new Set<string>();
   let omittedUnitCount = 0;
+  const hints = previewHints(catalog, search.results.flatMap(({ artwork }) => {
+    const key = catalog.artworkRecordById.get(artwork.id)?.media.sourceAssetFingerprint;
+    return key ? [key] : [];
+  }));
 
   const units: ExperienceUnit[] = search.results.flatMap((result, index) => {
     const record = catalog.artworkRecordById.get(result.artwork.id);
@@ -254,6 +259,7 @@ export function buildExperienceSnapshot(input: {
       curatorNote: input.narrativePieces?.find((piece) => piece.kind === "note" && piece.artworkId === record.id),
       ...(closingObservation ? { closingObservation: { text: closingObservation, source: "fallback" as const } } : {}),
       media: {
+        previewHint: media.sourceAssetFingerprint ? hints.get(media.sourceAssetFingerprint) : undefined,
         previewUrl: artworkImageUrl(record.id, "preview", catalog.releaseVersion),
         fullUrl: artworkImageUrl(record.id, "full", catalog.releaseVersion),
         backgroundUrl: scene ? stop?.scene.imageUrl ?? result.scene?.imageUrl : undefined,

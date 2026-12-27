@@ -255,6 +255,25 @@
 .experience-room[data-artwork-placeholder="on"] .experience-art-lightbox .immersive-artwork-frame {
   background: rgb(var(--artwork-placeholder-rgb, 222 214 201));
 }
+.experience-room[data-artwork-hint="on"] .experience-art-lightbox .immersive-artwork-frame {
+  background-image: var(--artwork-placeholder-image);
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+/* Keep the live region. Only a sustained delay needs a visible caption. */
+.experience-room[data-artwork-hint="on"] .immersive-image-state:not(.is-error) {
+  inset: auto auto 6px 6px;
+  transform: none;
+  min-width: 0;
+  padding: 4px 8px;
+  color: #fcf6eb;
+  background: rgb(31 25 19 / .8);
+  font-size: 12px;
+  line-height: 1.5;
+  animation: experience-delayed-status 140ms 1.2s backwards;
+}
+@keyframes experience-delayed-status { from { opacity: 0; } to { opacity: 1; } }
 .experience-art-lightbox .immersive-preview-image { transition: none; }
 .experience-swipe-cue { display: none; }
 .experience-frame-shadow:has(.experience-art-lightbox[data-lightbox-open="false"]) { touch-action: pan-y pinch-zoom; }
