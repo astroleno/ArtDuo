@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { paintingComparison, paintingPair } from "./painting-pair";
+import { paintingComparison, paintingInvitation, paintingPair } from "./painting-pair";
 
 test("compare only the current neighbours, preferring a specific shared fact", () => {
   const left = { artwork: { id: "left" }, visibleSubjects: ["water", "boats"] as ("water" | "boats")[],
@@ -20,6 +20,12 @@ test("pair captions follow the visitor's actual direction and use both bound det
     visibleSubjects: ["water" as const], comparison: { details: { water: detail }, focus: { label, detail } } });
   const wave = work("one", "海浪", "白色浪花沿沙滩铺开");
   const moon = work("two", "月光", "圆月悬在蓝灰天空中");
+  assert.match(paintingInvitation([wave, moon])!, /海浪.*月光/u);
+  assert.match(paintingInvitation([moon, wave])!, /月光.*海浪/u);
+  assert.match(paintingInvitation([moon])!, /月光/u);
+  assert.equal(paintingInvitation([wave, { artwork: { id: "other" } }]), undefined);
+  assert.equal(paintingInvitation([wave, moon, work("three", "海浪", "白浪重重")]), undefined);
+  assert.match(paintingInvitation([work("a", "树影", "远岸树影朦胧"), work("b", "树影", "水面映着树影")])!, /树影最深/u);
   const pair = paintingComparison(wave, moon)!;
   assert.equal(pair.left, wave.comparison.focus.detail);
   assert.equal(pair.right, moon.comparison.focus.detail);

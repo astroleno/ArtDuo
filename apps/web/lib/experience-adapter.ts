@@ -39,11 +39,12 @@ const comparisonSubjects: Partial<Record<(typeof VISUAL_SUBJECTS)[number], RegEx
 
 // Keep a bounded set of complete clauses. The client pairs neighbours after
 // any route reorder. No generated notes, titles or visitor text are evidence.
-function comparisonEvidence(artwork: WebArtwork, route?: PictureRoute): Pick<ExperienceUnit, "visibleSubjects" | "comparison"> {
+function comparisonEvidence(artwork: WebArtwork, route?: PictureRoute, stageIndex?: number): Pick<ExperienceUnit, "visibleSubjects" | "comparison"> {
   const text = confirmedObservation(artwork);
   if (!text) return {};
-  const clauses = text.split("\n").map(part => part.trim()).filter(part =>
-    part.length >= 5 && part.length <= 29 && !/核验|交付|预览|无法|未见|未能|证据|不等于|不作为|不计|未知|不算|裁切|按.*处理|画幅边界|图像边界|[<>/{}]/u.test(part));
+  const readable = text.split("\n").filter(part =>
+    part.length >= 3 && part.length <= 29 && !/核验|交付|预览|无法|未见|未能|证据|不等于|不作为|不计|未知|不算|裁切|按.*处理|画幅边界|图像边界|题名|签名|[<>/{}]/u.test(part));
+  const clauses = readable.filter(part => part.length >= 5);
   const visibleSubjects = VISUAL_SUBJECTS.filter(key => artwork.visualEvidence?.facts[key] === "present"
     && comparisonSubjects[key]?.test(text));
   const details: NonNullable<ExperienceUnit["comparison"]>["details"] = {};
@@ -53,10 +54,12 @@ function comparisonEvidence(artwork: WebArtwork, route?: PictureRoute): Pick<Exp
   }
   const firstLook = clauses.find(part => /[上下左右远近前后中]|[明暗深浅亮色光]|[横竖弯斜]|线条/u.test(part)) ?? clauses[0];
   const position = route && picturePosition(route, artwork);
-  const stop = position === 2 ? route?.last : route?.first;
-  const detail = stop && position !== undefined ? clauses.find(part => stop[1].test(part)) : undefined;
-  const label = route?.plan.stages[position === 2 ? 2 : 0]?.label;
-  return { visibleSubjects, ...(clauses.length && { comparison: { details, firstLook,
+  const closing = position === 2 || (position === 1 && route?.last && stageIndex === 2);
+  const stop = closing ? route?.last : route?.first;
+  const matches = stop && position !== undefined ? readable.filter(part => stop[1].test(part)) : [];
+  const detail = matches.find(part => part.length >= 6) ?? matches[0];
+  const label = route?.plan.stages[closing ? 2 : 0]?.label;
+  return { visibleSubjects, ...((clauses.length || detail) && { comparison: { details, firstLook,
     ...(detail && label && { focus: { label, detail } }) } }) };
 }
 
@@ -236,7 +239,10 @@ export function buildExperienceSnapshot(input: {
     const media = record.media;
     const caption = buildCaption(record);
     const rationale = buildRationale(result.matchedTokens, scene?.asset.label_cn ?? stop?.scene.label);
-    const closingObservation = endingByArtwork.get(record.id);
+    const stageId = stageForArtwork(record.id, stages, artworkIdsByStage);
+    const observed = comparisonEvidence(result.artwork, picture, stages.findIndex(stage => stage.id === stageId));
+    const detail = observed.comparison?.focus?.detail;
+    const closingObservation = detail ? detail + "。" : endingByArtwork.get(record.id);
     const displayCategory = inferDisplayCategory(result);
     const bridgeThemes = displayCategory === "wall-painting" ? sculptureBridgeThemes(result.artwork) : [];
     // A tiny incidental flower and a field of flowers can share a broad
@@ -251,9 +257,9 @@ export function buildExperienceSnapshot(input: {
       artwork: record,
       displayCredits: record.displayCredits,
       ...(appearance ? { appearance } : {}),
-      ...comparisonEvidence(result.artwork, picture),
+      ...observed,
       scene,
-      stageId: stageForArtwork(record.id, stages, artworkIdsByStage),
+      stageId,
       caption,
       rationale,
       curatorNote: input.narrativePieces?.find((piece) => piece.kind === "note" && piece.artworkId === record.id),

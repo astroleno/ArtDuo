@@ -10,11 +10,19 @@ import { moveArtworkImage } from "./artwork-transition";
 import { paintingComparison } from "./painting-pair";
 import { useOverlayHistory } from "./use-overlay-history";
 
-function ReadingNote({ note, caption }: { note?: NarrativeBlock; caption: NarrativeBlock }) {
+function ReadingNote({ note, caption, focus }: { note?: NarrativeBlock; caption: NarrativeBlock; focus?: NonNullable<ExperienceUnit["comparison"]>["focus"] }) {
   const [visible] = useState(note?.text.trim() ? note : caption);
-  const extra = note?.text.trim() && caption.source === "grounded" && !sameReadingText(visible.text, caption.text);
+  // Keep the note steady while reading. A general fallback may describe an
+  // unrelated corner of the painting. Prefer the requested visible detail.
+  const text = focus && visible.source === "fallback" && !visible.text.includes(focus.detail)
+    ? focus.detail + "。" : visible.text;
+  const match = focus && (text.includes(focus.detail) ? focus.detail : text.includes(focus.label) ? focus.label : undefined);
+  const offset = match ? text.indexOf(match) : -1;
+  const extra = note?.text.trim() && caption.source === "grounded" && !sameReadingText(text, caption.text);
   return <>
-    <p className="experience-reading-note" data-narrative-source={visible.source}>{visible.text}</p>
+    {focus && <p className="experience-reading-focus">看{focus.label}{!match && <span>{focus.detail}</span>}</p>}
+    <p className="experience-reading-note" data-narrative-source={visible.source}>{match && text.length > match.length + 1
+      ? <>{text.slice(0, offset)}<mark>{match}</mark>{text.slice(offset + match.length)}</> : text}</p>
     {extra ? <details className="experience-source-description"><summary>馆藏说明</summary><p className="experience-caption">{caption.text}</p></details> : null}
   </>;
 }
@@ -170,7 +178,7 @@ export function Plaque({ previousUnit, readingMotion = false, unit, previewSourc
       <h2 id={titleId}>{metadata.title}</h2>
       {byline ? <p className="experience-reading-byline">{byline}</p> : null}
       <div className="experience-plaque-detail">
-      {expanded ? <ReadingNote key={artwork.id} note={unit.curatorNote} caption={unit.caption} /> : null}
+      {expanded ? <ReadingNote key={artwork.id} note={unit.curatorNote} caption={unit.caption} focus={unit.comparison?.focus} /> : null}
       <dl>
         {[
           ["出版", unit.displayCredits?.publishers.join("; ")],

@@ -76,7 +76,7 @@ export function Threshold({ initialValue = "", openGallery, busy = false, onSubm
             onChange={() => setMessage("")}
             onFocus={() => setEditing(true)}
             onBlur={() => setEditing(false)}
-            placeholder="写下此刻心情…"
+            placeholder="写下心情，或想看的画…"
             disabled={busy}
             ref={inputRef}
             defaultValue={initialValue}
