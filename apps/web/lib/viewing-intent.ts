@@ -399,10 +399,11 @@ function hasSubject(subject: Subject, evidence: string): boolean {
     : SUBJECTS[subject].test(evidence);
 }
 
-function subjectState(artwork: WebArtwork, subject: Subject, evidence: string): VisualState {
+function subjectState(artwork: WebArtwork, subject: Subject): VisualState {
   const reviewed = artwork.visualEvidence?.facts[subject as VisualSubject];
   if (reviewed) return reviewed;
   if (artwork.visualEvidenceUnavailable) return "unknown";
+  const evidence = subjectEvidence(artwork);
   if (hasSubject(subject, evidence) || subject === "people" && SUBJECTS.portrait.test(evidence)) return "present";
   if (subject === "boats" && /海湾|港口|潟湖|\b(?:bay|harbou?rs?|lagoon|seaports?)\b/iu.test(evidence)) return "unknown";
   if (subject === "people") {
@@ -444,18 +445,22 @@ export function viewingIntentConflictMessage(intent: ViewingIntent): string | un
 /** Used by selection and its audit: unknown is never proof of a strict exclusion. */
 export function viewingIntentDecision(artwork: WebArtwork, intent: ViewingIntent): { matches: boolean; reasons: string[] } {
   const reasons: string[] = [];
-  const titles = [artwork.title, ...(artwork.keywordBoosts ?? [])].map(titleKey);
-  if (intent.excludedArtworkTitles?.some((title) => titles.includes(titleKey(title)))) reasons.push("excluded-artwork");
-  if (intent.artworkTitles?.length && !intent.artworkTitles.some((title) => titles.includes(titleKey(title)))) reasons.push("different-artwork");
-  const evidence = subjectEvidence(artwork);
-  const artistName = (artwork.artistDisplayName ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-  const normalizeArtist = (artist: string) => artist.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-  if (intent.excludedArtists.some((artist) => artistName.includes(normalizeArtist(artist)))) reasons.push("excluded-artist");
-  const uncertainAuthorship = /\b(?:attributed\s+to|formerly\s+attributed|previously\s+ascribed|workshop\s+of|school\s+of|circle\s+of|follower\s+of|manner\s+of|(?:copy\s+)?after)\b|工作室|门人|仿作|摹本|传为|旧归属/u;
-  const authorSegments = artistName.split(/;|\n/u);
-  if (intent.artists.length && !intent.artists.some(artist => authorSegments.some(segment =>
-    segment.includes(normalizeArtist(artist)) && !uncertainAuthorship.test(segment)))) reasons.push("different-artist");
-  const media = artworkMediumKinds(artwork.medium);
+  if (intent.excludedArtworkTitles?.length || intent.artworkTitles?.length) {
+    const titles = [artwork.title, ...(artwork.keywordBoosts ?? [])].map(titleKey);
+    if (intent.excludedArtworkTitles?.some((title) => titles.includes(titleKey(title)))) reasons.push("excluded-artwork");
+    if (intent.artworkTitles?.length && !intent.artworkTitles.some((title) => titles.includes(titleKey(title)))) reasons.push("different-artwork");
+  }
+  if (intent.artists.length || intent.excludedArtists.length) {
+    const normalizeArtist = (artist: string) => artist.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+    const artistName = normalizeArtist(artwork.artistDisplayName ?? "");
+    if (intent.excludedArtists.some((artist) => artistName.includes(normalizeArtist(artist)))) reasons.push("excluded-artist");
+    const uncertainAuthorship = /\b(?:attributed\s+to|formerly\s+attributed|previously\s+ascribed|workshop\s+of|school\s+of|circle\s+of|follower\s+of|manner\s+of|(?:copy\s+)?after)\b|工作室|门人|仿作|摹本|传为|旧归属/u;
+    const authorSegments = artistName.split(/;|\n/u);
+    if (intent.artists.length && !intent.artists.some(artist => authorSegments.some(segment =>
+      segment.includes(normalizeArtist(artist)) && !uncertainAuthorship.test(segment)))) reasons.push("different-artist");
+  }
+  const media = intent.media?.length || intent.excludedMedia?.length || intent.printDetailGroups?.length
+    ? artworkMediumKinds(artwork.medium) : [];
   if (intent.media?.length && !intent.media.some(medium => media.includes(medium))) reasons.push(media.length ? "different-medium" : "required-medium-unconfirmed");
   if (intent.excludedMedia?.length && (!media.length || intent.excludedMedia.some(medium => media.includes(medium)))) reasons.push(media.length ? "excluded-medium" : "excluded-medium-unconfirmed");
   if (intent.printDetailGroups?.length || intent.excludedPrintDetails?.length) {
@@ -466,16 +471,16 @@ export function viewingIntentDecision(artwork: WebArtwork, intent: ViewingIntent
   }
   if (intent.spacious && artwork.visualEvidence?.spatialFraming !== "open") reasons.push(`required-space:${artwork.visualEvidence?.spatialFraming ?? "unknown"}`);
   for (const subject of intent.excludedSubjects) {
-    const state = subjectState(artwork, subject, evidence);
+    const state = subjectState(artwork, subject);
     if (state !== "absent") reasons.push(`excluded-subject:${subject}:${state}`);
   }
   if ((intent.rest || intent.bright) && !intent.allowIntense && hasIntenseContent(artwork)) reasons.push("intense-content");
-  const subjectMatches = intent.subjects.map(subject => subjectState(artwork, subject, evidence) === "present");
+  const subjectMatches = intent.subjects.map(subject => subjectState(artwork, subject) === "present");
   if (subjectMatches.length && !(intent.alternativeSubjects ? subjectMatches.some(Boolean) : subjectMatches.every(Boolean))) reasons.push("required-subject-unconfirmed");
   // A still life behind a portrait is not the requested still-life subject.
   // Explicit requests for both people and still life may keep that combination.
   if (intent.subjects.includes("stillLife") && !intent.subjects.some(subject => subject === "portrait" || subject === "people")
-    && subjectState(artwork, "portrait", evidence) === "present"
+    && subjectState(artwork, "portrait") === "present"
     && !SUBJECTS.stillLife.test(artwork.title.split(/\bin front of\b/iu)[0]!)
     && !SUBJECTS.stillLife.test(artwork.subjectTags[0] ?? "")) reasons.push("required-focus:stillLife");
   return { matches: reasons.length === 0, reasons };
@@ -492,15 +497,18 @@ export function viewingFocusEvidence(artwork: WebArtwork, intent: ViewingIntent)
   });
 }
 
+export function presentSubjects(artwork: WebArtwork, intent: ViewingIntent) {
+  return intent.subjects.filter(subject => subjectState(artwork, subject) === "present");
+}
+
 export function viewingIntentEvidence(artwork: WebArtwork, intent: ViewingIntent): string[] {
-  const text = intent.subjects.length ? subjectEvidence(artwork) : "";
-  const present = intent.subjects.filter(subject => subjectState(artwork, subject, text) === "present");
+  const present = presentSubjects(artwork, intent);
   const result = present.map(subject => `subject:${subject}`);
   for (const subject of present) {
     if (SUBJECTS[subject].test(artwork.subjectTags[0] ?? "")) result.push(`primary-subject:${subject}`);
     if (SUBJECTS[subject].test(artwork.title.split(/\bin front of\b/iu)[0]!)) result.push(`title-subject:${subject}`);
   }
-  const moods = [...artwork.moodTags, ...artwork.emotionLabels].join(" ");
+  const moods = intent.rest || intent.bright ? [...artwork.moodTags, ...artwork.emotionLabels].join(" ") : "";
   if (intent.rest && /\b(?:quiet|calm|serenity|restful|serene)\b/iu.test(moods)) result.push("mood:rest");
   if (intent.bright && /\b(?:joy|bright|hope|lively)\b/iu.test(moods)) result.push("mood:bright");
   for (const medium of intent.media ?? []) if (artworkMediumKinds(artwork.medium).includes(medium)) result.push(`medium:${medium}`);
