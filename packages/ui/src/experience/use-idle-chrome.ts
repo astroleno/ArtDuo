@@ -15,6 +15,7 @@ export function useIdleChrome(enabled: boolean, protectedState: boolean): boolea
     if (!enabled || protectedState) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const navButton = ".experience-walk-controls button:enabled";
+    let mouse: { x: number; y: number } | undefined;
     // Moving between works can briefly protect the controls and restart
     // this effect without generating a new pointerover.
     let hoveringButton = window.matchMedia("(any-hover: hover)").matches && !!document.querySelector(navButton + ":hover");
@@ -24,6 +25,12 @@ export function useIdleChrome(enabled: boolean, protectedState: boolean): boolea
       timer = setTimeout(() => {
         const focused = document.activeElement;
         if (document.querySelector("dialog[open]") || focused instanceof HTMLElement && focused.matches(":focus-visible")) return;
+        // A fast move can land on the wall before the hidden button becomes
+        // interactive. Browsers need not emit another pointerover on reveal.
+        if (mouse && document.elementFromPoint(mouse.x, mouse.y)?.closest(navButton)) {
+          hoveringButton = true;
+          return;
+        }
         setVisible(false);
       }, 3_000);
     };
@@ -33,6 +40,7 @@ export function useIdleChrome(enabled: boolean, protectedState: boolean): boolea
     const hover = (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
       const target = event.type === "pointerout" ? event.relatedTarget : event.target;
+      if (!target) mouse = undefined;
       const next = target instanceof Element && !!target.closest(navButton);
       if (next === hoveringButton) return;
       hoveringButton = next;
@@ -40,6 +48,9 @@ export function useIdleChrome(enabled: boolean, protectedState: boolean): boolea
       else schedule();
     };
     const pointerMove = (event: PointerEvent) => {
+      mouse = event.pointerType === "mouse" ? { x: event.clientX, y: event.clientY } : undefined;
+      // A target found by hit testing may have no matching pointerout.
+      if (hoveringButton) hover(event);
       // Moving over the artwork is a viewing gesture, not a request for chrome.
       const control = event.target instanceof Element ? event.target.closest("button, a, input, summary, [data-gallery-control]") : null;
       if (nearGalleryControls(event.clientX, event.clientY, innerWidth, innerHeight)
@@ -47,6 +58,7 @@ export function useIdleChrome(enabled: boolean, protectedState: boolean): boolea
     };
     const pointerDown = (event: PointerEvent) => {
       keyboard.current = false;
+      mouse = undefined;
       hoveringButton = event.pointerType === "mouse" && event.target instanceof Element && !!event.target.closest(navButton);
       show();
     };
