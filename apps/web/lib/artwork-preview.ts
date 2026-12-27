@@ -3,10 +3,20 @@ import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { runtimeDirectories } from "../../api/src/runtime/environment";
+import { MAX_HINT_BYTES } from "./preview-hints";
 
 export const PREVIEW_RECIPE = "inside-1600-webp84-v1";
 interface PreviewMetadata { recipe: string; sourceFingerprint: string; sha256: string; bytes: number; width: number; height: number }
 export interface ArtworkPreview extends PreviewMetadata { body: Buffer }
+/** Tiny first paint from the verified, uncropped preview. Prepared offline. */
+export async function artworkPreviewHint(body: Buffer) {
+  for (const edge of [112, 80, 56]) {
+    const output = await sharp(body).resize(edge, edge, { fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 44, effort: 3 }).toBuffer();
+    if (output.length <= MAX_HINT_BYTES) return output.toString("base64");
+  }
+  throw new Error("Artwork preview hint exceeded its size budget");
+}
 const digest = (body: Buffer) => `sha256:${createHash("sha256").update(body).digest("hex")}`;
 const filename = (root: string, fingerprint: string) => {
   if (!/^sha256:[a-f0-9]{64}$/u.test(fingerprint)) throw new TypeError("Invalid artwork source fingerprint");

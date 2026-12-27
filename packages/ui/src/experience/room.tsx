@@ -94,6 +94,9 @@ export function Room({ previousUnit, night = false, unit, index, count, routeNav
   const [measuredPlaque, setMeasuredPlaque] = useState<{ id: string; size: RoomPlaqueSize } | null>(null);
   const decoded = loadedArtwork?.seq === transitionSeq && loadedArtwork.source === previewSource ? loadedArtwork : null;
   const previewShown = Boolean(decoded && shownPreview === decoded);
+  const hint = !mediaFailed && (!decoded || settledPreview !== decoded) && unit.media.previewHint
+    && /^data:image\/webp;base64,[A-Za-z0-9+/]{1,2136}={0,2}$/u.test(unit.media.previewHint)
+    ? unit.media.previewHint : undefined;
   const artworkSize = decoded?.size ?? null;
   const placeholderRgb = useMemo(() => artworkPlaceholderRgb(unit.artwork.metadata.colorTags, unit.appearance), [unit.artwork.metadata.colorTags, unit.appearance]);
   const plaqueMeasureWidth = roomPlaqueWidth({ width: viewport.width - viewport.left - viewport.right, height: viewport.height });
@@ -302,6 +305,7 @@ export function Room({ previousUnit, night = false, unit, index, count, routeNav
     data-navigation-direction={direction}
     data-transition-seq={transitionSeq}
     data-artwork-placeholder={!mediaFailed && !previewShown ? "on" : "off"}
+    data-artwork-hint={hint ? "on" : undefined}
     data-artwork-reveal={!previewShown ? "waiting" : settledPreview === decoded ? "settled" : "revealing"}
     data-stage-motion={motionAllowed ? "on" : "off"}
     data-viewing-pace={pace}
@@ -322,6 +326,7 @@ export function Room({ previousUnit, night = false, unit, index, count, routeNav
       "--art-width": `${layout.frame.width}px`, "--art-height": `${layout.frame.height}px`, "--art-top": `${layout.frame.y}px`,
       "--room-light-x": String(motion.input.x), "--room-light-y": String(motion.input.y),
       "--artwork-placeholder-rgb": previewShown ? undefined : placeholderRgb,
+      "--artwork-placeholder-image": hint ? 'url("' + hint + '")' : undefined,
       "--room-mobile-surround-alpha": roomMobileSurroundAlpha(lightingMood.exposure),
       "--room-fallback-shade-alpha": fallbackShade.alpha, "--room-fallback-shade-stop": `${fallbackShade.stop}%` } as CSSProperties}
     ref={roomRef}

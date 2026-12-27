@@ -56,6 +56,8 @@ export interface ExperienceUnit {
   /** Exact-image observation that can close a reordered exhibition. */
   closingObservation?: NarrativeBlock;
   media: {
+    /** Tiny verified WebP for the wall only. Never used as proof of arrival. */
+    previewHint?: string;
     previewUrl: string;
     fullUrl: string;
     backgroundUrl?: string;

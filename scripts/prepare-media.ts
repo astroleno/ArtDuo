@@ -3,7 +3,8 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { runtimeDirectories } from "../apps/api/src/runtime/environment";
 import { isGalleryArtwork } from "../apps/web/lib/artwork-eligibility";
-import { prepareArtworkPreview, readArtworkPreview, PREVIEW_RECIPE } from "../apps/web/lib/artwork-preview";
+import { artworkPreviewHint, prepareArtworkPreview, readArtworkPreview, PREVIEW_RECIPE } from "../apps/web/lib/artwork-preview";
+import { savePreviewHints } from "../apps/web/lib/preview-hints";
 import { parsePublicMediaManifest, publicMediaId, mediaSha256 } from "../apps/web/lib/public-media-manifest";
 import { loadWebReleaseCatalog } from "../apps/web/lib/release-catalog";
 import { resolveReleaseAssetPath } from "../apps/web/lib/release-media-path";
@@ -21,6 +22,7 @@ async function main() {
     manifest.sourceManifestSha256 !== mediaSha256(readFileSync(catalog.manifestPath)))) throw new Error("Wrong release media manifest");
   const assets = new Map(manifest?.assets.map(asset => [asset.id, asset]));
   const stoppedHosts = new Set<string>();
+  const hints = new Map<string, string>();
   let failed = 0;
   for (const artwork of pictures) {
     const media = catalog.artworkRecordById.get(artwork.id)!.media;
@@ -63,12 +65,14 @@ async function main() {
         return readFileSync(file);
       });
       if (asset && preview.sha256 !== asset.sha256) throw new Error("Preview does not match pinned media");
+      if (asset && !hints.has(fingerprint)) hints.set(fingerprint, await artworkPreviewHint(preview.body));
     } catch (error) {
       failed++;
       console.error(artwork.id, error instanceof Error ? error.message : "preview preparation failed");
     }
   }
-  console.log({ release: catalog.releaseVersion, verified: pictures.length - failed, failed });
+  if (!failed && manifest && hints.size) savePreviewHints(root, catalog.releaseVersion, mediaSha256(readFileSync(manifestPath)), hints);
+  console.log({ release: catalog.releaseVersion, verified: pictures.length - failed, hints: hints.size, failed });
   if (failed) process.exitCode = 1;
 }
 main().catch(error => { console.error(error.message); process.exitCode = 1; });
