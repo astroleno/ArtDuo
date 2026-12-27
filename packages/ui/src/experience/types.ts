@@ -16,6 +16,7 @@ export type SculptureBridgeTheme = "music" | "drapery" | "gaze" | "body" | "gest
 export interface NarrativeBlock {
   text: string;
   source: "grounded" | "fallback";
+  evidenceIds?: readonly string[];
 }
 
 export interface DetailNavigation {
