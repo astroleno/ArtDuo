@@ -117,7 +117,19 @@ test("opening questions preserve positive requirements and later exclusions in b
     assert.deepEqual(intent.subjects, [subject], question);
     assert.deepEqual(intent.excludedSubjects, ["people"], question);
   }
+  for (const prefix of ["有没有", "请问这里有没有", "我想知道有没有", "不知道有没有", "能告诉我有没有", "请问，有没有三幅"]) {
+    for (const [scene, subject] of [["月亮", "moon"], ["海浪", "sea"], ["森林", "forest"], ["静物", "stillLife"]] as const) {
+      for (const clause of [scene + "但没有人的画", "没人的" + scene, scene + "的画，不要人", "没有人的" + scene]) {
+        const q = prefix + clause + "？";
+        const intent = parseViewingIntent(q);
+        assert.deepEqual(intent.subjects, [subject], q);
+        assert.deepEqual(intent.excludedSubjects, ["people"], q);
+      }
+    }
+  }
   assert.deepEqual(parseViewingIntent("我经过一条没人的街道，想看静物").excludedSubjects, []);
+  assert.deepEqual(parseViewingIntent("希望没有人打扰我，想看月光").excludedSubjects, []);
+  assert.deepEqual(parseViewingIntent("给我看《有没有人的街道》").artworkTitles, ["有没有人的街道"]);
 });
 
 test("fresh, saved and narrated routes enforce the same two stops in either order", async () => {

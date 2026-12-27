@@ -5,7 +5,8 @@ const fixtureUrl = `/e2e-experience?${new URLSearchParams({ query: "有点累，
 test("streamed preparation stays escapable at ten and twenty seconds and recovers on retry", async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: "experience-test-delay", value: "30000", url: baseURL! }]);
   await page.goto(fixtureUrl, { waitUntil: "commit" });
-  await expect(page.locator(".experience-waiting")).toContainText(/正在为.*挑选作品/);
+  // The streamed replacement can already be in a hidden Suspense container.
+  await expect(page.locator(".experience-waiting:visible")).toContainText(/正在为.*挑选作品/);
   await expect(page.getByRole("heading", { name: /有点累，撑了很久/ })).toBeVisible({ timeout: 12_000 });
   await expect(page.getByRole("link", { name: "返回修改" })).toBeHidden();
   await expect(page.getByRole("status")).toContainText("还在为这句话挑选作品", { timeout: 15_000 });

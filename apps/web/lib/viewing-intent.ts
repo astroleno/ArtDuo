@@ -189,7 +189,7 @@ function hasAffirmedMood(clause: string, pattern: RegExp): boolean {
 }
 
 function intentClauses(query: string): string[] {
-  return query.split(/[。；;.!?\n]/u).flatMap((sentence) => {
+  return query.split(/[。；;.!?！？\n]/u).flatMap((sentence) => {
     let negativeList = false;
     return sentence.split(/[，,]/u).map((part) => {
       const freshRequest = /(?:只想看|只看|想看|希望看|只聊|只谈|只观察|只比较|重点看|留意|关注|给我|我要|但是|而是|不过|也可以|都可以|均可|也行)|\b(?:but|instead|show|give|want|would like|looking for|also|fine|welcome|focus on|talk about|look at)\b/iu.test(part);
@@ -261,14 +261,30 @@ export interface ViewingIntentOptions {
   scopedFlowerSubject?: boolean;
 }
 
-// Only the initial question is affirmative. In “有没有没有月亮的画？”
-// the second 没有 is a real exclusion. Preserve titles and subsequent clauses.
+const WISH_START = /^(?:请)?(?:我)?(?:想看|希望看|给我看看?|看看|只看|给我|想找|帮我找|来|找)(?:[一二两三四五六七八九十几\d]{1,2}[幅张件])?$/u;
+
+// “有没有” is a question, never an instruction to exclude. The next 没有
+// in “有没有没有月亮的画？” still applies. Don't interpret words in titles.
 export function viewingWish(query: string): string {
-  const wish = query.replace(/^(\s*(?:安静一点\s*[,，]\s*)?)(?:(?:请\s*问|请|(?:我)?想\s*问(?:一下)?|请教一下|不知(?:道)?)\s*[,，]?\s*)?(?:你们?\s*)?(?:(?:这里|这儿|馆里)\s*)?有\s*没\s*有/u, "$1想看");
-  // Limit colloquial forms to a request, never a personal anecdote or a title.
-  return wish.replace(/^(\s*(?:请)?(?:我)?(?:想看|希望看|给我看看?|看看|只看|给我)\s*(?:[一二两三四五六七八九十几\d]{1,2}[幅张件]\s*)?)(没(?:有)?人的|没有人物的)?(月色|月景|街道(?!办)|树林|森林|海景|山景|月亮|月光|风景|室内|房间|街景|静物|作品|画)/u,
-    (_, prefix: string, empty: string | undefined, scene: string) =>
-      prefix + (empty ? "没有人物的" : "") + (scene === "月色" || scene === "月景" ? "月光" : scene === "街道" ? "街景" : scene));
+  const wish = query.replace(/《[^》]*(?:》|$)|有\s*没\s*有/gu, (word, index: number) => {
+    if (word.startsWith("《")) return word;
+    const before = query.slice(0, index).split(/[，,。；;！？!?\n]/u).at(-1)!.trim();
+    // Do not turn a description of someone's day into an explicit viewing request.
+    return SITUATION.test(before) && !VIEW_REQUEST.test(before) ? "有" : "想看";
+  });
+  // Scope “没人” by its role in the request, independently of the scene.
+  // “没有人打扰我” and “我路过没人的街道” say nothing about the picture.
+  return wish.replace(/《[^》]*(?:》|$)|没(?:有)?(?:任何)?人(?=的|出现|入镜|[，,。；;！？!?\s]|$)|月色|月景|街道(?!办)/gu, (word, index: number) => {
+    if (word.startsWith("《")) return word;
+    const lead = wish.slice(0, index).split(/[，,。；;！？!?\n]/u).at(-1)!.replace(/\s+/gu, "");
+    const request = lead.replace(/^.*?(?=想看)/u, match => /不$|没$/u.test(match) ? match : "");
+    if (word.startsWith("没")) {
+      const scoped = /(?:但是?|不过|而且|并且|且|又|画面?[里中]|画面上)$/u.test(lead) && VIEW_REQUEST.test(wish.slice(0, index));
+      return WISH_START.test(request) || scoped ? "没有人物" : word;
+    }
+    if (!WISH_START.test(request.replace(/(?:没(?:有)?人(?:物)?的|有)$/u, ""))) return word;
+    return word === "街道" ? "街景" : "月光";
+  });
 }
 
 export function parseViewingIntent(query: string, catalogArtists: readonly string[] = [],
@@ -286,7 +302,7 @@ export function parseViewingIntent(query: string, catalogArtists: readonly strin
   const focuses = new Set<ViewingFocus>();
   const artworkTitles: string[] = [], excludedArtworkTitles: string[] = [];
   const subjectQuery = query.replace(/《([^》]+)》/gu, (full, title: string, index: number) => {
-    const clause = query.slice(0, index).split(/[，。；,;.!?\n]/u).at(-1) ?? "";
+    const clause = query.slice(0, index).split(/[，。；,;.!?！？\n]/u).at(-1) ?? "";
     (isNegated(clause, clause.length) ? excludedArtworkTitles : artworkTitles).push(title);
     return " ".repeat(full.length);
   });
