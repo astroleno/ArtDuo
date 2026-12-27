@@ -1,5 +1,5 @@
-import { partialMatchNotice, reviewedObservation } from "./visual-motifs";
-import { pictureNotice, savedPictureRoute } from "./picture-route";
+import { confirmedObservation, partialMatchNotice } from "./visual-motifs";
+import { pictureNotice, picturePosition, savedPictureRoute, type PictureRoute } from "./picture-route";
 import type { ExhibitionUnit, TransitionFamily, TransitionIntent } from "@artduo/contracts";
 import { VISUAL_SUBJECTS, appPath, presentConfirmedEtching } from "@artduo/contracts";
 import type { ExhibitionSnapshot, ExperienceStage, ExperienceUnit, NarrativeBlock } from "@artduo/ui";
@@ -13,7 +13,7 @@ import { artworkImageUrl } from "./artwork-image-url";
 import { publicStaticMediaUrl } from "./public-media";
 import { PUBLIC_AUDIO_TRACKS } from "./public-media-manifest";
 import { sceneRouteStopForIndex, type GallerySceneRouteStop } from "./gallery-route";
-import type { ExperienceArtworkRecord, WebReleaseCatalog, WebSearchResult } from "./release-catalog";
+import type { ExperienceArtworkRecord, WebArtwork, WebReleaseCatalog, WebSearchResult } from "./release-catalog";
 import { sculptureBridgeThemes } from "./sculpture-bridge-evidence";
 import { emptyExhibitionAlternative } from "./empty-exhibition-alternative";
 import { PRINT_DETAIL_SELECTION_VERSION } from "./semantic-curator";
@@ -27,14 +27,37 @@ const INTENT_FAMILY: Record<TransitionIntent, TransitionFamily> = {
 };
 const CONTINUED_CHAPTER_SELECTION_VERSION = 20;
 const comparisonSubjects: Partial<Record<(typeof VISUAL_SUBJECTS)[number], RegExp>> = {
-  waterfall: /瀑布|飞瀑/u, moon: /月亮|月牙|满月|弯月|圆月|明月/u, boats: /船|小舟|帆影/u,
+  waterfall: /瀑布|飞瀑/u, moon: /月亮|月牙|满月|弯月|圆月|明月|月点|月光|月与/u, boats: /船|小舟|帆影/u,
   flowers: /花朵|花丛|花卉|花枝|鲜花|花束|花瓣|睡莲|荷花|菊花|玫瑰|向日葵|郁金香/u,
-  mountain: /山[峦峰脉坡体]|远山|群山|雪山|高山/u, sea: /海面|海浪|海岸|海水|海湾|大海/u,
+  mountain: /山[峦峰脉坡体]|远山|群山|雪山|高山/u, sea: /海面|海浪|海岸|海水|海湾|大海|浪花|巨浪|浪头/u,
   forest: /树林|森林|林间|松林|林地|林木/u, stillLife: /静物|器物|摆放|果盘|瓶罐/u,
-  portrait: /肖像|半身|头像/u, water: /水面|水域|池水|河面|湖面|湖水|海面|河流|溪流|水道|池塘/u,
+  portrait: /肖像|半身|头像/u, water: /水面|水域|池水|河面|湖面|湖水|海面|河流|溪流|水道|池塘|浪花|海浪|巨浪|浪头/u,
   architecture: /建筑|教堂|屋顶|房屋|楼房|宫殿|塔楼|屋舍/u,
   interior: /室内|屋内|房间|卧室|客厅/u, people: /人物|女子|男子|妇人|男孩|女孩|人群|行人/u,
 };
+
+// Keep a bounded set of complete clauses. The client pairs neighbours after
+// any route reorder. No generated notes, titles or visitor text are evidence.
+function comparisonEvidence(artwork: WebArtwork, route?: PictureRoute): Pick<ExperienceUnit, "visibleSubjects" | "comparison"> {
+  const text = confirmedObservation(artwork);
+  if (!text) return {};
+  const clauses = text.split("\n").map(part => part.trim()).filter(part =>
+    part.length >= 5 && part.length <= 29 && !/核验|交付|预览|无法|未见|未能|证据|不等于|不作为|不计|未知|不算|裁切|按.*处理|画幅边界|图像边界|[<>/{}]/u.test(part));
+  const visibleSubjects = VISUAL_SUBJECTS.filter(key => artwork.visualEvidence?.facts[key] === "present"
+    && comparisonSubjects[key]?.test(text));
+  const details: NonNullable<ExperienceUnit["comparison"]>["details"] = {};
+  for (const key of visibleSubjects) {
+    const clause = clauses.find(part => comparisonSubjects[key]?.test(part));
+    if (clause) details[key] = clause;
+  }
+  const firstLook = clauses.find(part => /[上下左右远近前后中]|[明暗深浅亮色光]|[横竖弯斜]|线条/u.test(part)) ?? clauses[0];
+  const position = route && picturePosition(route, artwork);
+  const stop = position === 2 ? route?.last : route?.first;
+  const detail = stop && position !== undefined ? clauses.find(part => stop[1].test(part)) : undefined;
+  const label = route?.plan.stages[position === 2 ? 2 : 0]?.label;
+  return { visibleSubjects, ...(clauses.length && { comparison: { details, firstLook,
+    ...(detail && label && { focus: { label, detail } }) } }) };
+}
 
 function stableHash(value: string): string {
   let hash = 2166136261;
@@ -130,6 +153,7 @@ export function buildExperienceSnapshot(input: {
   narrativeComplete?: boolean;
 }): ExhibitionSnapshot {
   const { catalog, search, narrative, query } = input;
+  const picture = savedPictureRoute(query, input.localPlanVersion);
   const presentText = input.unrecordedPlatePolicy ? presentConfirmedEtching : undefined;
   const continueChapters = Boolean(input.curationId) && (input.selectionVersion ?? 0) >= CONTINUED_CHAPTER_SELECTION_VERSION;
   // Tone is read from each room photograph: overall light, colour temperature and window view.
@@ -212,7 +236,6 @@ export function buildExperienceSnapshot(input: {
     const bridgeThemes = displayCategory === "wall-painting" ? sculptureBridgeThemes(result.artwork) : [];
     // A tiny incidental flower and a field of flowers can share a broad
     // catalogue flag. A comparison needs the subject in the visible account too.
-    const observation = reviewedObservation(result.artwork);
     const measuredAppearance = result.artwork.appearance;
     const appearance = measuredAppearance && [measuredAppearance.meanLightness, measuredAppearance.chroma]
       .every(value => Number.isFinite(value) && value >= 0 && value <= 1)
@@ -223,10 +246,7 @@ export function buildExperienceSnapshot(input: {
       artwork: record,
       displayCredits: record.displayCredits,
       ...(appearance ? { appearance } : {}),
-      ...(observation ? {
-        visibleSubjects: VISUAL_SUBJECTS.filter(key => result.artwork.visualEvidence?.facts[key] === "present"
-          && comparisonSubjects[key]?.test(observation)),
-      } : {}),
+      ...comparisonEvidence(result.artwork, picture),
       scene,
       stageId: stageForArtwork(record.id, stages, artworkIdsByStage),
       caption,
@@ -268,7 +288,6 @@ export function buildExperienceSnapshot(input: {
     : { text: "这次没有可回看的作品。调整观看方向后，可以从新的展览重新开始。", source: "fallback" };
   const requestedCount = requestedArtworkCount(query);
   const shown = search.results.filter(result => artworkIds.has(result.artwork.id)).map(result => result.artwork);
-  const picture = savedPictureRoute(query, input.localPlanVersion);
   const selectionNotice = (picture && !omittedUnitCount && pictureNotice(picture, shown, requestedCount)) || (!units.length
     ? viewingIntentConflictMessage(parseViewingIntent(query, catalog.artworks.flatMap(artwork => artwork.artistDisplayName ? [artwork.artistDisplayName] : [])))
     : input.curationId && requestedCount && units.length < requestedCount

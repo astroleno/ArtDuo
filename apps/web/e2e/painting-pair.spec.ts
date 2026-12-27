@@ -25,6 +25,8 @@ for (const width of [390, 1440]) {
     await page.mouse.move(26, 90);
     await label.click();
     const compare = reader.getByRole("button", { name: "与上一幅对照" });
+    const body = reader.locator(".experience-reading-body");
+    const priorScroll = await body.evaluate(element => (element.scrollTop = 100, element.scrollTop));
     await expect(compare).toHaveAttribute("aria-expanded", "false");
     await expect(reader.locator(".experience-pair img")).toHaveCount(0);
     await compare.focus();
@@ -33,12 +35,18 @@ for (const width of [390, 1440]) {
     await expect(reader.locator(".experience-pair figcaption")).toContainText(title);
     await expect(reader.locator(".experience-pair p")).not.toBeEmpty();
     await expect.poll(() => reader.locator(".experience-pair img").evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
-    const body = reader.locator(".experience-reading-body");
-    expect(await body.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-    await reader.locator(".experience-pair").scrollIntoViewIfNeeded();
+    await expect(body).toBeHidden();
+    await expect(reader.locator(".experience-pair-credit strong")).toHaveCount(2);
+    await expect(reader.locator(".experience-reading-artwork .experience-pair-credit")).toContainText(current);
+    // No extra scroll to find the previous work or the connection.
+    for (const node of [".experience-pair img", ".experience-reading-artwork img", ".experience-pair p"]) {
+      await expect(reader.locator(node)).toBeInViewport({ ratio: .99 });
+    }
+    expect(await reader.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     if (process.env.ARTDUO_EVIDENCE_DIR) await page.screenshot({ path: process.env.ARTDUO_EVIDENCE_DIR + "/pair-" + width + ".png" });
     await page.keyboard.press("Space");
     await expect(compare).toHaveAttribute("aria-expanded", "false");
+    expect(await body.evaluate(element => element.scrollTop)).toBe(priorScroll);
     await page.keyboard.press("Escape");
     await expect(reader).toBeHidden();
     await expect(label.locator("strong")).toHaveText(current);

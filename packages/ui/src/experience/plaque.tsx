@@ -7,7 +7,7 @@ import { recordedArtistName } from "./artwork-credits";
 import { displaySourceCredit, sameReadingText } from "./reading-copy";
 import { prepareReadingImage } from "./reading-image";
 import { moveArtworkImage } from "./artwork-transition";
-import { paintingPair } from "./painting-pair";
+import { paintingComparison } from "./painting-pair";
 import { useOverlayHistory } from "./use-overlay-history";
 
 function ReadingNote({ note, caption }: { note?: NarrativeBlock; caption: NarrativeBlock }) {
@@ -28,24 +28,26 @@ function LabelLines({ title, artistName, yearLabel, opening = false }: { title: 
   </>;
 }
 
-export type PlaqueArtwork = Pick<ExperienceUnit, "displayCredits" | "caption" | "curatorNote" | "media" | "appearance" | "spatialFraming" | "visibleSubjects"> & { artwork: Pick<ExperienceUnit["artwork"], "id" | "metadata"> };
+export type PlaqueArtwork = Pick<ExperienceUnit, "displayCredits" | "caption" | "curatorNote" | "media" | "appearance" | "spatialFraming" | "visibleSubjects" | "comparison"> & { artwork: Pick<ExperienceUnit["artwork"], "id" | "metadata"> };
 
-function PairReading({ previous, current }: { previous: ExperienceUnit; current: PlaqueArtwork }) {
-  const [open, setOpen] = useState(false);
+function PairCaption({ side, title, detail }: { side: string; title: string; detail?: string }) {
+  return <div className="experience-pair-credit">
+    <div><small>{side}</small><span title={title}>{title}</span></div>
+    {detail && <strong>{detail}</strong>}
+  </div>;
+}
+
+function PairReading({ id, previous, comparison }: { id: string; previous: ExperienceUnit; comparison: NonNullable<ReturnType<typeof paintingComparison>> }) {
   const [failed, setFailed] = useState(false);
-  const text = paintingPair(previous, current);
-  if (previous.artwork.id === current.artwork.id) return null;
-  return <section className="experience-pair" aria-label="画面之间">
-    <button type="button" aria-expanded={open} onClick={() => setOpen(value => !value)}>
-      <span>与上一幅对照</span><span aria-hidden="true">{open ? "−" : "＋"}</span>
-    </button>
-    {open && <div>
-      <figure>
-        {!failed && <img src={previous.media.previewUrl} crossOrigin="anonymous" alt="上一幅作品的预览" onError={() => setFailed(true)} />}
-        <figcaption><small>{failed ? "上一幅 · 预览暂不可用" : "上一幅"}</small>{previous.artwork.metadata.title}</figcaption>
-      </figure>
-      <p>{text ?? "暂时没有足够的画面线索作对照。你可以从两幅画里最先吸引你的地方看起。"}</p>
-    </div>}
+  return <section id={id} className="experience-pair" aria-label="画面之间">
+    <figure>
+      {failed ? <svg width="56" height="46" viewBox="0 0 56 46" fill="none" stroke="currentColor" aria-hidden="true">
+        <rect x="1" y="1" width="54" height="44" rx="2"/><path d="M2 36 18 19 31 32 39 25 54 40"/><circle cx="39" cy="12" r="4"/>
+      </svg> :
+        <img src={previous.media.previewUrl} crossOrigin="anonymous" alt="上一幅作品的预览" onError={() => setFailed(true)} />}
+      <figcaption aria-live="polite"><PairCaption side={failed ? "上一幅 · 预览暂不可用" : "上一幅"} title={previous.artwork.metadata.title} detail={comparison.left} /></figcaption>
+    </figure>
+    <p aria-live="polite">{comparison.question}</p>
   </section>;
 }
 
@@ -84,6 +86,12 @@ export function Plaque({ previousUnit, readingMotion = false, unit, previewSourc
   const measureRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const actionId = useId();
+  const pairId = useId();
+  const [comparedId, setComparedId] = useState<string>();
+  const canCompare = expanded && artworkKind === "painting" && previousUnit && previousUnit.artwork.id !== artwork.id
+    && readingImageState === "ready" && !detailNavigation;
+  const comparison = canCompare && comparedId === artwork.id ? paintingComparison(previousUnit, unit) : undefined;
+  useEffect(() => { if (!expanded) setComparedId(undefined); }, [expanded]);
   const readerBounds = useRef<DOMRect | undefined>(undefined);
   const closeReader = useOverlayHistory(expanded, () => { detailNavigation?.onCancel(); onToggle(); });
   useLayoutEffect(() => {
@@ -139,19 +147,30 @@ export function Plaque({ previousUnit, readingMotion = false, unit, previewSourc
       <LabelLines {...labelLines} opening={opening} />
     </button>
     <span className="sr-only" id={actionId}>{opening ? "正在打开完整展签，点击取消" : "展开完整展签"}</span>
-    <dialog ref={dialogRef} aria-labelledby={titleId} className="experience-reading-layer" data-image-layout={readingImage?.url === previewUrl && readingImage.compact ? "compact" : "full"} onCancel={(event) => { event.preventDefault(); closeReader(); }}>
-      <div className="experience-reading-header"><span>作品资料</span><button autoFocus onClick={closeReader} type="button">返回{artworkKind === "sculpture" ? "雕塑" : "画作"} <span aria-hidden="true">×</span></button></div>
+    <dialog ref={dialogRef} aria-labelledby={comparison ? undefined : titleId} aria-label={comparison ? "画作对照" : undefined}
+      className="experience-reading-layer" data-comparing={comparison ? "true" : undefined}
+      data-image-layout={readingImage?.url === previewUrl && readingImage.compact ? "compact" : "full"} onCancel={(event) => { event.preventDefault(); closeReader(); }}>
+      <div className="experience-reading-header">
+        {canCompare ? <button className="experience-pair-toggle" type="button" aria-label={comparison ? "收起对照（与上一幅对照）" : "与上一幅对照"} aria-expanded={!!comparison}
+          aria-controls={comparison ? pairId : undefined} onClick={() => setComparedId(comparison ? undefined : artwork.id)}>
+          <svg width="19" height="16" viewBox="0 0 19 16" fill="none" stroke="currentColor" aria-hidden="true">
+            <rect x="1" y="3" width="7" height="10" rx=".6"/><rect x="11" y="3" width="7" height="10" rx=".6"/>
+          </svg>
+          {comparison ? "收起对照" : "与上一幅对照"}
+        </button> : <span>作品资料</span>}
+        <button autoFocus onClick={closeReader} type="button">返回{artworkKind === "sculpture" ? "雕塑" : "画作"} <span aria-hidden="true">×</span></button>
+      </div>
+      {comparison && previousUnit && <PairReading id={pairId} key={previousUnit.artwork.id} previous={previousUnit} comparison={comparison} />}
       <div className="experience-reading-artwork" data-image-state={readingImageState} data-artwork-kind={artworkKind} style={artworkKind === "sculpture" && expanded && readingImageState !== "failed" && unit.media.backgroundUrl ? { backgroundImage: `url(${backgroundSource ?? unit.media.backgroundUrl})` } : undefined}>
         {expanded ? <img key={`${previewUrl}:${imageAttempt}`} ref={readingImageRef} crossOrigin="anonymous" referrerPolicy={referrerPolicy} alt={`阅读时参照《${metadata.title}》`} decoding="sync" src={previewUrl} style={readingImageState === "failed" ? { display: "none" } : undefined} /> : null}
+        {comparison && <PairCaption side="这一幅" title={metadata.title} detail={comparison.right} />}
         {readingImageState === "failed" ? <><p role="status">图片暂不可用，资料仍可阅读。</p><button className="experience-reading-retry" disabled={retryingImage} onClick={() => { setRetryingImage(true); setImageAttempt(attempt => attempt + 1); }} type="button">{retryingImage ? "正在重试…" : "重试图片"}</button></> : null}
       </div>
-      <div key={artwork.id} ref={readingBodyRef} className="experience-reading-body" role="region" aria-label="作品文字" tabIndex={0}>
+      <div key={artwork.id} ref={readingBodyRef} className="experience-reading-body" hidden={!!comparison} role="region" aria-label="作品文字" tabIndex={0}>
       <h2 id={titleId}>{metadata.title}</h2>
       {byline ? <p className="experience-reading-byline">{byline}</p> : null}
       <div className="experience-plaque-detail">
       {expanded ? <ReadingNote key={artwork.id} note={unit.curatorNote} caption={unit.caption} /> : null}
-      {expanded && previousUnit && artworkKind === "painting" &&
-        <PairReading key={previousUnit.artwork.id} previous={previousUnit} current={unit} />}
       <dl>
         {[
           ["出版", unit.displayCredits?.publishers.join("; ")],
