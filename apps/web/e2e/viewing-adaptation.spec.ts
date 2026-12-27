@@ -15,6 +15,7 @@ async function session(page: Page): Promise<ViewingSession> {
   });
 }
 async function openPreferences(page: Page) {
+  await page.mouse.move(16, 180);
   await page.getByRole("button", { name: "观展设置", exact: true }).click();
   const disclosure = page.locator("details.experience-settings-exhibition");
   if (await disclosure.getAttribute("open") === null) await disclosure.locator(":scope > summary").click();
@@ -118,6 +119,9 @@ test("feedback while revisiting waits for the unseen boundary and browser histor
   const originalUrl = new URL(firstUrl);
   originalUrl.searchParams.set("route", original.join(","));
   await page.evaluate((href) => history.replaceState(null, "", href), originalUrl.href);
+  // Waiting for the first observation can outlast the idle delay. Approach
+  // the navigation edge before Playwright checks whether it can click.
+  await page.mouse.move(16, 180);
   await page.getByRole("button", { name: "下一件作品" }).click();
   await expect.poll(() => currentId(page)).toBe(original[1]);
   await page.getByRole("button", { name: "上一件作品" }).click();
