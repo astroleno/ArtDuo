@@ -67,7 +67,9 @@ export interface PictureRoute {
  * exclusion, third stop or unrecognised detail needs the full planner. */
 export function pictureRoute(query: string): PictureRoute | undefined {
   if (query.length > 80) return;
-  const text = query.normalize("NFKC").replace(/\s+/gu, "").replace(/[。!]+$/u, "");
+  const normalized = query.normalize("NFKC").replace(/\s+/gu, "").replace(/[。!]+$/u, "");
+  const quiet = normalized.startsWith("安静一点,");
+  const text = quiet ? normalized.slice("安静一点,".length) : normalized;
   const prefix = text.match(/^(?:请)?(?:我)?(?:想要?看看?|看看|给我|让我看看?|带我看看?|帮我选|选|来)?(?:(?:十二|十一|[一二两三四五六七八九十]|1[012]|[1-9])(?:幅|件|张)(?:画作?|作品)?,?)?/u)![0];
   const body = text.slice(prefix.length);
   const pair = body.match(/^(?:我想|想要?|希望)?先看看?(.{1,12}?),?(?:然后|再|最后)看看?(.{1,12})$/u)
@@ -77,15 +79,16 @@ export function pictureRoute(query: string): PictureRoute | undefined {
   const label = pair?.[1] ?? body.replace(/^(?:有|关于|能看到|描绘)/u, "").replace(/的(?:画作?|作品)$/u, "");
   const first = stopFor(label), last = pair && stopFor(pair[2]!);
   const artworkCount = requestedArtworkCount(text) ?? 6;
-  if (!first || (pair && (!last || last === first || artworkCount < 2))) return;
+  if (!first || (quiet && !pair) || (pair && (!last || last === first || artworkCount < 2))) return;
   const end = last || first;
   const labels = last ? [label, "目光的转折", pair![2]!] : [label, "靠近细节", "再看一眼"];
   const searches = [first[2], last ? first[2] + " " + last[2] : first[2] + " close details", end[2] + " composition"];
   const plan = parseCurationIntentPlan({
-    schemaVersion: 1, artworkCount, wantsRelief: false, pace: end[3] > .6 ? "active" : "medium",
-    currentFeeling: "未陈述情绪", desiredExperience: body,
+    schemaVersion: 1, artworkCount, wantsRelief: quiet, pace: quiet ? "slow" : end[3] > .6 ? "active" : "medium",
+    currentFeeling: "未陈述情绪", desiredExperience: quiet ? normalized : body,
     stages: searches.map((search, i) => {
-      const arousal = first[3] + (end[3] - first[3]) * i / 2;
+      const energy = first[3] + (end[3] - first[3]) * i / 2;
+      const arousal = quiet ? Math.min(.25, energy) : energy;
       return { label: labels[i], query: search, role: ["threshold", "turn", "afterglow"][i],
         transitionIntent: i === 2 ? "hold" : end[3] > first[3] ? "push" : "drift",
         signals: arousal > .6 ? ["animated"] : arousal < .3 ? ["quiet"] : ["breezy"],

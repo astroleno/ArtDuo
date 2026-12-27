@@ -30,5 +30,11 @@ test.describe("server-rendered routes", () => {
     await expect(page.getByRole("link", { name: "先看室内，再看月光" })).toBeVisible();
     const edit = await page.getByRole("link", { name: "修改原句" }).getAttribute("href");
     expect(new URL(edit!, page.url()).searchParams.get("query")).toBe(query);
+    await page.getByRole("link", { name: "先看室内，再看月光" }).click();
+    await expect(page.getByRole("heading", { name: "这次的展览" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "本次展览作品" }).getByRole("link")).toHaveCount(6);
+    expect(new URL(page.url()).searchParams.get("query")).toBe("安静一点，先看室内，再看月光");
+    await page.goBack();
+    await expect(page.getByText(query, { exact: true })).toBeVisible();
   });
 });

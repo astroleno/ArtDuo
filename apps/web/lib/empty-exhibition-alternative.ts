@@ -82,7 +82,10 @@ function separatePictures(catalog: WebReleaseCatalog, query: string) {
   const [first, last] = match ? [match[1]!, match[2]!] : ["室内", "月光"];
   const count = requestedArtworkCount(text);
   if (count === 1) return;
-  const changed = (count ? "给我" + count + "幅，" : "") + "先看" + first + "，再看" + last;
+  // Only the shared scene is negotiable. Keep the requested calm in the
+  // actual URL so selection, replay and the displayed wish agree.
+  const quiet = moonlitRoom && parseViewingIntent(text).rest;
+  const changed = (quiet ? "安静一点，" : "") + (count ? "给我" + count + "幅，" : "") + "先看" + first + "，再看" + last;
   const picture = pictureRoute(changed);
   if (!picture?.last) return;
   const visual = withCurationVisualCorrections(catalog, true);

@@ -14,7 +14,7 @@ test("the default entrance opens the experience and returns to the selected artw
   await expect(page.getByTestId("experience-room")).toBeVisible();
   const location = new URL(page.url());
   expect(location.searchParams.get("view")).toBe("experience");
-  expect(location.searchParams.get("query")).toBe("先看室内，再看月光");
+  expect(location.searchParams.get("query")).toBe("安静一点，先看室内，再看月光");
   const artworkId = location.searchParams.get("artworkId");
   const curationId = location.searchParams.get("curationId");
   expect(artworkId).toBeTruthy();
