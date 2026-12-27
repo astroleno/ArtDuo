@@ -256,6 +256,19 @@
   background: rgb(var(--artwork-placeholder-rgb, 222 214 201));
 }
 .experience-art-lightbox .immersive-preview-image { transition: none; }
+.experience-swipe-cue { display: none; }
+.experience-frame-shadow:has(.experience-art-lightbox[data-lightbox-open="false"]) { touch-action: pan-y pinch-zoom; }
+@media (pointer: coarse) {
+  .experience-swipe-cue {
+    display: block;
+    align-self: center;
+    color: #e3d8c9;
+    font-size: 12px;
+    letter-spacing: .08em;
+    text-shadow: 0 1px 6px #110c08;
+  }
+  [data-chrome-visible="false"] .experience-swipe-cue { visibility: hidden; }
+}
 .experience-room[data-artwork-placeholder="on"] .immersive-preview-image,
 .experience-art-lightbox[data-image-state="loading"] .immersive-preview-image { opacity: 0; }
 .experience-art-lightbox figcaption { display: none; }
