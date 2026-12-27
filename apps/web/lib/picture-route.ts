@@ -77,12 +77,6 @@ export interface PictureRoute {
   last?: Stop;
 }
 
-// “有没有月亮的画？” asks for a moon. Outside the full literal grammar,
-// “没有” must keep its usual exclusion semantics, including in old links.
-export function pictureIntentText(query: string, picture?: PictureRoute) {
-  return picture ? query.replace(/有\s*没\s*有/u, "想看") : query;
-}
-
 /** Recognise only the entire wish. An extra clause, title, modifier,
  * exclusion, third stop or unrecognised detail needs the full planner. */
 export function pictureRoute(query: string): PictureRoute | undefined {

@@ -11,7 +11,7 @@ import { curationDirectory, curationRoot, PEOPLE_EXCLUSION_SELECTION_VERSION, PR
 import type { WebReleaseCatalog } from "./release-catalog";
 import type { CurationNarrative } from "./curation-narrative";
 import { routeRequirements } from "./semantic-selection";
-import { belongsToStage, pictureIntentText, picturePosition, savedPictureRoute } from "./picture-route";
+import { belongsToStage, picturePosition, savedPictureRoute } from "./picture-route";
 import { parseViewingIntent, viewingIntentDecision, viewingIntentEvidence, viewingFocusEvidence } from "./viewing-intent";
 
 function narrativePresentationInput(input: ExhibitionNarrativeInput, presentText?: (text: string) => string): ExhibitionNarrativeInput {
@@ -59,7 +59,8 @@ export function curationNarrativeView(catalog: WebReleaseCatalog, curation: Cura
 export function exhibitionNarrativeInput(catalog: WebReleaseCatalog, curation: CuratedExhibition): ExhibitionNarrativeInput {
   const scopeEvidence = (curation.record.selectionVersion ?? 0) >= VISUAL_CORRECTION_SELECTION_VERSION;
   const picture = savedPictureRoute(curation.record.query, curation.record.localPlanVersion);
-  const intent = parseViewingIntent(pictureIntentText(curation.record.query, picture), catalog.artworks.flatMap(artwork => artwork.artistDisplayName ? [artwork.artistDisplayName] : []), {
+  const intent = parseViewingIntent(curation.record.query, catalog.artworks.flatMap(artwork => artwork.artistDisplayName ? [artwork.artistDisplayName] : []), {
+    scopedQuestions: curation.record.visualTermsVersion === 2 || Boolean(picture),
     scopedRiverBank: scopeEvidence, scopedPeopleExclusions: (curation.record.selectionVersion ?? 0) >= PEOPLE_EXCLUSION_SELECTION_VERSION,
     scopedPrintDetails: (curation.record.selectionVersion ?? 0) >= PRINT_DETAIL_SELECTION_VERSION,
     scopedMountainSubject: (curation.record.selectionVersion ?? 0) >= PRINT_DETAIL_SELECTION_VERSION,

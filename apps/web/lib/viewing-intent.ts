@@ -252,6 +252,7 @@ const titleKey = (value: string) => value.normalize("NFKC").toLowerCase().replac
 const SITUATION = /(?:在|待在|呆在|困在|关在|坐在|窝在|闷在)[^，。；,;]{0,12}(?:里|中|内)|加班|上班|通勤|\b(?:stuck|trapped|cooped up|sitting|working)\s+(?:in|at)\b|\bbeen in\b/iu;
 
 export interface ViewingIntentOptions {
+  scopedQuestions?: boolean;
   scopedRiverBank?: boolean;
   scopedPeopleExclusions?: boolean;
   scopedPrintDetails?: boolean;
@@ -260,8 +261,19 @@ export interface ViewingIntentOptions {
   scopedFlowerSubject?: boolean;
 }
 
+// Only the initial question is affirmative. In “有没有没有月亮的画？”
+// the second 没有 is a real exclusion. Preserve titles and subsequent clauses.
+export function viewingWish(query: string): string {
+  const wish = query.replace(/^(\s*(?:安静一点\s*[,，]\s*)?)(?:(?:请\s*问|请|(?:我)?想\s*问(?:一下)?|请教一下|不知(?:道)?)\s*[,，]?\s*)?(?:你们?\s*)?(?:(?:这里|这儿|馆里)\s*)?有\s*没\s*有/u, "$1想看");
+  // Limit colloquial forms to a request, never a personal anecdote or a title.
+  return wish.replace(/^(\s*(?:请)?(?:我)?(?:想看|希望看|给我看看?|看看|只看|给我)\s*(?:[一二两三四五六七八九十几\d]{1,2}[幅张件]\s*)?)(没(?:有)?人的|没有人物的)?(月色|月景|街道(?!办)|树林|森林|海景|山景|月亮|月光|风景|室内|房间|街景|静物|作品|画)/u,
+    (_, prefix: string, empty: string | undefined, scene: string) =>
+      prefix + (empty ? "没有人物的" : "") + (scene === "月色" || scene === "月景" ? "月光" : scene === "街道" ? "街景" : scene));
+}
+
 export function parseViewingIntent(query: string, catalogArtists: readonly string[] = [],
-  { scopedRiverBank = false, scopedPeopleExclusions = true, scopedPrintDetails = true, scopedMountainSubject = true, scopedFlowerSubject = true, scopedUnrecordedPlate = true }: ViewingIntentOptions = {}): ViewingIntent {
+  { scopedQuestions = true, scopedRiverBank = false, scopedPeopleExclusions = true, scopedPrintDetails = true, scopedMountainSubject = true, scopedFlowerSubject = true, scopedUnrecordedPlate = true }: ViewingIntentOptions = {}): ViewingIntent {
+  if (scopedQuestions) query = viewingWish(query);
   const subjects = new Set<Subject>();
   const excluded = new Set<Subject>();
   const artists = new Set<string>();

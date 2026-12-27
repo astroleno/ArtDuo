@@ -9,11 +9,11 @@ import { STAGE_RERANK_POOL_SIZE, type StageCandidate } from "./stage-rerank";
 import { preferLighterSubjects } from "./subject-weight";
 import { isGalleryArtwork } from "./artwork-eligibility";
 import { selectBackgroundScene, type WebArtwork, type WebReleaseCatalog, type WebSearchResult } from "./release-catalog";
-import { depictsEvening, hasIntenseContent, matchesViewingIntent, mentionsMorning, parseViewingIntent, prefersRiverBank, presentSubjects, reviewedLandscapeFocus, viewingIntentEvidence, viewingFocusEvidence, type ViewingIntentOptions } from "./viewing-intent";
+import { depictsEvening, hasIntenseContent, matchesViewingIntent, mentionsMorning, parseViewingIntent, prefersRiverBank, presentSubjects, reviewedLandscapeFocus, viewingIntentEvidence, viewingFocusEvidence, viewingWish, type ViewingIntentOptions } from "./viewing-intent";
 import { MUSEUM_VECTOR_WEIGHT, stageVectorContributions, type StageVectorExperiment } from "./stage-vector-experiment";
 import { directedObservation, isLakeStop, lakeObservation, quickRoute } from "./quick-route";
 import { reviewedObservation, visualMotifs } from "./visual-motifs";
-import { belongsToStage, pictureIntentText, picturePosition, type PictureRoute } from "./picture-route";
+import { belongsToStage, picturePosition, type PictureRoute } from "./picture-route";
 import { requestedArtworkCount } from "../../api/src/services/curation/intent-planner";
 
 export interface StageAssignment { artworkId: string; stageIndex: number; vectorScore: number; score: number; evidence: string[] }
@@ -25,7 +25,7 @@ export interface SemanticSelection { search: WebSearchResult; growthForm: Growth
   afterglowPools?: StageCandidate[][] }
 
 export function fallbackCurationIntent(catalog: WebReleaseCatalog, query: string): CurationIntentPlan {
-  const growth = buildAffectiveGrowthForm({ query, results: [], backgroundScenes: catalog.backgroundScenes });
+  const growth = buildAffectiveGrowthForm({ query: viewingWish(query), results: [], backgroundScenes: catalog.backgroundScenes });
   const intent = parseViewingIntent(query, catalog.artworks.flatMap((artwork) => artwork.artistDisplayName ? [artwork.artistDisplayName] : []), { scopedRiverBank: true });
   return {
     schemaVersion: 1, currentFeeling: "按原句中的明确线索理解", desiredExperience: query.slice(0, 160),
@@ -49,12 +49,11 @@ function admission(catalog: WebReleaseCatalog, query: string, plan: CurationInte
       exact.add(artwork.id);
     }
   }
-  const intentQuery = pictureIntentText(query, picture);
-  const intent = parseViewingIntent(intentQuery, names, options);
+  const intent = parseViewingIntent(query, names, options);
   const pool = titled.length ? titled : authored.length ? authored : catalog.artworks;
   // Exact catalog requests and explicit difficult subjects take precedence over inferred relief.
   const effective = { ...intent, rest: intent.rest || (plan.wantsRelief && !intent.allowIntense && !exact.size) };
-  const affect = buildUserAffectAgent(intentQuery);
+  const affect = buildUserAffectAgent(options?.scopedQuestions === false ? query : viewingWish(query));
   const hardSignals = [...affect.resistances.map((signal) => signal.value), ...affect.visualConstraints.filter((item) => item.severity === "hard" && item.polarity === "avoid").map((item) => item.value)];
   const { forArtwork } = routeRequirements(query, effective, picture);
   const positions = new Map<string, number>();
