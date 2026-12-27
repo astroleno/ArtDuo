@@ -14,9 +14,10 @@ export function useIdleChrome(enabled: boolean, protectedState: boolean): boolea
     setVisible(true);
     if (!enabled || protectedState) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let hoveringButton = false;
     const schedule = () => {
       clearTimeout(timer);
-      if (keyboard.current) return;
+      if (keyboard.current || hoveringButton) return;
       timer = setTimeout(() => {
         const focused = document.activeElement;
         if (document.querySelector("dialog[open]") || focused instanceof HTMLElement && focused.matches(":focus-visible")) return;
@@ -24,18 +25,31 @@ export function useIdleChrome(enabled: boolean, protectedState: boolean): boolea
       }, 3_000);
     };
     const show = () => { setVisible(true); schedule(); };
+    // A visitor can pause over "next" while still looking at the work.
+    // Keep that target clickable until they move away or activate it.
+    const hover = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      const target = event.type === "pointerout" ? event.relatedTarget : event.target;
+      const next = target instanceof Element && !!target.closest(".experience-walk-controls button:enabled");
+      if (next === hoveringButton) return;
+      hoveringButton = next;
+      if (next) show();
+      else schedule();
+    };
     const pointerMove = (event: PointerEvent) => {
       // Moving over the artwork is a viewing gesture, not a request for chrome.
       const control = event.target instanceof Element ? event.target.closest("button, a, input, summary, [data-gallery-control]") : null;
       if (nearGalleryControls(event.clientX, event.clientY, innerWidth, innerHeight)
         || control && !control.matches(".immersive-lightbox-trigger")) show();
     };
-    const pointerDown = () => { keyboard.current = false; show(); };
+    const pointerDown = () => { keyboard.current = false; hoveringButton = false; show(); };
     const keyDown = () => { keyboard.current = true; clearTimeout(timer); setVisible(true); };
     const focusIn = () => { setVisible(true); schedule(); };
     const visibility = () => { if (document.visibilityState === "visible") show(); else clearTimeout(timer); };
     schedule();
     window.addEventListener("pointermove", pointerMove, { passive: true });
+    window.addEventListener("pointerover", hover, { passive: true });
+    window.addEventListener("pointerout", hover, { passive: true });
     window.addEventListener("pointerdown", pointerDown, { passive: true });
     window.addEventListener("keydown", keyDown);
     window.addEventListener("focusin", focusIn);
@@ -43,6 +57,8 @@ export function useIdleChrome(enabled: boolean, protectedState: boolean): boolea
     return () => {
       clearTimeout(timer);
       window.removeEventListener("pointermove", pointerMove);
+      window.removeEventListener("pointerover", hover);
+      window.removeEventListener("pointerout", hover);
       window.removeEventListener("pointerdown", pointerDown);
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("focusin", focusIn);

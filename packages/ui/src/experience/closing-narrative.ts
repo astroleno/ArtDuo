@@ -19,9 +19,37 @@ function observation(unit: ExperienceUnit | undefined) {
   return text;
 }
 
+// The last work can be reached by a jump. Only refer back to another
+// painting once both visits and a usable earlier preview are established.
+function observedFocus(unit: ExperienceUnit | undefined) {
+  const focus = unit?.comparison?.focus;
+  return focus && observation(unit) === focus.detail + "。" ? focus : undefined;
+}
+
+function finalLook(unit: ExperienceUnit | undefined) {
+  const focus = observedFocus(unit);
+  if (!focus) return;
+  const { label, detail } = focus;
+  const pause = /月|夕阳|日落|落日/u.test(label) ? "移开目光，画里哪一处还亮着？"
+    : /浪|波涛|瀑布|飞瀑/u.test(label) ? "合上眼，水还在往哪个方向走？"
+    : /树|山|林|桥|路|街/u.test(label) ? "如果再往前走一步，你会走到哪里？"
+    : /读书|阅读|跳舞|起舞|舞蹈/u.test(label) ? "再过一刻，画里的人会做什么？"
+    : "移开目光，哪个细节还留在眼前？";
+  return { text: detail + "。" + pause, source: "fallback" as const };
+}
+
 function pairText(snapshot: ExhibitionSnapshot, earlier: ExperienceUnit | undefined, last: ExperienceUnit | undefined) {
   const before = observation(earlier), after = observation(last);
   if (!before || !after) return undefined;
+  const from = observedFocus(earlier)?.label, to = observedFocus(last)?.label;
+  if (from && to && from !== to) {
+    const both = from + to;
+    const pause = /浪|波涛/u.test(both) && /月/u.test(both) ? "哪一处亮色在记忆里留得更久？"
+      : /室内|屋内|房间/u.test(both) && /山/u.test(both) ? "哪一幅让你看得更远？"
+      : /读书|阅读|看书/u.test(both) && /舞/u.test(both) ? "还记得两幅画里，手分别停在哪里吗？"
+      : "再看这两幅画，你会先回到哪一个细节？";
+    return { text: "从" + from + "到" + to + "，" + pause };
+  }
   for (const group of DETAILS) {
     const shared = group.labels.find(detail => before.includes(detail) && after.includes(detail));
     if (shared) return { text: group.line(shared), shared };
@@ -78,9 +106,11 @@ export function resolveClosingNarrative(base: ExhibitionSnapshot, lastUnit: Expe
 } {
   if (lookback) return { block: lookback.block, pending: false };
   if (base.units.at(-1)?.artwork.id === lastUnit?.artwork.id) {
+    const pause = base.closing.source === "fallback" && finalLook(lastUnit);
+    if (pause) return { block: pause, pending: false };
     return { block: base.closing, pending: Boolean(base.narrativePending) };
   }
-  const observation = lastUnit?.closingObservation;
+  const observation = finalLook(lastUnit) ?? lastUnit?.closingObservation;
   if (observation?.text.trim()) return { block: observation, pending: false };
   const title = lastUnit?.artwork.metadata.title.trim();
   return { block: { text: title ? `这次看到《${title}》。` : "这次观展到这里。", source: "fallback" }, pending: false };

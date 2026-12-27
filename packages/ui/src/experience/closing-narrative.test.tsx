@@ -26,6 +26,29 @@ const snapshot = {
   narrativePending: true,
 } as ExhibitionSnapshot;
 
+test("a literal ending stands on its own until both works and the earlier preview qualify for a look back", () => {
+  const picture = (id: string, label: string, detail: string) => ({
+    ...unit(id, label, detail + "。"), comparison: { details: {}, focus: { label, detail } },
+  });
+  const wave = picture("wave", "海浪", "巨浪向细长船只卷起");
+  const moon = picture("moon", "月光", "月亮在雁群上方");
+  const route = { ...snapshot, exhibitionId: "light", units: [wave, moon] };
+  const direct = resolveClosingNarrative(route, moon);
+  assert.deepEqual(direct, { block: { text: "月亮在雁群上方。移开目光，画里哪一处还亮着？", source: "fallback" }, pending: false });
+  assert.match(resolveClosingNarrative(route, wave).block.text, /^巨浪向细长船只卷起。/);
+  const finished = { ...route, closing: { text: "已经核实的讲解。", source: "grounded" as const }, narrativePending: false };
+  assert.equal(resolveClosingNarrative(finished, moon).block, finished.closing);
+  const mismatch = { ...moon, closingObservation: ball.closingObservation };
+  assert.equal(resolveClosingNarrative(route, mismatch).block, snapshot.closing);
+  const visits = { ...createViewingSession(route), observations: [wave, moon].map(({ artwork }) =>
+    ({ artworkId: artwork.id, viewingMs: 3000, readingMs: 0, zoomMs: 0, visits: 1, returns: 0, zooms: 0, completedVisits: 0 })) };
+  assert.equal(selectClosingLookback(route, visits, "moon", () => false), undefined);
+  assert.equal(selectClosingLookback(route, { ...visits, observations: visits.observations.slice(1) }, "moon"), undefined);
+  const closingLookback = selectClosingLookback(route, visits, "moon");
+  const pair = restoreClosingLookback(route, { ...visits, closingLookback }, moon);
+  assert.equal(resolveClosingNarrative(route, moon, pair).block.text, "从海浪到月光，哪一处亮色在记忆里留得更久？");
+});
+
 test("a changed end uses that work, while middle-only changes keep the original stream", () => {
   const routed = { ...snapshot, units: [opening, red, ball] };
   const closingState = experienceReducer(createExperienceState(routed, { phase: "walk", unitId: ball.exhibition.unitId }), { type: "NEXT" }, routed);
