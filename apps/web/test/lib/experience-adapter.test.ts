@@ -123,6 +123,16 @@ test("request feedback preserves frozen prose and distinguishes short results fr
   assert.match(conflict.selectionNotice ?? "", /同时要求和排除了同一位作者/u);
 });
 
+test("an exclusion explains the difference between visible people and uncertain absence", () => {
+  const catalog = loadWebReleaseCatalog({ releaseVersion: "2026-11-19-open-gap-739" });
+  const empty = { ...fixture(0), catalog, curationId: "empty", selectionVersion: 28 };
+  const view = buildExperienceSnapshot({ ...empty, query: "有没有月亮的画，不要人物？" });
+  assert.equal(view.selectionNotice, "馆藏中标有「月景」的 6 幅作品里，4 幅能看到人物，另 2 幅还不能确认是否有人。");
+  assert.equal(view.emptyAlternative, undefined);
+  const relaxed = buildExperienceSnapshot({ ...empty, query: "想看静物，不要人物" });
+  assert.equal(relaxed.selectionNotice, undefined);
+});
+
 test("a fulfilled two-stop request never inherits a missing joint-subject notice", () => {
   const input = fixture(2);
   for (const [i, result] of input.search.results.entries()) {

@@ -3,7 +3,7 @@ import test from "node:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { pictureIntentText, picturePosition, pictureRoute, savedPictureRoute } from "../../lib/picture-route";
+import { picturePosition, pictureRoute, savedPictureRoute } from "../../lib/picture-route";
 import { confirmedObservation } from "../../lib/visual-motifs";
 import { loadWebReleaseCatalog, type WebArtwork } from "../../lib/release-catalog";
 import { materializeCurationSelection, routeRequirements } from "../../lib/semantic-selection";
@@ -41,7 +41,6 @@ test("literal stops cover the full sentence and leave other requests to the plan
     assert.equal(pictureRoute(wish), undefined, wish);
   }
   assert.equal(savedPictureRoute("先看月光再看海浪", 2), undefined);
-  assert.equal(pictureIntentText("有没有月亮的画"), "有没有月亮的画");
   assert.throws(() => savedPictureRoute("先看月光再看它", 3));
   const intent = parseViewingIntent("海浪和月光，每一幅都要有花朵，不要有船");
   const shared = routeRequirements("先看海浪，再看月光", intent, journey).shared;
@@ -76,6 +75,49 @@ test("a broad neighbour, uncertain detail or review of another file cannot satis
   assert.equal(picturePosition(pictureRoute("雨天")!, work("女子手持遮阳伞。")), undefined);
   assert.equal(picturePosition(pictureRoute("雨天")!, work("远方出现灰色雨幕。")), 1);
   assert.equal(picturePosition(pictureRoute("小船")!, work("巨大的帆船驶来。")), undefined);
+});
+
+test("opening questions preserve positive requirements and later exclusions in both planners", async () => {
+  const catalog = loadWebReleaseCatalog({ releaseVersion: "2026-11-19-open-gap-739" });
+  const rootDir = mkdtempSync(path.join(os.tmpdir(), "artduo-questions-"));
+  try {
+    for (const [query, subject, avoid] of [
+      ["有没有月亮的画，不要人物？", "moon", "people"],
+      ["请问，有没有三幅静物，画里不要有花？", "stillLife", "flowers"],
+    ] as const) {
+      assert.equal(pictureRoute(query), undefined);
+      const intent = parseViewingIntent(query);
+      assert.deepEqual(intent.subjects, [subject]);
+      assert.deepEqual(intent.excludedSubjects, [avoid]);
+      const legacy = parseViewingIntent(query, [], { scopedQuestions: false });
+      assert.ok(legacy.excludedSubjects.includes(subject));
+      const fresh = await curateExhibition({ catalog, query, rootDir, stream: async function* () { yield ""; },
+        encoder: { model: LOCAL_SEMANTIC_MODEL, async dispose() {}, embedDocuments: async () => [],
+          embedQueries: async () => { throw new Error("encoder offline"); } } });
+      assert.equal(fresh.record.visualTermsVersion, 2);
+      // Of the six works tagged moon, none is confirmed free of people.
+      // An unconfirmed absence must not make a work eligible.
+      if (subject === "moon") assert.equal(fresh.assignments.length, 0);
+      else assert.equal(fresh.assignments.length, 3);
+      assert.ok(fresh.assignments.every(entry => entry.artworkId !== "smk-KMS3983"));
+      const saved = await curateExhibition({ catalog, rootDir, query, curationId: fresh.curationId });
+      assert.deepEqual(saved.assignments, fresh.assignments);
+      const guide = exhibitionNarrativeInput(catalog, saved);
+      assert.deepEqual(guide.requirements?.subjects, [subject]);
+      assert.deepEqual(guide.requirements?.excludedSubjects, [avoid]);
+      assert.equal(guide.query, query.normalize("NFKC"));
+    }
+  } finally { rmSync(rootDir, { recursive: true, force: true }); }
+  assert.deepEqual(parseViewingIntent("请问有没有没有月亮的画？").excludedSubjects, ["moon"]);
+  assert.deepEqual(parseViewingIntent("没有月亮的画").excludedSubjects, ["moon"]);
+  assert.deepEqual(parseViewingIntent("有没有《月亮》？").artworkTitles, ["月亮"]);
+  for (const [question, subject] of [["有没有没人的街道？", "architecture"], ["请问这儿有没有三幅没有人的月景？", "moon"],
+    ["想看没有人的树林", "forest"], ["不知道有没有月色的画，不要人物", "moon"]] as const) {
+    const intent = parseViewingIntent(question);
+    assert.deepEqual(intent.subjects, [subject], question);
+    assert.deepEqual(intent.excludedSubjects, ["people"], question);
+  }
+  assert.deepEqual(parseViewingIntent("我经过一条没人的街道，想看静物").excludedSubjects, []);
 });
 
 test("fresh, saved and narrated routes enforce the same two stops in either order", async () => {

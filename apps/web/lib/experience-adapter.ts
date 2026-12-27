@@ -4,7 +4,7 @@ import type { ExhibitionUnit, TransitionFamily, TransitionIntent } from "@artduo
 import { VISUAL_SUBJECTS, appPath, presentConfirmedEtching } from "@artduo/contracts";
 import type { ExhibitionSnapshot, ExperienceStage, ExperienceUnit, NarrativeBlock } from "@artduo/ui";
 import { matchArtworkScenes, sequenceExhibition, type ExperienceSceneCandidate } from "@artduo/ui";
-import { parseViewingIntent, viewingIntentConflictMessage } from "./viewing-intent";
+import { parseViewingIntent, viewingIntentConflictMessage, type ViewingIntent } from "./viewing-intent";
 import { requestedArtworkCount } from "../../api/src/services/curation/intent-planner";
 
 import type { CurationNarrative } from "./curation-narrative";
@@ -27,6 +27,32 @@ const INTENT_FAMILY: Record<TransitionIntent, TransitionFamily> = {
   return: "dissolve",
 };
 const CONTINUED_CHAPTER_SELECTION_VERSION = 20;
+const subjectNames: Partial<Record<(typeof VISUAL_SUBJECTS)[number], string>> = {
+  moon: "月景", sea: "海景", forest: "树林", mountain: "山景", water: "水景", waterfall: "瀑布",
+  flowers: "花卉", stillLife: "静物", architecture: "建筑", interior: "室内", boats: "船只", outdoors: "户外",
+};
+
+// Only explain a blocked exclusion if the reviewed category itself has no
+// confirmed counterexample. Missing or uncertain evidence cannot prove absence.
+function peopleExclusionNotice(catalog: WebReleaseCatalog, intent: ViewingIntent) {
+  if (intent.subjects.length !== 1 || intent.excludedSubjects.length !== 1 || intent.excludedSubjects[0] !== "people") return;
+  const subject = intent.subjects[0]!;
+  const name = subjectNames[subject];
+  if (!name) return;
+  let visible = 0, uncertain = 0;
+  for (const art of catalog.artworks) {
+    const review = art.visualEvidence;
+    if (review?.facts[subject] !== "present" || art.visualEvidenceUnavailable || !isGalleryArtwork(art)) continue;
+    if (review.facts.people === "absent") return;
+    if (review.facts.people === "present") visible++;
+    else uncertain++;
+  }
+  if (!visible && !uncertain) return;
+  const group = "馆藏中标有「" + name + "」的 " + (visible + uncertain) + " 幅作品";
+  if (visible && uncertain) return group + "里，" + visible + " 幅能看到人物，另 " + uncertain + " 幅还不能确认是否有人。";
+  return group + (visible ? "都能看到人物。" : "都还不能确认是否有人。");
+}
+
 const comparisonSubjects: Partial<Record<(typeof VISUAL_SUBJECTS)[number], RegExp>> = {
   waterfall: /瀑布|飞瀑/u, moon: /月亮|月牙|满月|弯月|圆月|明月|月点|月光|月与/u, boats: /船|小舟|帆影/u,
   flowers: /花朵|花丛|花卉|花枝|鲜花|花束|花瓣|睡莲|荷花|菊花|玫瑰|向日葵|郁金香/u,
@@ -300,8 +326,12 @@ export function buildExperienceSnapshot(input: {
     : { text: "这次没有可回看的作品。调整观看方向后，可以从新的展览重新开始。", source: "fallback" };
   const requestedCount = requestedArtworkCount(query);
   const shown = search.results.filter(result => artworkIds.has(result.artwork.id)).map(result => result.artwork);
+  const emptyIntent = !units.length && !omittedUnitCount && !picture
+    ? parseViewingIntent(query, catalog.artworks.flatMap(artwork => artwork.artistDisplayName ? [artwork.artistDisplayName] : []))
+    : undefined;
+  const conflict = emptyIntent && viewingIntentConflictMessage(emptyIntent);
   const selectionNotice = picture && !omittedUnitCount ? pictureNotice(picture, shown, requestedCount) : !units.length
-    ? viewingIntentConflictMessage(parseViewingIntent(query, catalog.artworks.flatMap(artwork => artwork.artistDisplayName ? [artwork.artistDisplayName] : [])))
+    ? conflict ?? (emptyIntent && peopleExclusionNotice(catalog, emptyIntent))
     : input.curationId && requestedCount && units.length < requestedCount
       ? `你想看 ${requestedCount} 件，本次找到 ${units.length} 件；${omittedUnitCount ? "部分作品资料暂不可用。" : "其余作品暂未确认同时符合条件。"}`
       : input.curationId ? partialMatchNotice(query, shown) : undefined;
@@ -325,7 +355,7 @@ export function buildExperienceSnapshot(input: {
     audioTracks: PUBLIC_AUDIO_TRACKS.map(track => publicStaticMediaUrl(`/ambient-audio/${encodeURIComponent(track)}`, catalog.releaseVersion)),
     omittedUnitCount,
     selectionNotice,
-    emptyAlternative: !units.length && !omittedUnitCount && !selectionNotice && input.curationId && (input.selectionVersion ?? 0) >= PRINT_DETAIL_SELECTION_VERSION
+    emptyAlternative: emptyIntent && !conflict && input.curationId && (input.selectionVersion ?? 0) >= PRINT_DETAIL_SELECTION_VERSION
       ? emptyExhibitionAlternative(catalog, query) : undefined,
   };
 }
