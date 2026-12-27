@@ -36,7 +36,17 @@ test("room lighting preserves image alignment and resumes the latest input after
   let controller: Awaited<ReturnType<typeof createRoomLightingRenderer>> | undefined;
   try {
     for (const [key, value] of Object.entries(replacements)) Object.defineProperty(globalThis, key, { value, writable: true, configurable: true });
-    controller = await createRoomLightingRenderer({ canvas: canvas as unknown as HTMLCanvasElement, imageUrl: "/wall.jpg", profile: roomLightProfile("bg-004")! });
+    const initialMood = { exposure: .91, warmth: -.3, softness: 1.1, motionScale: .8, audioGain: 1 };
+    controller = await createRoomLightingRenderer({ canvas: canvas as unknown as HTMLCanvasElement, imageUrl: "/wall.jpg", profile: roomLightProfile("bg-004")!, initialMood });
+    assert.equal(canvas.dataset.lightExposure, "0.9100");
+    controller.setMood({ ...initialMood, audioGain: .7 });
+    controller.setInput({ x: 0, y: 0 });
+    assert.equal(frames.size, 0, "steady light and audio-only changes need no GPU draws");
+    controller.setMood({ ...initialMood, exposure: 1.01 });
+    flush();
+    assert.equal(canvas.dataset.lightExposure, "1.0100");
+    assert.ok(frameId < 23, "light should settle within a short pause");
+    assert.equal(frames.size, 0);
     assert.equal(scalars.get("u_image_y"), .5, "existing painting rooms retain their center cover projection");
     assert.equal(scalars.get("u_sculpture"), 0, "pointer relighting is opt-in and must not change painting defaults");
     documentStub.visibilityState = "hidden"; listeners.forEach(listener => listener());
