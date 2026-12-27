@@ -1,5 +1,6 @@
 import type { ExhibitionSnapshot, ExperienceUnit } from "./types";
 import { matchArtworkScenes } from "./scene-matching";
+import { paintingComparison } from "./painting-pair";
 
 export type ViewingPreference = "quieter" | "similar" | "different" | "original";
 export type ViewingPace = "steady" | "unhurried" | "quick";
@@ -67,8 +68,27 @@ export function affinity(a: ExperienceUnit, b: ExperienceUnit): number {
     + overlap(a.artwork.metadata.compositionTags ?? [], b.artwork.metadata.compositionTags ?? []) * 0.2;
 }
 
+/** A display title may be in another language or refer to a subject that
+ * is off canvas. Use confirmed details for explicit changes of subject.
+ * Leave the sequencing of unmodified legacy exhibitions intact. */
+function subjectAffinity(a: ExperienceUnit, b: ExperienceUnit) {
+  if (!a.visibleSubjects && !b.visibleSubjects) return affinity(a, b);
+  const left = a.visibleSubjects ?? [], right = b.visibleSubjects ?? [];
+  // Unknown evidence is neutral. It cannot prove a different subject.
+  const similarity = left.length && right.length
+    ? 2 * overlap(left, right) / (left.length + right.length) : .5;
+  const from = a.comparison?.focus, to = b.comparison?.focus;
+  if (!from || !to) return similarity;
+  // Two water scenes may be different stops (boats and reflections).
+  return similarity + (from.label === to.label ? 2 : -2);
+}
+
 export function connectionNote(previous: ExperienceUnit | undefined, unit: ExperienceUnit): string {
   if (!previous) return "从这一件开始，先让目光停在画面上。";
+  if (previous.visibleSubjects || unit.visibleSubjects) {
+    const comparison = paintingComparison(previous, unit);
+    if (comparison) return comparison.question;
+  }
   const shared = depictedSubjects(unit).filter((subject) => depictedSubjects(previous).includes(subject));
   if (shared.length) return `两件作品都包含${shared.slice(0, 2).join("与")}。可以比较它们怎样安排空间与细节。`;
   if (previous.artwork.metadata.artistDisplayName && previous.artwork.metadata.artistDisplayName === unit.artwork.metadata.artistDisplayName) return "继续看同一位艺术家的另一件作品，比较笔触与构图的变化。";
@@ -138,7 +158,7 @@ export function applyPendingPreference(session: ViewingSession, snapshot: Exhibi
   let tail = session.order.slice(prefix.length);
   if (preference === "original") tail = snapshot.units.map((unit) => unit.artwork.id).filter((id) => !prefix.includes(id));
   else tail = tail.map((id, index) => ({ id, index, score: preference === "quieter" ? quietScore(byId.get(id)!)
-    : (preference === "similar" ? 1 : -1) * affinity(anchor, byId.get(id)!) }))
+    : (preference === "similar" ? 1 : -1) * subjectAffinity(anchor, byId.get(id)!) }))
     .sort((a, b) => b.score - a.score || a.index - b.index).map(({ id }) => id);
   const order = [...prefix, ...tail];
   if (order.every((id, index) => id === session.order[index])) return { ...session, pending: undefined, message: "保留当前顺序。" };
