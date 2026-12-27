@@ -389,8 +389,21 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
   if (snapshot.units.length === 0) {
     const alternative = snapshot.emptyAlternative;
     const etching = alternative?.kind === "unrecorded-plate-etching";
+    const separate = alternative?.kind === "separate-pictures" ? alternative : undefined;
     const available = alternative ? Math.min(alternative.eligible, alternative.requested) : 0;
     const moreInCollection = alternative ? alternative.eligible > available : false;
+    if (separate) return <main className="artduo-experience experience-empty" data-testid="experience-empty">
+      <p className="experience-eyebrow">换一种看法</p>
+      <h1>可以分两段看</h1>
+      <p className="experience-empty-request">「{snapshot.presentationQuery ?? snapshot.query}」</p>
+      <p>还没找到能在同一幅画里看清{separate.first}和{separate.last}的作品。可以在这 {available} 幅画里分别找一找。</p>
+      <a className="experience-primary" href={appPath(`/gallery/local/immersive?${new URLSearchParams({
+        query: separate.query, view: "experience", recipeVersion: "experience-v2", phase: "preface",
+        releaseVersion: snapshot.releaseVersion,
+      })}`)}>先看{separate.first}，再看{separate.last}</a>
+      {restartHref ? <a className="experience-text-button" href={appPath(restartHref)}>修改原句</a>
+        : <button className="experience-text-button" onClick={restart} type="button">修改原句</button>}
+    </main>;
     return <main className="artduo-experience experience-empty" data-testid="experience-empty">
       <p className="experience-eyebrow">这次没有展出作品</p>
       <h1>暂未找到符合条件的作品</h1>

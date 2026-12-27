@@ -134,7 +134,10 @@ export interface ExhibitionSnapshot {
   omittedUnitCount: number;
   /** Request/count feedback, separate from the exhibition's generated prose. */
   selectionNotice?: string;
-  emptyAlternative?: { kind: "unoccupied-still-life" | "unrecorded-plate-etching"; query: string; eligible: number; requested: number };
+  emptyAlternative?: { query: string; eligible: number; requested: number } & (
+    { kind: "unoccupied-still-life" | "unrecorded-plate-etching" }
+    | { kind: "separate-pictures"; first: string; last: string }
+  );
   /** Validated artwork order supplied by a URL; observations never enter URLs. */
   routeOrder?: string[];
   sceneCandidates?: ExperienceSceneCandidate[];

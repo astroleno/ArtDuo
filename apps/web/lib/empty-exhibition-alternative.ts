@@ -1,4 +1,6 @@
 import { withCurationVisualCorrections } from "./curation-visual-corrections";
+import { picturePosition, pictureRoute } from "./picture-route";
+import { requestedArtworkCount } from "../../api/src/services/curation/intent-planner";
 import type { WebReleaseCatalog } from "./release-catalog";
 import { eligibleCurationArtworks, fallbackCurationIntent, selectForCurationStages } from "./semantic-selection";
 import { parseViewingIntent, UNRECORDED_PLATE_ETCHING, viewingIntentConflictMessage, type ViewingIntent } from "./viewing-intent";
@@ -68,6 +70,30 @@ function unrecognizedRestriction(query: string, artists: string[], start: number
   return false;
 }
 
+// Keep a request for a single scene strict. If the two subjects have only
+// been seen separately, a visitor may deliberately start a different walk.
+// Never extract two convenient words from a longer, more specific request.
+function separatePictures(catalog: WebReleaseCatalog, query: string) {
+  const text = query.normalize("NFKC").trim().replace(/[。.!]+$/u, "");
+  const match = text.replace(/\s+/gu, "").match(/^(?:请)?(?:我)?(?:想要?看看?|看看|给我|让我看看?|带我看看?)?(?:(?:十[一二]?|[一二两三四五六七八九]|1[012]|[1-9])(?:幅|件|张))?(?:同时)?(?:画有|有|包含)?([\u3400-\u9fff]{1,12}?)(?:和|与|、)([\u3400-\u9fff]{1,12}?)(?:同框)?(?:的画作?|的作品)?$/u);
+  const moonlitRoom = /^(?:(?:i(?:'d like| want| would like)(?: to see)?|show me)\s+)?(?:a\s+)?(?:(?:quiet|calm)\s+)?moonlit (?:room|interior)$/iu.test(text)
+    || /^(?:请)?(?:我)?(?:想要?看看?|看看|给我|让我看看?)?(?:安静的?)?(?:月光下的|月光照进的|有月光的)(?:房间|室内)(?:的画)?$/u.test(text);
+  if (!match && !moonlitRoom) return;
+  const [first, last] = match ? [match[1]!, match[2]!] : ["室内", "月光"];
+  const count = requestedArtworkCount(text);
+  if (count === 1) return;
+  const changed = (count ? "给我" + count + "幅，" : "") + "先看" + first + "，再看" + last;
+  const picture = pictureRoute(changed);
+  if (!picture?.last) return;
+  const visual = withCurationVisualCorrections(catalog, true);
+  if (eligibleCurationArtworks(visual, query, fallbackCurationIntent(visual, query), OPTIONS).length) return;
+  if (visual.artworks.some(work => picturePosition(picture, work) === 1)) return;
+  const { assignments } = selectForCurationStages({ catalog: visual, query: changed, plan: picture.plan, picture });
+  if (assignments.length < 2 || assignments[0]?.stageIndex !== 0 || assignments.at(-1)?.stageIndex !== 2) return;
+  return { kind: "separate-pictures" as const, first, last, query: changed,
+    eligible: assignments.length, requested: picture.plan.artworkCount };
+}
+
 export function emptyExhibitionAlternative(catalog: WebReleaseCatalog, query: string) {
   const artists = catalog.artworks.flatMap(artwork => artwork.artistDisplayName ? [artwork.artistDisplayName] : []);
   const original = parseViewingIntent(query, artists, OPTIONS);
@@ -75,7 +101,7 @@ export function emptyExhibitionAlternative(catalog: WebReleaseCatalog, query: st
   const copperRequired = original.printDetailGroups?.some(group => group.length === 1
     && Array.isArray(group[0]) && group[0].includes("copperplate") && group[0].includes("etching"));
   const stillLife = original.subjects.includes("interior") && original.excludedSubjects.includes("people");
-  if (!copperRequired && !stillLife) return undefined;
+  if (!copperRequired && !stillLife) return separatePictures(catalog, query);
   const sites = [...query.matchAll(copperRequired ? COPPER_ETCHING_WORDING : INTERIOR_WORDING)];
   if (sites.length !== 1) return undefined;
   const match = sites[0]!, start = match.index!;

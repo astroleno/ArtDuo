@@ -325,7 +325,7 @@ export function buildExperienceSnapshot(input: {
     audioTracks: PUBLIC_AUDIO_TRACKS.map(track => publicStaticMediaUrl(`/ambient-audio/${encodeURIComponent(track)}`, catalog.releaseVersion)),
     omittedUnitCount,
     selectionNotice,
-    emptyAlternative: !units.length && !selectionNotice && input.curationId && (input.selectionVersion ?? 0) >= PRINT_DETAIL_SELECTION_VERSION
+    emptyAlternative: !units.length && !omittedUnitCount && !selectionNotice && input.curationId && (input.selectionVersion ?? 0) >= PRINT_DETAIL_SELECTION_VERSION
       ? emptyExhibitionAlternative(catalog, query) : undefined,
   };
 }
