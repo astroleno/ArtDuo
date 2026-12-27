@@ -68,7 +68,7 @@ test("experience room stays in bounds at 320, 390, 844 landscape and desktop wid
     });
     expect(plaqueCanReachEnd).toBe(true);
     await page.locator(".experience-reading-body").evaluate((element) => { element.scrollTop = 0; });
-    expect(Number.parseFloat(await page.locator(".experience-caption").evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16);
+    expect(Number.parseFloat(await reading.locator(".experience-reading-note").evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16);
     expect(Number.parseFloat(await page.locator(".experience-plaque-detail dd").first().evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(14);
     const navigationButton = await page.locator(".experience-walk-controls button").first().boundingBox();
     expect(navigationButton).not.toBeNull();
@@ -93,9 +93,9 @@ test("walk supports keyboard navigation, reduced motion and focus restoration fr
   await expect(page.locator(".experience-depth-canvas")).toHaveCount(0);
 
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator(".experience-room-meta span").last()).toHaveText("02 / 12");
+  await expect(page.locator("button.artduo-route-trigger")).toContainText("02 / 12");
   await page.keyboard.press("ArrowLeft");
-  await expect(page.locator(".experience-room-meta span").last()).toHaveText("01 / 12");
+  await expect(page.locator("button.artduo-route-trigger")).toContainText("01 / 12");
 
   const trigger = page.getByRole("button", { name: /放大，进入画中：/ });
   await trigger.focus();
@@ -103,11 +103,17 @@ test("walk supports keyboard navigation, reduced motion and focus restoration fr
   const detail = page.getByRole("dialog", { name: /沉浸观看/ });
   await expect(detail).toBeVisible();
   const expandedUrl = page.url();
-  for (const key of ["ArrowRight", "ArrowLeft", "ArrowRight"]) {
+  for (const [key, position] of [["ArrowRight", "02"], ["ArrowLeft", "01"], ["ArrowRight", "02"]] as const) {
+    const action = key === "ArrowRight" ? "下一件作品" : "上一件作品";
+    await expect(detail.getByRole("button", { name: action })).toBeEnabled();
     await page.keyboard.press(key);
     await expect(detail).toBeVisible();
-    await expect(page.locator(".experience-room-meta span").last()).toHaveText("01 / 12");
-    expect(page.url()).toBe(expandedUrl);
+    await expect(page.locator("button.artduo-route-trigger")).toContainText(position + " / 12");
+    // The counter tracks the request. Escape before the picture arrives
+    // intentionally restores the last visible work.
+    await expect(detail).toHaveAttribute("aria-busy", "false");
+    if (position === "01") expect(page.url()).toBe(expandedUrl);
+    else expect(page.url()).not.toBe(expandedUrl);
   }
   await page.keyboard.press("Tab");
   expect(await detail.evaluate((element) => element.contains(document.activeElement))).toBe(true);
@@ -115,5 +121,5 @@ test("walk supports keyboard navigation, reduced motion and focus restoration fr
   await expect(detail).toBeHidden();
   await expect(trigger).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator(".experience-room-meta span").last()).toHaveText("02 / 12");
+  await expect(page.locator("button.artduo-route-trigger")).toContainText("03 / 12");
 });

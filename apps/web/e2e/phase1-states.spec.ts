@@ -2,11 +2,6 @@ import { expect, test } from "@playwright/test";
 
 import { gotoApp } from "./helpers";
 
-const ONE_PIXEL_PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=",
-  "base64",
-);
-
 test("landing page does not horizontally overflow on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await gotoApp(page, "/");
@@ -18,36 +13,40 @@ test("landing page does not horizontally overflow on mobile", async ({ page }) =
 test("gallery waits for explicit intent when no query is provided", async ({ page }) => {
   await gotoApp(page, "/gallery");
 
-  await expect(page.getByRole("heading", { name: "先选择一个策展意图" })).toBeVisible();
-  await expect(page.getByTestId("result-card")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "安静的月光" })).toBeVisible();
+  await expect(page.locator("#experience-query")).toHaveValue("");
+  await expect(page.locator(".experience-route-work")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "开始观展" })).toBeVisible();
 });
 
 test("gallery shows an empty state for a query with no searchable terms", async ({ page }) => {
   await gotoApp(page, "/gallery?view=route&query=!!!");
 
-  await expect(page.getByRole("heading", { name: "没有找到可展示作品" })).toBeVisible();
-  await expect(page.getByTestId("result-card")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "你想看什么？" })).toBeVisible();
+  await expect(page.locator(".experience-route-work")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "清空输入" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /查看默认展览/ })).toBeVisible();
+  await page.getByRole("link", { name: "修改原句" }).click();
+  const field = page.locator("#experience-query");
+  await expect(field).toHaveValue("!!!");
+  await page.getByRole("button", { name: "开始观展" }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#experience-query-message")).toContainText("海浪");
+  await field.fill("🌊");
+  await expect(field).not.toHaveAttribute("aria-invalid", "true");
 });
 
-test("route preview uses matched scene backdrops and prioritizes the opening artwork", async ({ page }) => {
-  await page.route("**/*", (route) => {
-    if (route.request().resourceType() === "image") {
-      return route.fulfill({
-        body: ONE_PIXEL_PNG,
-        contentType: "image/png",
-        status: 200,
-      });
-    }
-
-    return route.continue();
-  });
-  await gotoApp(page, "/gallery?view=route&query=I+want+a+quiet+moonlit+room");
-
-  await expect(page.locator(".gallery-header.has-scene-backdrop")).toHaveCSS("background-image", /artduo-gallery/);
-  await expect(page.getByTestId("gallery-route-stop")).toHaveCount(3);
+test("the first preview opens on the same painting in its matched gallery", async ({ page }) => {
+  await gotoApp(page, "/gallery?view=route&query=I+want+quiet+moonlight");
+  const works = page.locator(".experience-route-work");
+  await expect(works).toHaveCount(6);
+  const opening = new URL((await works.first().getAttribute("href"))!, page.url());
+  const id = opening.searchParams.get("artworkId")!;
+  expect(id).toBeTruthy();
+  await page.getByRole("link", { name: "进入展览" }).click();
+  await expect(page.getByTestId("experience-room")).toHaveAttribute("data-scene-state", "ready", { timeout: 20_000 });
+  expect(new URL(page.url()).searchParams.get("artworkId")).toBe(id);
+  await expect(page.locator("img.experience-room-backdrop")).toBeVisible();
+  await expect(page.locator(".immersive-preview-image")).toHaveAttribute("src", new RegExp("/artduo-artwork/" + id));
 });
 
 test("background scene assets are served by the web app", async ({ page }) => {
@@ -65,9 +64,11 @@ test("the default experience exposes its image fallback when loading fails", asy
 
     return route.continue();
   });
-  await gotoApp(page, "/gallery/local/immersive?query=I+want+a+quiet+moonlit+room");
+  await gotoApp(page, "/gallery/local/immersive?query=I+want+quiet+moonlight&phase=walk");
 
-  await expect(page.getByText("画面稍后归位").first()).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("这件作品暂时无法载入");
+  await expect(page.getByRole("button", { name: "重试载入" })).toBeEnabled();
+  await expect(page.getByTestId("experience-room")).toHaveAttribute("data-scene-state", "fallback");
 });
 
 test("unknown artwork detail routes render the not-found state", async ({ page }) => {

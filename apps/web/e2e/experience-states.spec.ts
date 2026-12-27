@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { gotoApp } from "./helpers";
+import { fulfillArtworkExplanation, gotoApp } from "./helpers";
 
 const query = "有点累，撑了很久";
 const experienceUrl = `/gallery/local/immersive?${new URLSearchParams({ query, view: "experience", recipeVersion: "experience-v1", phase: "preface" })}`;
@@ -24,14 +24,16 @@ test("server-rendered preface enables its action only after the client can handl
 test("empty results, unsupported releases and recipes have visible recovery paths", async ({ page }) => {
   await gotoApp(page, `/gallery/local/immersive?${new URLSearchParams({ query: "!!!", view: "experience", recipeVersion: "experience-v1", phase: "preface" })}`);
   await expect(page.getByTestId("experience-empty")).toBeVisible();
-  await expect(page.getByRole("link", { name: "查看经典路线" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "重新写一句" })).toBeVisible();
 
   await gotoApp(page, `/gallery/local/immersive?${new URLSearchParams({ query, view: "experience", releaseVersion: "release-does-not-exist", recipeVersion: "experience-v1", phase: "preface" })}`);
-  await expect(page.getByRole("heading", { name: "这个馆藏版本暂时无法打开" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "重新策展" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "这次展览暂时无法打开" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "返回入口" })).toBeVisible();
 
   await gotoApp(page, `/gallery/local/immersive?${new URLSearchParams({ query, view: "experience", recipeVersion: "future-recipe", phase: "preface" })}`);
-  await expect(page.getByRole("heading", { name: "此体验版本暂不可用" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "这次展览暂时无法打开" })).toBeVisible();
+  await page.getByRole("link", { name: "带原句返回入口" }).click();
+  await expect(page.locator("#experience-query")).toHaveValue(query);
 });
 
 test("failed artwork media keeps the plaque and offers retry and navigation", async ({ page }) => {
@@ -42,7 +44,7 @@ test("failed artwork media keeps the plaque and offers retry and navigation", as
   await expect(page.getByRole("status")).toContainText("这件作品暂时无法载入");
   expect(await page.evaluate(() => performance.getEntriesByName("artduo.experience.first-artwork-visible").length)).toBe(0);
   expect(await page.evaluate(() => performance.getEntriesByName("artduo.experience.first-artwork-actionable").length)).toBe(0);
-  await expect(page.locator(".experience-plaque-heading")).toBeVisible();
+  await expect(page.locator("button.experience-plaque-heading")).toBeVisible();
   await expect(page.getByRole("button", { name: "下一件作品" })).toBeEnabled();
   await page.getByRole("button", { name: "重试载入" }).click();
   await expect(page.getByRole("status")).toContainText("这件作品暂时无法载入");
@@ -72,7 +74,7 @@ test("first artwork milestones wait for a decoded visible image instead of the w
   expect(marks[0]).toBeGreaterThan(releasedAt);
   expect(marks[1]).toBeGreaterThanOrEqual(marks[0]!);
   await page.getByRole("button", { name: "下一件作品" }).click();
-  await expect(page.locator(".experience-room-meta span").last()).toHaveText("02 / 12");
+  await expect(page.locator("button.artduo-route-trigger")).toContainText("02 / 12");
   expect(await page.evaluate(() => performance.getEntriesByName("artduo.experience.first-artwork-visible").length)).toBe(1);
 });
 
@@ -86,7 +88,7 @@ test("missing depth maps keep the artwork static and fully usable", async ({ pag
   await expect(page.getByRole("button", { name: "下一件作品" })).toBeEnabled();
 });
 
-test("rapid navigation queues one final step and does not lock the room", async ({ page }) => {
+test("each rapid click moves once and only the last arrival settles", async ({ page }) => {
   await gotoApp(page, experienceUrl);
   await page.getByRole("button", { name: /进入展厅/ }).click();
 
@@ -98,8 +100,11 @@ test("rapid navigation queues one final step and does not lock the room", async 
     }
   });
 
-  await expect(page.locator(".experience-room-meta span").last()).toHaveText("03 / 12", { timeout: 5_000 });
+  await expect(page.locator("button.artduo-route-trigger")).toContainText("06 / 12", { timeout: 5_000 });
   await expect(page.locator(".experience-walk")).not.toHaveClass(/is-transitioning/);
+  await expect(page.locator(".experience-art-lightbox")).toHaveAttribute("data-image-state", "ready");
+  await page.getByRole("button", { name: "上一件作品" }).click();
+  await expect(page.locator("button.artduo-route-trigger")).toContainText("05 / 12");
   await expect(page.getByRole("button", { name: "下一件作品" })).toBeEnabled();
 });
 
@@ -121,7 +126,7 @@ test("an offline transition preserves the already prepared exhibition", async ({
   await expect(page.getByRole("status")).toContainText("离线浏览");
   await page.getByRole("button", { name: "下一件作品" }).click();
   await expect(page.getByTestId("experience-room")).toBeVisible();
-  await expect(page.locator(".experience-room-meta span").last()).toHaveText("02 / 12");
+  await expect(page.locator("button.artduo-route-trigger")).toContainText("02 / 12");
   await context.setOffline(false);
   await expect(page.locator(".sr-only").filter({ hasText: "网络已恢复" })).toBeVisible();
 });
@@ -135,20 +140,21 @@ test("detail content remains usable while a slow explanation fails and can be re
       await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ message: "temporarily unavailable" }) });
       return;
     }
-    await route.continue();
+    await fulfillArtworkExplanation(route, await page.getByRole("heading", { level: 1 }).innerText());
   });
 
   await gotoApp(page, experienceUrl);
   await page.getByRole("button", { name: /进入展厅/ }).click();
-  await page.locator(".experience-plaque-heading").click();
-  await page.getByRole("button", { name: "进入详细讲解" }).click();
+  await page.locator("button.experience-plaque-heading").click();
+  await page.getByRole("button", { name: "更多作品资料" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "生成这件作品的讲解" }).click();
+  await page.getByRole("button", { name: "按需生成讲解" }).click();
   await expect(page.getByTestId("explanation-slot")).toContainText("正在整理作品线索");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "重试讲解" })).toBeVisible();
   await page.getByRole("button", { name: "重试讲解" }).click();
-  await expect(page.getByTestId("explanation-slot")).toContainText("is explained from the release-grounded artwork metadata");
+  await expect(page.getByTestId("explanation-slot")).toContainText("这段讲解只使用这件作品已有的馆藏资料");
+  expect(requestCount).toBe(2);
 });
 
 test("unsupported WebGL keeps the migrated classic link's detail overlay static", async ({ page }) => {

@@ -6,7 +6,7 @@ test("bundled painting images are versioned, decodable, and available without mu
     const url = `/artduo-artwork/artic-16568?releaseVersion=${version}&variant=${variant}`;
     const response = await request.get(url);
     expect(response.status()).toBe(200);
-    expect(response.headers()["content-type"]).toBe("image/jpeg");
+    expect(response.headers()["content-type"]).toBe(variant === "preview" ? "image/webp" : "image/jpeg");
     expect(response.headers()["x-artduo-release-version"]).toBe(version);
     expect(response.headers()["cache-control"]).toContain("immutable");
     await page.goto(url);

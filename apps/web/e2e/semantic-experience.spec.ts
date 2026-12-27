@@ -25,13 +25,14 @@ test("semantic exhibition keeps its identity, quiets pointer chrome and protects
   await page.screenshot({ path: resolve(evidenceDir, "semantic-room-1440.png") });
   await page.mouse.click(15, 200);
   await expect(page.getByTestId("experience-shell")).toHaveAttribute("data-chrome-visible", "false", { timeout: 6_000 });
-  await expect(page.locator(".experience-room-header")).toHaveCSS("opacity", "0");
+  await expect(page.locator(".experience-walk-controls")).toHaveCSS("opacity", "0");
+  await expect(page.locator(".experience-room-header")).toHaveCSS("opacity", "0.55");
   await page.screenshot({ path: resolve(evidenceDir, "semantic-room-idle.png") });
   await page.mouse.move(20, 200);
   await expect(page.getByTestId("experience-shell")).toHaveAttribute("data-chrome-visible", "true");
   await page.keyboard.press("Tab");
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator(".experience-room-meta span").last()).toHaveText(/02 \/ 0[567]/);
+  await expect(page.locator("button.artduo-route-trigger")).toContainText(/02 \/ 0[567]/);
   await page.waitForTimeout(3_700);
   await expect(page.getByTestId("experience-shell")).toHaveAttribute("data-chrome-visible", "true");
   const artworkId = new URL(page.url()).searchParams.get("artworkId");
@@ -50,7 +51,7 @@ test("semantic exhibition keeps its identity, quiets pointer chrome and protects
     await page.screenshot({ path: resolve(evidenceDir, `semantic-room-${size.width}.png`) });
     await page.mouse.move(10, 150);
     await expect(page.getByTestId("experience-shell")).toHaveAttribute("data-chrome-visible", "true");
-    await page.locator(".experience-plaque-heading").click();
+    await page.locator("button.experience-plaque-heading").click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.locator(".experience-reading-note")).not.toBeEmpty();
     await page.waitForTimeout(3_400);
