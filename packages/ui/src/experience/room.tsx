@@ -118,7 +118,7 @@ export function Room({ previousUnit, night = false, unit, index, count, routeNav
   }, [paintedSeq, essentialReady, transitioning, transitionSeq]);
   const enhancementsReady = essentialReady && !transitioning && enhancementSeq === transitionSeq;
   const sameWallAlreadyLit = lightingState === "ready" && loadedScene?.url === unit.media.backgroundUrl;
-  const lightingActive = !night && (enhancementsReady || sameWallAlreadyLit) && !reducedMotion && mouseMotion && !lightboxExpanded && !plaqueOpen && !backgroundFailed;
+  const lightingActive = visible && !night && (enhancementsReady || sameWallAlreadyLit) && !reducedMotion && mouseMotion && !lightboxExpanded && !plaqueOpen && !backgroundFailed;
   const lightingImage = loadedScene && loadedScene.url === unit.media.backgroundUrl ? loadedScene.currentSrc : undefined;
   // A new wall or re-enabled canvas must paint before it can replace the fallback treatment.
   const lightingKey = useMemo(() => JSON.stringify([lightingActive, lightingImage, lightProfile?.sceneId, lightProfile?.depthUrl, lightProfile?.normalUrl]),
