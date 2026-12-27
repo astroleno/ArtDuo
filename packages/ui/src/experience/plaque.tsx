@@ -20,7 +20,7 @@ function ReadingNote({ note, caption, focus }: { note?: NarrativeBlock; caption:
   const offset = match ? text.indexOf(match) : -1;
   const extra = note?.text.trim() && caption.source === "grounded" && !sameReadingText(text, caption.text);
   return <>
-    {focus && <p className="experience-reading-focus">看{focus.label}{!match && <span>{focus.detail}</span>}</p>}
+    {focus && <p className="experience-reading-focus">看{focus.label}{!text.includes(focus.detail) && <span>{focus.detail}</span>}</p>}
     <p className="experience-reading-note" data-narrative-source={visible.source}>{match && text.length > match.length + 1
       ? <>{text.slice(0, offset)}<mark>{match}</mark>{text.slice(offset + match.length)}</> : text}</p>
     {extra ? <details className="experience-source-description"><summary>馆藏说明</summary><p className="experience-caption">{caption.text}</p></details> : null}
@@ -157,7 +157,7 @@ export function Plaque({ previousUnit, readingMotion = false, unit, previewSourc
     <span className="sr-only" id={actionId}>{opening ? "正在打开完整展签，点击取消" : "展开完整展签"}</span>
     <dialog ref={dialogRef} aria-labelledby={comparison ? undefined : titleId} aria-label={comparison ? "画作对照" : undefined}
       className="experience-reading-layer" data-comparing={comparison ? "true" : undefined}
-      data-image-layout={readingImage?.url === previewUrl && readingImage.compact ? "compact" : "full"} onCancel={(event) => { event.preventDefault(); closeReader(); }}>
+      data-image-layout={!comparison && readingImage?.url === previewUrl && readingImage.compact ? "compact" : "full"} onCancel={(event) => { event.preventDefault(); closeReader(); }}>
       <div className="experience-reading-header">
         {canCompare ? <button className="experience-pair-toggle" type="button" aria-label={comparison ? "收起对照（与上一幅对照）" : "与上一幅对照"} aria-expanded={!!comparison}
           aria-controls={comparison ? pairId : undefined} onClick={() => setComparedId(comparison ? undefined : artwork.id)}>

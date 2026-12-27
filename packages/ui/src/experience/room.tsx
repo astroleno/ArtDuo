@@ -293,7 +293,8 @@ export function Room({ previousUnit, night = false, unit, index, count, routeNav
     wallDrag.current = null;
     motion.setPointer({ x: 0, y: 0 }, true);
   };
-  const swipe = useArtworkSwipe({ enabled: previewShown && !lightboxExpanded && !plaqueOpen && !mediaFailed,
+  const swipeEnabled = previewShown && !lightboxExpanded && !plaqueOpen && !mediaFailed;
+  const swipe = useArtworkSwipe({ enabled: swipeEnabled,
     seq: transitionSeq, index, count, onNext, onPrevious });
 
   return <section
@@ -394,7 +395,7 @@ export function Room({ previousUnit, night = false, unit, index, count, routeNav
     <nav className="experience-walk-controls" aria-label="作品导航">
       <button aria-label="上一件作品" disabled={index === 0} onClick={onPrevious} type="button">← <span>上一件</span></button>
       {invitation}
-      {!invitation && index === 0 && count > 1 && <span className="experience-swipe-cue" aria-hidden="true">左滑画面看下一件</span>}
+      {swipeEnabled && !invitation && index === 0 && count > 1 && <span className="experience-swipe-cue" aria-hidden="true">左滑画面看下一件</span>}
       <button aria-label={index === count - 1 ? "看完了，进入结语" : "下一件作品"} className="experience-next" onClick={onNext} type="button">{index === count - 1 ? "看完了" : "下一件"} <span aria-hidden="true">→</span></button>
     </nav>
     {motion.message ? <p className="experience-motion-status" role="status">{motion.message}</p> : null}

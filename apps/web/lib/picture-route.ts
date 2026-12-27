@@ -1,20 +1,23 @@
 import { parseCurationIntentPlan, type CurationIntentPlan, type VisualSubject } from "@artduo/contracts";
 import { requestedArtworkCount } from "../../api/src/services/curation/intent-planner";
 import type { WebArtwork } from "./release-catalog";
-import { confirmedObservation } from "./visual-motifs";
+import { confirmedObservation, giantWave, highMountain, mountainRange } from "./visual-motifs";
 
 // A stop is a literal request for a visible detail. Require both a bound
 // review and the applicable subject fact. A ship need not have a visible mast.
 type Stop = readonly [name: RegExp, visible: RegExp, search: string, energy: number, subject?: VisualSubject, also?: VisualSubject];
 const stops: Stop[] = [
-  [/^(?:海浪|波涛|巨浪)$/, /海浪|浪花|白浪|巨浪|浪头|波涛|破浪|波浪|碎浪/u, "ocean breaking waves surf foam", .8, "sea"],
+  [/^(?:海浪|波涛)$/, /海浪|浪花|白浪|巨浪|浪头|波涛|破浪|波浪|碎浪/u, "ocean breaking waves surf foam", .8, "sea"],
+  [/^巨浪$/, giantWave, "enormous towering waves", .89, "sea"],
   [/^(?:海岸|海岸线)$/, /海岸|海边|海滩|海滨|沿海|海湾.{0,8}岸|岸.{0,8}海湾/u, "coastline seashore coastal rocks beach", .45, "sea"],
   [/^(?:河流|河水|河面)$/, /河流|河面|河水|河岸|河道|河滩|河谷.{0,5}水|江面|江水/u, "river water riverbank", .27, "water"],
   [/^(?:湖面|湖水)$/, /湖面|湖水|湖泊|湖畔|湖岸/u, "calm lake water lakeshore", .16, "water"],
   [/^(?:月光|月亮|月夜)$/, /月光|月亮|明月|满月|弯月|圆月|月点|月与|月色|月牙/u, "moonlit night moon in the sky", .19, "moon"],
   [/^(?:树林|森林|林间)$/, /树林|林间|林中|密林|树木|林地|林木|森林|松林|树丛|树干/u, "woodland trees trunks forest", .34, "forest"],
   [/^远山$/, /远山|远[方处景端].{0,8}山|山.{0,6}远处/u, "distant mountains landscape", .28, "mountain"],
-  [/^(?:山峰|群山|高山)$/, /山峰|高山|峰顶|山顶|山脉|群山|山峦|山岭|远山|岩峰|雪峰/u, "mountain peaks mountain range", .4, "mountain"],
+  [/^山峰$/, /山峰|高峰|峰顶|山顶|岩峰|雪峰|尖峰/u, "mountain peaks", .4, "mountain"],
+  [/^高山$/, highMountain, "tall towering mountains", .47, "mountain"],
+  [/^群山$/, mountainRange, "mountain range", .37, "mountain"],
   [/^(?:田野|农田)$/, /田野|田地|麦田|农田|田间|田埂|庄稼|耕地|稻田/u, "fields farmland crops countryside", .28],
   [/^(?:街道|街景)$/, /街道|街巷|石街|街头|街角|街边|街口|街市|街上|街景/u, "street scene buildings", .55, "architecture"],
   [/^(?:城市|城镇)$/, /城市|城镇|都市|市区|街市|街景|城区|市街|市中心/u, "cityscape town buildings streets", .53, "architecture"],

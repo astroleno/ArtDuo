@@ -300,11 +300,11 @@ export function buildExperienceSnapshot(input: {
     : { text: "这次没有可回看的作品。调整观看方向后，可以从新的展览重新开始。", source: "fallback" };
   const requestedCount = requestedArtworkCount(query);
   const shown = search.results.filter(result => artworkIds.has(result.artwork.id)).map(result => result.artwork);
-  const selectionNotice = (picture && !omittedUnitCount && pictureNotice(picture, shown, requestedCount)) || (!units.length
+  const selectionNotice = picture && !omittedUnitCount ? pictureNotice(picture, shown, requestedCount) : !units.length
     ? viewingIntentConflictMessage(parseViewingIntent(query, catalog.artworks.flatMap(artwork => artwork.artistDisplayName ? [artwork.artistDisplayName] : [])))
     : input.curationId && requestedCount && units.length < requestedCount
       ? `你想看 ${requestedCount} 件，本次找到 ${units.length} 件；${omittedUnitCount ? "部分作品资料暂不可用。" : "其余作品暂未确认同时符合条件。"}`
-      : input.curationId ? partialMatchNotice(query, shown) : undefined);
+      : input.curationId ? partialMatchNotice(query, shown) : undefined;
 
   return {
     schemaVersion: 1,

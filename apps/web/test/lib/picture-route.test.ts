@@ -68,6 +68,13 @@ test("a broad neighbour, uncertain detail or review of another file cannot satis
 
 test("fresh, saved and narrated routes enforce the same two stops in either order", async () => {
   const catalog = loadWebReleaseCatalog({ releaseVersion: "2026-11-19-open-gap-739" });
+  const waves = catalog.artworkById.get("smk-KMS3983")!;
+  const mountain = catalog.artworkById.get("met-439122")!;
+  assert.equal(picturePosition(pictureRoute("给我三幅巨浪")!, waves), undefined);
+  assert.equal(picturePosition(pictureRoute("海浪")!, waves), 1);
+  assert.equal(picturePosition(pictureRoute("巨浪")!, catalog.artworkById.get("met-45434")!), 1);
+  for (const label of ["高山", "群山", "山峰"]) assert.equal(picturePosition(pictureRoute(label)!, mountain), undefined);
+  assert.equal(picturePosition(pictureRoute("远山")!, mountain), 1);
   const rootDir = mkdtempSync(path.join(os.tmpdir(), "artduo-pictures-"));
   let calls = 0;
   const encoder = { model: LOCAL_SEMANTIC_MODEL, async dispose() {}, embedDocuments: async () => [],

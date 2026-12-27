@@ -62,6 +62,12 @@ test("a shape that cannot be identified is not a mast, and shade is not proof of
   const sails = visualMotifs("船帆或桅杆");
   assert.deepEqual(sails(reviewed("远处水面桅杆状形不足以确认是否为船。")), []);
   assert.deepEqual(sails(reviewed("近处有三艘白帆小船。")), ["sail"]);
+  const rigging = reviewed("船上有桅杆和交错的绳索。");
+  const swell = reviewed("巨浪向细长船只卷起。");
+  assert.match(partialMatchNotice("我想看有桅杆和飞鸟的画", [rigging])!, /桅杆.*飞鸟/u);
+  assert.match(partialMatchNotice("我想看有桅杆和船帆的画", [rigging])!, /桅杆.*船帆/u);
+  assert.equal(partialMatchNotice("从桅杆转向海浪", [rigging, swell]), undefined);
+  assert.equal(directedObservation("巨浪")!.test("海边有几层白色浪花"), false);
   const shadow = visualMotifs("树影");
   assert.deepEqual(shadow(reviewed("树荫下有两个人。")), []);
   assert.deepEqual(shadow(reviewed("水面映出树干。")), ["tree-shadow"]);
@@ -106,7 +112,12 @@ test("distinguish leading, pulling and riding and avoid reading arrangements int
   assert.deepEqual(find("摆放的物件", "人物手持小物件，背景树木排列整齐。"), ["still-life"]);
   assert.ok(find("摆放的物件", "苹果散落在盘子旁。", "present").includes("arrangement"));
   assert.deepEqual(find("只看桅杆", "右方帆船在远处。"), []);
-  assert.deepEqual(find("几幅能看见船帆或桅杆的画", "船桅和绳索交错。"), ["sail"]);
+  assert.deepEqual(find("几幅能看见船帆或桅杆的画", "船桅和绳索交错。"), ["mast"]);
+  assert.deepEqual(find("我想看船帆和桅杆", "桅杆和船帆交错。"), ["sail", "mast"]);
+  assert.deepEqual(find("我想看船帆和桅杆", "前方桅杆上系着绳索。"), ["mast"]);
+  assert.deepEqual(find("我想看巨浪", "前景多层白色浪花与浅色沙滩。"), []);
+  assert.deepEqual(find("我想看群山", "窗洞里露出远山。"), []);
+  assert.deepEqual(find("我想看高山", "远处一座山顶。"), []);
   assert.deepEqual(find("想看牛群", "小路旁一头牛在吃草。"), []);
   assert.deepEqual(find("要有飞鸟", "岩石上站着两只水鸟。"), []);
   assert.deepEqual(find("想看浪花", "金色衣袍向上翻卷。"), []);

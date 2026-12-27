@@ -1,5 +1,10 @@
 import type { WebArtwork } from "./release-catalog";
 
+// A noun alone cannot establish the scale or number the visitor specified.
+export const giantWave = /巨浪|滔天.{0,3}浪|巨大.{0,4}浪|浪[头峰].{0,5}(?:高耸|巨大|高过)/u;
+export const highMountain = /高山|高峰|(?:高耸|巍峨|高峻).{0,4}[山峰]|[山峰].{0,4}(?:高耸|巍峨|高峻)/u;
+export const mountainRange = /群山|山脉|山峦|山岭连绵|层[层叠].{0,4}山|[多几数两三]座.{0,3}山|远山.{0,5}(?:重叠|连绵|层叠|起伏)/u;
+
 // Broader than token equality, narrower than a semantic neighbour. Request
 // language and what a reviewer can actually see need not use the same words.
 type Cue = readonly [string, RegExp, RegExp?];
@@ -16,7 +21,8 @@ const cues: Cue[] = [
   ["mill", /风车|磨坊|\bwindmills?\b/iu, /风车|磨坊|风磨/u],
   ["snow", /积雪|雪景|雪地|雪原|白雪|飘雪|下雪|落雪|\bsnow\w*/iu, /积雪|雪地|雪景|白雪|覆雪|雪峰|雪山|雪原|雪覆盖|雪中|雪白的地面|冰雪|落雪/u],
   ["cloud", /云层|云朵|云彩|积云|乌云|白云|晚霞|\bclouds?\b/iu, /云层|云带|积云|云朵|白云|云团|浮云|云块|乌云|浓云|暗云|薄云|厚云|阴云|云彩|晚霞|云气/u],
-  ["sail", /船帆|桅杆|帆船|风帆|白帆|帆影|扬帆|\b(?:sails?|masts?)\b/iu, /桅杆|桅帆|船桅|帆船|三桅|船帆|帆影|扬帆|白帆|风帆|帆布船/u],
+  ["sail", /船帆|帆船|风帆|白帆|帆影|扬帆|\bsails?\b/iu, /桅帆|帆船|船帆|帆影|扬帆|白帆|风帆|帆布船|帆面/u],
+  ["mast", /桅杆|船桅|\bmasts?\b/iu, /桅杆|桅帆|船桅|[双三]桅/u],
   ["folds", /衣[纹褶]|裙褶|衣服褶|褶纹|褶皱|衣袖|垂坠|\b(?:drapery|folds)\b/iu, /衣[纹褶]|褶[纹皱裥]|皱褶|褶裙|裙褶|袖褶|布褶|衣料.{0,6}垂|袍褶/u],
   ["herd", /牛群|放牛|牧牛|牛羊|奶牛|黄牛|\b(?:cows?|cattle)\b/iu, /牛群|水牛|公牛|母牛|小牛|群牛|头牛|奶牛|黄牛|牧牛|放牛|卧牛|牛羊|牛犊|牛只|牛在|牛和/u],
   ["carriage", /马车|马拉车|\b(?:horse[- ]drawn|carriages?)\b/iu, /马车|马匹?拉[着的]?车|马匹?牵引.{0,4}车/u],
@@ -77,12 +83,12 @@ export function confirmedObservation(art: WebArtwork) {
 }
 
 const descriptions: Record<string,string> = {
-  mill:"风车", snow:"积雪", cloud:"云层", sail:"船帆", house:"房屋", flower:"花朵",
+  mill:"风车", snow:"积雪", cloud:"云层", sail:"船帆", mast:"桅杆", house:"房屋", flower:"花朵",
   sitting:"坐姿", inside:"室内", "tree-shadow":"树影", tree:"树木", reflection:"倒影", table:"桌子", jar:"陶罐",
   street:"街道", rain:"雨景", mountain:"山", piano:"键盘乐器", sky:"天空", moon:"月亮",
   carriage:"马车", "leading-horse":"牵马", waves:"海浪", bridge:"桥", rider:"骑乘", birds:"飞鸟", herd:"牛群", boat:"船",
 };
-const separate = /或者|或是|或|分别|依次|轮流|先.{0,18}再|随后|然后|最后|走向|过渡到|从.+到|《|\b(?:or|then|finally|from)\b/iu;
+const separate = /或者|或是|或|分别|依次|轮流|先.{0,18}再|随后|然后|最后|走向|转向|过渡到|从.+到|《|\b(?:or|then|finally|from)\b/iu;
 
 export function visualMotifs(query: string) {
   const normalized = query.normalize("NFKC").replace(/能不能|可不可以|有没有/gu, "");
@@ -97,7 +103,6 @@ export function visualMotifs(query: string) {
     [/跳舞|舞蹈|起舞|舞动|\bdancing\b/iu, /跳舞|舞蹈|起舞|舞动|舞姿|舞者/u],
     [/扭转/u, /扭转|扭身|扭动|转身/u],
   ] as const).filter(([request]) => request.test(terms));
-  const mast = /桅杆|船桅|\bmasts?\b/iu.test(terms);
   const sail = /船帆|风帆|白帆|扬帆|\bsails?\b/iu.test(terms);
   const flying = /飞鸟|飞雁|\bflying birds?\b/iu.test(terms);
   const herd = /牛群|群牛|\bherd\b/iu.test(terms);
@@ -112,12 +117,11 @@ export function visualMotifs(query: string) {
       if (key === "gesture" && actions.length) {
         return facts?.people !== "absent" && actions.some(([, action]) => action.test(text)) ? [key] : [];
       }
-      if (key === "sail" && (mast || sail)) {
-        if (facts?.boats === "absent") return [];
-        const visibleMast = mast && /桅杆|桅帆|船桅|[双三]桅/u.test(text);
-        const visibleSail = sail && /船帆|白帆|扬帆|桅帆|风帆|帆影|帆面/u.test(text);
-        return visibleMast || visibleSail ? [key] : [];
-      }
+      if ((key === "sail" || key === "mast") && facts?.boats === "absent") return [];
+      if (key === "sail" && sail && !/船帆|白帆|扬帆|桅帆|风帆|帆影|帆面/u.test(text)) return [];
+      if (key === "waves" && terms.includes("巨浪") && !giantWave.test(text)) return [];
+      if (key === "mountain" && terms.includes("高山") && !highMountain.test(text)) return [];
+      if (key === "mountain" && terms.includes("群山") && !mountainRange.test(text)) return [];
       if (key === "birds" && flying && !/飞鸟|飞雁|[鸟雁鸥鹤燕].{0,5}(?:飞翔|飞过|飞向|掠过|展翅|振翅)/u.test(text)) return [];
       if (key === "herd" && herd && !/群牛|牛群|牧牛|放牛|[两二三四五六七八九十几数多]头[小奶黄水公母]?牛/u.test(text)) return [];
       if (key === "folds" && folds && !/褶|皱/u.test(text)) return [];
@@ -156,7 +160,7 @@ export function visualMotifs(query: string) {
     }
     if (details.includes("gesture") && facts?.people === "present"
       && /[人男女童农民].{0,12}(?:跳舞|起舞|奔跑|扭转|舞动|跳跃|高举|挥动)|(?:起舞|奔跑|跳舞|扭转|舞动)的?[人男女童]/u.test(text)) score += .13;
-    if (details.includes("sail") && facts?.boats === "present") score += .075;
+    if ((details.includes("sail") || details.includes("mast")) && facts?.boats === "present") score += .075;
     if (details.includes("folds") && /衣褶|[衣裙袖袍布].{0,6}褶|裙褶|袍褶/u.test(text)) score += .08;
     if (details.includes("house") && houses && /屋舍|民居|房舍|村舍|[农木小低]屋|房屋/u.test(text)) score += .09;
     if (details.includes("reflection") && details.includes("tree") &&
