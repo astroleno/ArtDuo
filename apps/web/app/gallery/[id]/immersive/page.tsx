@@ -107,9 +107,11 @@ export default async function ImmersivePage({ searchParams }: ImmersivePageProps
       recipeVersion: snapshot.recipeVersion,
       curationId: snapshot.curationId,
     }) : undefined;
-  // Fresh curation can render immediately: its durable identity is already
-  // known. Retain server redirects for saved-link corrections and legacy recipes.
-  if (canonicalHref && (requestedCuration || !curation)) redirect(canonicalHref);
+  // An unversioned legacy link has already resolved the release and position.
+  // Publish that address in place, as for a fresh exhibition. Keep redirects
+  // for saved identities and corrections to an explicitly requested position.
+  const resolvedLegacy = !curation && !requestedVersion && !corrected;
+  if (canonicalHref && (requestedCuration || (!curation && !resolvedLegacy))) redirect(canonicalHref);
   // Send image hints in the server stream. On a cold client navigation the
   // preface component may still be waiting for its JavaScript at this point.
   if (position.phase === "preface") {
