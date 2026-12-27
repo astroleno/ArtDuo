@@ -6,7 +6,7 @@ import { readVerifiedPublicImage } from "@artduo/corpus/src/public-image-cache";
 
 import { metImageVariantUrl } from "../../../lib/met-image-url";
 import { resolveReleaseAssetPath } from "../../../lib/release-media-path";
-import { loadWebReleaseCatalog } from "../../../lib/release-catalog";
+import { loadArtworkMedia } from "../../../lib/release-catalog";
 import { prepareArtworkPreview } from "../../../lib/artwork-preview";
 
 const IMAGE_HEADER_TIMEOUT_MS = 12000;
@@ -85,13 +85,12 @@ export async function GET(
   let catalog;
 
   try {
-    catalog = loadWebReleaseCatalog({ releaseVersion: requestedReleaseVersion });
+    catalog = loadArtworkMedia(id, { releaseVersion: requestedReleaseVersion });
   } catch {
     return new NextResponse("Release version is not available", { status: requestedReleaseVersion ? 404 : 503 });
   }
 
-  const artwork = catalog.artworkById.get(id);
-  const artworkRecord = catalog.artworkRecordById.get(id);
+  const { artwork, artworkRecord } = catalog;
 
   if (!artwork || !artworkRecord) {
     return new NextResponse("Not found", { status: 404 });

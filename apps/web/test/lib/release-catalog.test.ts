@@ -7,7 +7,30 @@ import { test } from "node:test";
 
 import { embedText } from "@artduo/corpus";
 
-import { loadWebReleaseCatalog, searchBackgroundScenes, searchReleaseCatalog } from "../../lib/release-catalog";
+import { loadArtworkMedia, loadWebReleaseCatalog, searchBackgroundScenes, searchReleaseCatalog } from "../../lib/release-catalog";
+
+test("image requests copy only one work and follow the same revised media and catalog identity", () => {
+  const rootDir = buildReleaseFixture();
+  try {
+    const image = () => loadArtworkMedia("met-moon", { rootDir });
+    const cold = image();
+    const warm = image();
+    assert.equal(cold.artwork?.id, "met-moon");
+    assert.equal(cold.artworkRecord?.id, "met-moon");
+    assert.deepEqual(warm, cold);
+    assert.ok(!("embeddingRecords" in warm));
+    warm.artwork!.title = "changed in a caller";
+    cold.artworkRecord!.media.imageUrlPreview = "changed.jpg";
+    assert.notEqual(image().artwork!.title, warm.artwork!.title);
+    assert.notEqual(image().artworkRecord!.media.imageUrlPreview, "changed.jpg");
+    const file = path.join(warm.releaseDir, "media-01.json");
+    const rows = JSON.parse(readFileSync(file, "utf8"));
+    rows[0].media.imageUrlPreview = "images/corrected.jpg";
+    writeJson(file, rows);
+    assert.equal(image().artworkRecord!.media.imageUrlPreview, "images/corrected.jpg");
+    assert.equal(loadArtworkMedia("missing", { rootDir }).artwork, undefined);
+  } finally { rmSync(rootDir, { recursive: true, force: true }); }
+});
 
 test("catalog reuse isolates callers and invalidates changed shards, new ledgers and replaced reviewed images", () => {
   const rootDir = buildReleaseFixture();
