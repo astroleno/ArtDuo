@@ -2,6 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readMouseMotionPreference } from "./interaction-preferences";
 import { nearGalleryControls } from "./use-idle-chrome";
+import { hasViewingWish } from "./viewing-wish";
+
+test("fresh wishes accept a single symbol or word but ignore separators by themselves", () => {
+  for (const query of ["月", "🌊", ":)", "rain!", "0", "海浪…"]) assert.ok(hasViewingWish(query), query);
+  for (const query of ["", "\n", " . ！？", "!!!", "…\u200b"]) assert.equal(hasViewingWish(query), false);
+});
 
 test("the opt-out survives stored preferences while corrupt storage uses the default", () => {
   assert.equal(readMouseMotionPreference('{"version":1,"mouseMotion":false}'), false);

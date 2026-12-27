@@ -71,6 +71,9 @@ export function paintingInvitation(units: readonly Painting[]): string | undefin
     return "这几幅画里都有" + from + "。" + (look ?? "每换一幅画，看看它和你的距离有没有改变。");
   }
   const across = from + to;
+  if (/室内|房间|屋内/u.test(across) && /月/u.test(across)) {
+    return "从" + from + "到" + to + "，先找光从哪里来，再看最亮的地方离你有多远。";
+  }
   if (/浪|波涛/u.test(across) && /月/u.test(across)) {
     return /月/u.test(to) ? "先在" + from + "里找最亮的一笔。看到" + to + "时，你的目光还会跟着亮处走吗？"
       : "先看" + from + "落在哪里。等" + to + "出现，再看看最亮的一笔往哪儿去。";
@@ -98,19 +101,29 @@ export function paintingComparison(previous: Painting, current: Painting) {
     && a?.details[key] && b?.details[key]);
   const left = a?.focus?.detail ?? (common && a?.details[common]) ?? a?.firstLook;
   const right = b?.focus?.detail ?? (common && b?.details[common]) ?? b?.firstLook;
-  let question = common ? prompts[common]![1] : paintingPair(previous, current);
+  let question = paintingPair(previous, current);
   if (a?.focus && b?.focus) {
     const from = a.focus.label, to = b.focus.label;
     if (from !== to) {
       const across = from + to;
       const look = /浪/u.test(across) && /月/u.test(across)
         ? "沿着两幅画中最亮的地方看，哪一处在动，哪一处停住了？"
-        : /室内|屋内|房间/u.test(across) && /山/u.test(across)
-          ? "哪一幅让你先看到近处，哪一幅让你一眼望到远处？"
-          : common ? prompts[common]![1] : "目光最先停下的地方，在画面里换了位置吗？";
+        : /室内|房间|屋内/u.test(across) && /月/u.test(across)
+          ? "分别找到光的来处，哪一幅能让你沿着光看得更远？"
+          : /室内|屋内|房间/u.test(across) && /山/u.test(across)
+            ? "哪一幅让你先看到近处，哪一幅让你一眼望到远处？"
+            : common ? prompts[common]![1] : "目光最先停下的地方，在画面里换了位置吗？";
       question = "从" + from + "到" + to + "，" + look;
     } else {
       question = focusQuestions.find(([pattern]) => pattern.test(from))?.[1] ?? question;
+      if (/浪|波涛/u.test(from)) {
+        const crest = /浪[^无未不没，。]{0,10}卷起|卷起[^无未不没，。]{0,5}浪/u;
+        const rows = /(?:多层|层层|几层)[^无未不没，。]{0,6}浪/u;
+        if (crest.test(a.focus.detail) && rows.test(b.focus.detail))
+          question = "上一幅浪头卷起，这一幅浪花分成几层。你的目光往哪儿走？";
+        else if (rows.test(a.focus.detail) && crest.test(b.focus.detail))
+          question = "上一幅浪花分成几层，这一幅浪头卷起。哪一道线让你的目光转了弯？";
+      }
     }
   }
   return {

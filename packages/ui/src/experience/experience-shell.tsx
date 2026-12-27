@@ -392,11 +392,11 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
     const separate = alternative?.kind === "separate-pictures" ? alternative : undefined;
     const available = alternative ? Math.min(alternative.eligible, alternative.requested) : 0;
     const moreInCollection = alternative ? alternative.eligible > available : false;
-    if (separate) return <main className="artduo-experience experience-empty" data-testid="experience-empty">
+    if (separate) return <main className="artduo-experience experience-empty experience-split" data-testid="experience-empty">
       <p className="experience-eyebrow">换一种看法</p>
       <h1>可以分两段看</h1>
       <p className="experience-empty-request">「{snapshot.presentationQuery ?? snapshot.query}」</p>
-      <p>还没找到能在同一幅画里看清{separate.first}和{separate.last}的作品。可以在这 {available} 幅画里分别找一找。</p>
+      <p>还没找到同时画出{separate.first}和{separate.last}的作品。可以在这 {available} 幅画里分别找一找。</p>
       <a className="experience-primary" href={appPath(`/gallery/local/immersive?${new URLSearchParams({
         query: separate.query, view: "experience", recipeVersion: "experience-v2", phase: "preface",
         releaseVersion: snapshot.releaseVersion,

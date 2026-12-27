@@ -1,9 +1,10 @@
 import { appPath } from "@artduo/contracts";
-import { preloadFirstRoom, validRouteOrder } from "@artduo/ui";
+import { hasViewingWish, preloadFirstRoom, validRouteOrder } from "@artduo/ui";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 
 import { ExperienceRouteClient } from "../../../../components/experience-route-client";
+import { IncompleteWish } from "../../../../components/incomplete-wish";
 import { enforcePublicRequest, RuntimeLimitError } from "../../../../lib/public-runtime";
 import { curateExhibition } from "../../../../lib/semantic-curator";
 import { curationNarrativeView, getExhibitionNarrative, prepareExhibitionNarrative } from "../../../../lib/exhibition-narrative-server";
@@ -32,6 +33,8 @@ export default async function ImmersivePage({ searchParams }: ImmersivePageProps
   const queryParams = await searchParams;
   const query = readSingle(queryParams, "query") || DEFAULT_CURATION_PROMPT;
   const requestedVersion = readSingle(queryParams, "releaseVersion");
+  if (!readSingle(queryParams, "curationId") && readSingle(queryParams, "recipeVersion") !== "experience-v1"
+    && !hasViewingWish(query)) return <IncompleteWish query={query} />;
   const releaseLoadStartedAt = performance.now();
   let catalog;
   try {
