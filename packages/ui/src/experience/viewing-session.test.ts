@@ -46,6 +46,33 @@ test("quieter and different choose from the original eligible set without invent
   assert.deepEqual(session.order, ["a", "b", "c", "d"]);
 });
 
+test("explicit subject changes use the pictures even when catalog titles are misleading", () => {
+  function observed(id: string, visibleSubjects: ExperienceUnit["visibleSubjects"], label?: string) {
+    return { ...unit(id, ["portrait", "pond"]), visibleSubjects,
+      comparison: { details: {}, focus: label ? { label, detail: label + "出现在远处" } : undefined } };
+  }
+  const actual = { ...base, units: [
+    observed("a", ["water"], "海浪"), observed("b", [], undefined),
+    observed("c", ["water"], "月光"), observed("d", ["water"], "海浪"),
+  ] };
+  const session = enterArtwork(createViewingSession(actual), "a");
+  const different = applyPendingPreference(queuePreference(session, "different", "a"), actual, "a");
+  assert.deepEqual(different.order, ["a", "c", "b", "d"]);
+  const revised = snapshotForSession(actual, different);
+  assert.match(revised.units[1]!.rationale.text, /从海浪到月光/u);
+  assert.doesNotMatch(revised.units[2]!.rationale.text, /两件作品都包含|人物/u);
+  const similar = applyPendingPreference(queuePreference(session, "similar", "a"), actual, "a");
+  assert.deepEqual(similar.order, ["a", "d", "b", "c"]);
+  const again = applyPendingPreference(queuePreference(similar, "similar", "a"), actual, "a");
+  assert.equal(again.revisions.length, 1);
+  assert.equal(again.message, "保留当前顺序。");
+  const foreign = { ...base, units: [
+    observed("a", ["interior", "people"]), observed("b", ["people"]),
+    observed("c", []), observed("d", ["moon"]),
+  ] };
+  assert.deepEqual(applyPendingPreference(queuePreference(session, "different", "a"), foreign, "a").order, ["a", "d", "c", "b"]);
+});
+
 test("changing the route preserves stable IDs, source pixels and the current room", () => {
   const session = applyPendingPreference(queuePreference(enterArtwork(createViewingSession(base), "a"), "similar", "a"), base, "a");
   const active = snapshotForSession(base, session);
