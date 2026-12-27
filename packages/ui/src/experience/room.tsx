@@ -11,6 +11,7 @@ import { DepthParallaxCanvas } from "./depth-parallax-canvas";
 import type { DetailNavigation, ExperienceStage, ExperienceUnit } from "./types";
 import { AtmosphereLayer } from "./atmosphere-layer";
 import { Plaque } from "./plaque";
+import { useArtworkSwipe } from "./use-artwork-swipe";
 import type { ViewingPace } from "./viewing-session";
 import { artworkAspectRatio } from "./scene-matching";
 import { roomFallbackShade, roomLightMood, roomLightProfile, roomMobileSurroundAlpha } from "./room-lighting";
@@ -289,6 +290,8 @@ export function Room({ previousUnit, night = false, unit, index, count, routeNav
     wallDrag.current = null;
     motion.setPointer({ x: 0, y: 0 }, true);
   };
+  const swipe = useArtworkSwipe({ enabled: previewShown && !lightboxExpanded && !plaqueOpen && !mediaFailed,
+    seq: transitionSeq, index, count, onNext, onPrevious });
 
   return <section
     className={`experience-room ${layout.staticFallback ? "is-static-fallback" : ""} ${reducedMotion ? "is-reduced-motion" : ""} ${transitioning ? "is-transitioning" : ""}`}
@@ -365,7 +368,7 @@ export function Room({ previousUnit, night = false, unit, index, count, routeNav
     </header>
     {mediaFailed && !lightboxExpanded ? <div className="experience-media-fallback" role="status">
       <p>这件作品暂时无法载入，展签和路线仍可继续。</p><button onClick={retryMedia} type="button">重试载入</button>
-    </div> : <div key={retryToken} className="experience-frame-shadow" style={{
+    </div> : <div key={retryToken} className="experience-frame-shadow" {...swipe} style={{
       left: `${layout.frame.x}px`, top: `${layout.frame.y}px`, width: `${layout.frame.width}px`, height: `${layout.frame.height}px`, aspectRatio: imageRatio,
       "--frame-inset": `${Math.max(0, layout.frameInset - frameBorder)}px`,
     } as CSSProperties}>
@@ -386,6 +389,7 @@ export function Room({ previousUnit, night = false, unit, index, count, routeNav
     <nav className="experience-walk-controls" aria-label="作品导航">
       <button aria-label="上一件作品" disabled={index === 0} onClick={onPrevious} type="button">← <span>上一件</span></button>
       {invitation}
+      {!invitation && index === 0 && count > 1 && <span className="experience-swipe-cue" aria-hidden="true">左滑画面看下一件</span>}
       <button aria-label={index === count - 1 ? "看完了，进入结语" : "下一件作品"} className="experience-next" onClick={onNext} type="button">{index === count - 1 ? "看完了" : "下一件"} <span aria-hidden="true">→</span></button>
     </nav>
     {motion.message ? <p className="experience-motion-status" role="status">{motion.message}</p> : null}
