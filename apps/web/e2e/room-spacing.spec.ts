@@ -21,8 +21,11 @@ test("pausing over the next work keeps it clickable, then the controls fade over
   const next = page.getByRole("button", { name: "下一件作品" });
   await page.mouse.move(720, 390);
   await expect(shell).toHaveAttribute("data-chrome-visible", "false", { timeout: 12_000 });
-  await page.mouse.move(1420, 868);
-  await next.hover();
+  // Land directly over the hidden button in one move. An intermediate
+  // pointerover on already-visible controls would conceal this regression.
+  const box = (await next.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(shell).toHaveAttribute("data-chrome-visible", "true");
   // Deliberately outwait the three-second idle delay while considering a turn.
   await page.waitForTimeout(3_500);
   await expect(shell).toHaveAttribute("data-chrome-visible", "true");
