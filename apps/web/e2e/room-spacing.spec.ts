@@ -13,6 +13,27 @@ const wallOffset = (page: Page) => page.locator(".experience-wall-plane").evalua
   return transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m41;
 });
 
+test("pausing over the next work keeps it clickable, then the controls fade over the painting", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await enter(page);
+  const shell = page.getByTestId("experience-shell");
+  const next = page.getByRole("button", { name: "下一件作品" });
+  await page.mouse.move(720, 390);
+  await expect(shell).toHaveAttribute("data-chrome-visible", "false", { timeout: 12_000 });
+  await page.mouse.move(1420, 868);
+  await next.hover();
+  // Deliberately outwait the three-second idle delay while considering a turn.
+  await page.waitForTimeout(3_500);
+  await expect(shell).toHaveAttribute("data-chrome-visible", "true");
+  await expect(next).toHaveCSS("pointer-events", "auto");
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page.getByRole("button", { name: /第 2 件/ })).toBeVisible();
+  await page.mouse.move(720, 390);
+  await expect(shell).toHaveAttribute("data-chrome-visible", "false", { timeout: 12_000 });
+});
+
 test("the measured label clears the frame and controls on resize", async ({ page }) => {
   await enter(page);
   for (const [width, height] of [[320, 568], [568, 320], [390, 844], [844, 390], [768, 1024],

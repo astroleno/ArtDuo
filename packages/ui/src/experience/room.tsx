@@ -94,6 +94,9 @@ export function Room({ previousUnit, night = false, unit, index, count, routeNav
   const [measuredPlaque, setMeasuredPlaque] = useState<{ id: string; size: RoomPlaqueSize } | null>(null);
   const decoded = loadedArtwork?.seq === transitionSeq && loadedArtwork.source === previewSource ? loadedArtwork : null;
   const previewShown = Boolean(decoded && shownPreview === decoded);
+  // With reduced motion the reveal can finish before the first browser paint.
+  // Keep the public room state in sync with the actual arrival event.
+  const previewSettled = Boolean(decoded && settledPreview === decoded && paintedSeq === transitionSeq);
   const hint = !mediaFailed && (!decoded || settledPreview !== decoded) && unit.media.previewHint
     && /^data:image\/webp;base64,[A-Za-z0-9+/]{1,2136}={0,2}$/u.test(unit.media.previewHint)
     ? unit.media.previewHint : undefined;
@@ -233,11 +236,11 @@ export function Room({ previousUnit, night = false, unit, index, count, routeNav
     return () => { cancelled = true; cancelAnimationFrame(frame); document.removeEventListener("visibilitychange", reportAfterPaint); };
   }, [decoded, previewShown, mediaFailed, lightboxExpanded, detailReadyId, onArtworkReady, transitionSeq, unit.exhibition.unitId, unit.artwork.id]);
   useEffect(() => {
-    if (decoded && settledPreview === decoded && paintedSeq === transitionSeq && lastSettledSeq.current !== transitionSeq) {
+    if (previewSettled && lastSettledSeq.current !== transitionSeq) {
       lastSettledSeq.current = transitionSeq;
       window.dispatchEvent(new CustomEvent("artduo:artwork-settled", { detail: { artworkId: unit.artwork.id, seq: transitionSeq } }));
     }
-  }, [decoded, settledPreview, paintedSeq, transitionSeq, unit.artwork.id]);
+  }, [previewSettled, transitionSeq, unit.artwork.id]);
   const retryMedia = useCallback(() => {
     setRetryToken((value) => value + 1);
     setLoadedArtwork(null);
@@ -307,7 +310,7 @@ export function Room({ previousUnit, night = false, unit, index, count, routeNav
     data-transition-seq={transitionSeq}
     data-artwork-placeholder={!mediaFailed && !previewShown ? "on" : "off"}
     data-artwork-hint={hint ? "on" : undefined}
-    data-artwork-reveal={!previewShown ? "waiting" : settledPreview === decoded ? "settled" : "revealing"}
+    data-artwork-reveal={!previewShown ? "waiting" : previewSettled ? "settled" : "revealing"}
     data-stage-motion={motionAllowed ? "on" : "off"}
     data-viewing-pace={pace}
     data-frame-material={paper ? "paper" : "canvas"}
