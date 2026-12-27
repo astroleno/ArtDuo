@@ -43,6 +43,28 @@ test("reading has one primary note, optional source description, and a nonempty 
   assert.match(fallback, /experience-reading-note/u);
 });
 
+test("the reader points to the requested detail without displacing a grounded note or repeating a clause", () => {
+  const detail = "前景多层白色浪花与浅色沙滩";
+  const unit = { artwork: { id: "wave", metadata: { title: "Heavy Swells" } },
+    curatorNote: { text: "上方大片淡蓝天空。", source: "fallback" },
+    caption: { text: "横向构图。", source: "fallback" },
+    comparison: { details: {}, focus: { label: "海浪", detail } }, media: { previewUrl: "/wave.jpg" },
+  } as ExperienceUnit;
+  const render = () => renderToStaticMarkup(<Plaque unit={unit} expanded onToggle={() => {}} onDetail={() => {}} />);
+  const local = render();
+  assert.match(local, /看海浪/u);
+  assert.ok(!local.includes("上方大片淡蓝天空"));
+  assert.equal(local.split(detail).length - 1, 1);
+  unit.curatorNote = { text: "看看远方的船与天际线。", source: "grounded" };
+  const grounded = render();
+  assert.ok(grounded.includes(unit.curatorNote.text));
+  assert.equal(grounded.split(detail).length - 1, 1);
+  unit.curatorNote.text = "上方大片淡蓝天空，" + detail + "。";
+  const marked = render();
+  assert.ok(marked.includes("<mark>" + detail + "</mark>"));
+  assert.equal(marked.split(detail).length - 1, 1);
+});
+
 test("source roles keep publishers out of the label and leave the same artwork visible while reading", () => {
   const unit = { artwork: { id: "smk-KKS3423", metadata: { title: "Læsende gammel kone", artistDisplayName: "Ancher, Anna; Alfred Jacobsens Forlag", yearLabel: "1896" } },
     displayCredits: { artistDisplayName: "Ancher, Anna", publishers: ["Alfred Jacobsens Forlag"] },

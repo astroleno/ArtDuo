@@ -351,6 +351,9 @@
 }
 .experience-plaque-measure { position: fixed; top: 0; left: 0; visibility: hidden; pointer-events: none; }
 .experience-reading-note { margin: 0 0 28px; padding-left: 16px; border-left: 1px solid #b4a38a; color: #65523a; font-size: 17px; line-height: 1.9; }
+.experience-reading-focus { margin: 0 0 9px; letter-spacing: .09em; color: #786043; font-size: 14px; line-height: 1.65; }
+.experience-reading-focus span { display: block; margin-top: 3px; letter-spacing: .02em; color: #59442c; font-size: 16px; }
+.experience-reading-note mark { color: inherit; background: linear-gradient(transparent 78%, rgb(173 129 65 / .22) 78%); }
 .experience-plaque-cue { margin-top: 10px !important; color: #765441 !important; font-size: 12px !important; }
 .experience-plaque-detail { padding: 0 16px 17px; color: #39342c; font-size: 16px; line-height: 1.7; }
 .experience-caption { margin: 0 0 12px; font-size: 16px; line-height: 1.9; }
