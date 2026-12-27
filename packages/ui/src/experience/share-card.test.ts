@@ -16,7 +16,12 @@ async function traceCard(options: ShareCardOptions) {
     crossOrigin = "";
     naturalWidth = 1600; naturalHeight = 1000; onload?: () => void; onerror?: () => void; private value = "";
     get src() { return this.value; }
-    set src(value: string) { requests.push({ url: value, crossOrigin: this.crossOrigin }); this.value = value; if (value.includes("handwriting")) { this.naturalWidth = 720; this.naturalHeight = 4800; } queueMicrotask(() => this.onload?.()); }
+    set src(value: string) {
+      requests.push({ url: value, crossOrigin: this.crossOrigin });
+      this.value = value;
+      if (value.includes("handwriting")) { this.naturalWidth = 720; this.naturalHeight = 4800; }
+      queueMicrotask(() => value.includes("missing") ? this.onerror?.() : this.onload?.());
+    }
   }
   try {
     Object.defineProperty(globalThis, "document", { configurable: true, value: { fonts: { ready: Promise.resolve() }, createElement: (tag: string) => { assert.equal(tag, "canvas"); return canvas; } } });
@@ -31,6 +36,31 @@ async function traceCard(options: ShareCardOptions) {
 
 const source = "完整馆藏来源、捐赠与授权说明。".repeat(60);
 const options = { imageUrl: "/verified-preview.jpg", artworkTitle: "一个需要完整换行的长作品标题。".repeat(25), artistLine: "Verified Artist · 1865", sourceLabel: source, closingLine: "继续看，也允许自己停一会。".repeat(30) };
+test("a decoded closing image can be exported offline but must match the selected work and origin", async () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "location");
+  try {
+    const site = new URL("https://aitoshuu.art/ArtDuo");
+    Object.defineProperty(globalThis, "location", { configurable: true, value: site });
+    const src = new URL(options.imageUrl, site).href;
+    const displayedImage = { src, currentSrc: src, complete: true, naturalWidth: 1600, naturalHeight: 1000 } as HTMLImageElement;
+    const card = await traceCard({ ...options, displayedImage });
+    assert.equal(card.requests.length, 0);
+    assert.equal(card.images[0]?.source, src);
+    const moved = await traceCard({ ...options, displayedImage, imageUrl: "/another.jpg" });
+    assert.equal(moved.images[0]?.source, "/another.jpg");
+    const cdn = "https://assets.aitoshuu.me/artduo/preview.webp";
+    const remote = { ...displayedImage, src: cdn, currentSrc: cdn } as HTMLImageElement;
+    assert.equal((await traceCard({ ...options, imageUrl: cdn, displayedImage: remote })).requests[0]?.crossOrigin, "anonymous");
+    remote.crossOrigin = "anonymous";
+    assert.equal((await traceCard({ ...options, imageUrl: cdn, displayedImage: remote })).requests.length, 0);
+    const fallback = await traceCard({ ...options, imageUrl: "/missing.jpg", fallbackImageUrl: "/full.jpg" });
+    assert.deepEqual(fallback.requests.map(request => request.url), ["/missing.jpg", "/full.jpg"]);
+    assert.equal(fallback.images[0]?.source, "/full.jpg");
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "location", previous); else Reflect.deleteProperty(globalThis, "location");
+  }
+});
+
 test("CDN pixels use anonymous CORS before loading while private handwriting stays same-origin", async () => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, "location");
   try {
