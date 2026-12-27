@@ -106,6 +106,7 @@ function resistanceAliases(value: string): string[] {
 }
 
 export function artworkHardConflict(artwork: WebArtwork, hardSignals: string[]): string | undefined {
+  if (!hardSignals.length) return;
   const signals = new Set([...artwork.moodTags, ...artwork.emotionLabels, ...artwork.colorTags, ...artwork.subjectTags, ...artwork.compositionTags].map(normalize));
 
   return hardSignals.find((signal) => resistanceAliases(signal).some((alias) => signals.has(alias)));

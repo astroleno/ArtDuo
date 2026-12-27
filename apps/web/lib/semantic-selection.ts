@@ -9,7 +9,7 @@ import { STAGE_RERANK_POOL_SIZE, type StageCandidate } from "./stage-rerank";
 import { preferLighterSubjects } from "./subject-weight";
 import { isGalleryArtwork } from "./artwork-eligibility";
 import { selectBackgroundScene, type WebArtwork, type WebReleaseCatalog, type WebSearchResult } from "./release-catalog";
-import { depictsEvening, hasIntenseContent, matchesViewingIntent, mentionsMorning, parseViewingIntent, prefersRiverBank, reviewedLandscapeFocus, viewingIntentEvidence, viewingFocusEvidence, type ViewingIntentOptions } from "./viewing-intent";
+import { depictsEvening, hasIntenseContent, matchesViewingIntent, mentionsMorning, parseViewingIntent, prefersRiverBank, presentSubjects, reviewedLandscapeFocus, viewingIntentEvidence, viewingFocusEvidence, type ViewingIntentOptions } from "./viewing-intent";
 import { MUSEUM_VECTOR_WEIGHT, stageVectorContributions, type StageVectorExperiment } from "./stage-vector-experiment";
 import { directedObservation, isLakeStop, lakeObservation, quickRoute } from "./quick-route";
 import { reviewedObservation, visualMotifs } from "./visual-motifs";
@@ -23,10 +23,6 @@ export interface SemanticSelection { search: WebSearchResult; growthForm: Growth
   /** Original ranked shortlist when the model-only pool differs. */
   afterglowPools?: StageCandidate[][] }
 
-function exactName(artwork: WebArtwork, query: string): boolean {
-  const normalized = query.trim().toLocaleLowerCase();
-  return normalized.length > 1 && [artwork.title, artwork.artistDisplayName, ...artwork.keywordBoosts].some((name) => name?.toLocaleLowerCase() === normalized);
-}
 export function fallbackCurationIntent(catalog: WebReleaseCatalog, query: string): CurationIntentPlan {
   const growth = buildAffectiveGrowthForm({ query, results: [], backgroundScenes: catalog.backgroundScenes });
   const intent = parseViewingIntent(query, catalog.artworks.flatMap((artwork) => artwork.artistDisplayName ? [artwork.artistDisplayName] : []), { scopedRiverBank: true });
@@ -36,20 +32,37 @@ export function fallbackCurationIntent(catalog: WebReleaseCatalog, query: string
     stages: growth.stages.map((stage) => ({ ...stage, query: `${stage.signals.map((signal) => signal.value).join(" ")} ${intent.retrievalText}`.slice(0, 240), signals: stage.signals.map((signal) => signal.value) })),
   };
 }
-export function eligibleCurationArtworks(catalog: WebReleaseCatalog, query: string, plan: CurationIntentPlan, options?: ViewingIntentOptions): WebArtwork[] {
-  const intent = parseViewingIntent(query, catalog.artworks.flatMap((artwork) => artwork.artistDisplayName ? [artwork.artistDisplayName] : []), options);
+// Resolve names against the whole catalog even when validating a saved route.
+// Only the works on that route need the expensive per-image checks.
+function admission(catalog: WebReleaseCatalog, query: string, plan: CurationIntentPlan, options?: ViewingIntentOptions) {
   const normalizedName = query.trim().toLocaleLowerCase();
-  const titled = catalog.artworks.filter((artwork) => artwork.title.toLocaleLowerCase() === normalizedName);
-  const authored = catalog.artworks.filter((artwork) => artwork.artistDisplayName?.toLocaleLowerCase() === normalizedName);
+  const titled: WebArtwork[] = [], authored: WebArtwork[] = [], names: string[] = [];
+  const exact = new Set<string>();
+  for (const artwork of catalog.artworks) {
+    const title = artwork.title.toLocaleLowerCase() === normalizedName;
+    const artist = artwork.artistDisplayName?.toLocaleLowerCase() === normalizedName;
+    if (artwork.artistDisplayName) names.push(artwork.artistDisplayName);
+    if (title) titled.push(artwork);
+    if (artist) authored.push(artwork);
+    if (normalizedName.length > 1 && (title || artist || artwork.keywordBoosts.some(name => name.toLocaleLowerCase() === normalizedName))) {
+      exact.add(artwork.id);
+    }
+  }
+  const intent = parseViewingIntent(query, names, options);
   const pool = titled.length ? titled : authored.length ? authored : catalog.artworks;
   // Exact catalog requests and explicit difficult subjects take precedence over inferred relief.
-  const named = catalog.artworks.some((artwork) => exactName(artwork, query));
-  const effective = { ...intent, rest: intent.rest || (plan.wantsRelief && !intent.allowIntense && !named) };
+  const effective = { ...intent, rest: intent.rest || (plan.wantsRelief && !intent.allowIntense && !exact.size) };
   const affect = buildUserAffectAgent(query);
   const hardSignals = [...affect.resistances.map((signal) => signal.value), ...affect.visualConstraints.filter((item) => item.severity === "hard" && item.polarity === "avoid").map((item) => item.value)];
   const { forArtwork } = routeRequirements(query, effective);
-  return pool.filter(artwork => isGalleryArtwork(artwork) && matchesViewingIntent(artwork, forArtwork(artwork))
-    && !artworkHardConflict(artwork, hardSignals));
+  const accepts = (artwork: WebArtwork) => isGalleryArtwork(artwork) && matchesViewingIntent(artwork, forArtwork(artwork))
+    && !artworkHardConflict(artwork, hardSignals);
+  return { intent, pool, accepts, exact };
+}
+
+export function eligibleCurationArtworks(catalog: WebReleaseCatalog, query: string, plan: CurationIntentPlan, options?: ViewingIntentOptions): WebArtwork[] {
+  const { pool, accepts } = admission(catalog, query, plan, options);
+  return pool.filter(accepts);
 }
 
 // Selection, replay and narrative validation must agree about which
@@ -132,19 +145,19 @@ export function selectForCurationStages(input: {
   const { query, plan } = input;
   const catalog = withCurationVisualCorrections(input.catalog);
   const options = { scopedRiverBank: true };
-  const admitted = eligibleCurationArtworks(catalog, query, plan, options);
-  const intent = parseViewingIntent(query, catalog.artworks.flatMap(artwork => artwork.artistDisplayName ? [artwork.artistDisplayName] : []), options);
-  const eligible = preferLighterSubjects(admitted, query, plan, intent);
-  const semanticRecords = new Map(input.semantic?.index.records.map((record) => [record.artworkId, record.vector]));
+  const { pool, accepts, intent, exact } = admission(catalog, query, plan, options);
+  const eligible = preferLighterSubjects(pool.filter(accepts), query, plan, intent);
+  const vectors = input.semantic
+    ? new Map(input.semantic.index.records.map(record => [record.artworkId, record.vector]))
+    : new Map(catalog.embeddingRecords.map(record => [record.id, record.vector]));
   const experiment = input.semantic && input.rankingExperiment
     && (input.rankingExperiment.variant === "bounded" || input.rankingExperiment.observationVectors?.size)
     ? input.rankingExperiment : undefined;
-  const hashRecords = new Map(catalog.embeddingRecords.map((record) => [record.id, record.vector]));
   const dimensions = input.semantic?.index.model.dimensions ?? catalog.embeddingRecords[0]?.dimensions ?? 256;
   const queries = input.semantic?.queries ?? plan.stages.map((stage) => embedText(stage.query, { dimensions }).vector);
   if (queries.length !== plan.stages.length || queries.some((vector) => vector.length !== dimensions || vector.some((value) => !Number.isFinite(value)))) throw new TypeError("Stage query vectors do not match their index");
   if (!input.semantic && catalog.embeddingRecords.some((record) => record.model !== "local-hash-embedding-v1")) throw new TypeError("Hash fallback requires a separate hash index");
-  const exactIds = new Set(eligible.filter(artwork => exactName(artwork, query)).map(artwork => artwork.id));
+  const exactIds = new Set(eligible.filter(artwork => exact.has(artwork.id)).map(artwork => artwork.id));
   const phraseScores = input.visualPhraseScores && experiment?.variant === "observation" && !intent.artists.length && !intent.artworkTitles?.length
     && !exactIds.size ? input.visualPhraseScores : undefined;
   const casual = !intent.allowIntense && !intent.rest && !intent.bright && !intent.spacious
@@ -181,9 +194,12 @@ export function selectForCurationStages(input: {
     const wantsInterior = stageIntent.subjects.includes("interior");
     const warmStage = (wantsStillLife || wantsInterior) && hasWarmLight(stage.query);
     const similarity = (artworkId: string) => {
-      const vector = (input.semantic ? semanticRecords : hashRecords).get(artworkId);
+      const vector = vectors.get(artworkId);
       if (!vector || vector.length !== dimensions) throw new TypeError("Missing artwork vector in the selected semantic space");
-      return queries[stageIndex].reduce((sum, value, index) => sum + value * vector[index], 0);
+      const queryVector = queries[stageIndex]!;
+      let dot = 0;
+      for (let i = 0; i < dimensions; i++) dot += queryVector[i]! * vector[i]!;
+      return dot;
     };
     const museum = experiment && candidates.map(({ artwork }) => ({ artworkId: artwork.id, museumCosine: similarity(artwork.id) }));
     const emphasized = experiment && museum && stageVectorContributions(museum, queries[stageIndex], experiment);
@@ -197,7 +213,7 @@ export function selectForCurationStages(input: {
     const architectureFocus = !intent.subjects.includes("architecture") ? 0
       : evidence.includes("title-subject:architecture") || evidence.includes("primary-subject:architecture") ? 0.12
       : artwork.visualEvidence?.facts.interior === "present" && artwork.visualEvidence.facts.portrait !== "present" ? 0.08 : 0;
-    const stageSubjects = viewingIntentEvidence(artwork, stageIntent).filter(item => item.startsWith("subject:"));
+    const stageSubjects = presentSubjects(artwork, stageIntent).map(subject => "subject:" + subject);
     const subjectFit = !stageIntent.subjects.length ? 0 : stageIntent.alternativeSubjects || stillLifeOrInterior
       ? Number(stageSubjects.length > 0) : stageSubjects.length / stageIntent.subjects.length;
     const openFit = openStage && artwork.visualEvidence?.spatialFraming === "open";
@@ -311,13 +327,20 @@ export function selectForCurationStages(input: {
     return pool.slice(0, Math.max(STAGE_RERANK_POOL_SIZE, chosen.size)).map((row) => ({ artworkId: row.artwork.id, score: row.score, vectorScore: row.vectorScore, evidence: row.evidence }));
   });
   const originalPools = buildPools(false);
-  return { ...materializeCurationSelection(catalog, query, plan, assignments, input.semantic?.index.model.id ?? "local-hash-embedding-v1", dimensions, options),
+  return { ...buildSelection(catalog, query, plan, assignments, input.semantic?.index.model.id ?? "local-hash-embedding-v1", dimensions, new Set(eligible.map(work => work.id))),
     stagePools: poolBoosted ? buildPools(true) : originalPools, ...(poolBoosted ? { afterglowPools: originalPools } : {}) };
 }
 
 export function materializeCurationSelection(catalog: WebReleaseCatalog, query: string, plan: CurationIntentPlan, assignments: StageAssignment[], model: string, dimensions: number,
   options?: ViewingIntentOptions): SemanticSelection {
-  const allowed = new Set(eligibleCurationArtworks(catalog, query, plan, options).map((artwork) => artwork.id));
+  const { pool, accepts } = admission(catalog, query, plan, options);
+  const requested = new Set(assignments.map(item => item.artworkId));
+  const allowed = new Set(pool.filter(work => requested.has(work.id) && accepts(work)).map(work => work.id));
+  return buildSelection(catalog, query, plan, assignments, model, dimensions, allowed);
+}
+
+function buildSelection(catalog: WebReleaseCatalog, query: string, plan: CurationIntentPlan, assignments: StageAssignment[], model: string, dimensions: number,
+  allowed: ReadonlySet<string>): SemanticSelection {
   if (assignments.length > plan.artworkCount || new Set(assignments.map((item) => item.artworkId)).size !== assignments.length
     || assignments.some((item, index) => !allowed.has(item.artworkId) || !Number.isInteger(item.stageIndex) || !plan.stages[item.stageIndex]
       || index > 0 && item.stageIndex < assignments[index - 1].stageIndex || !Array.isArray(item.evidence) || item.evidence.some((value) => typeof value !== "string")

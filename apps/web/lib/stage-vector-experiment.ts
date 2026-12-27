@@ -26,7 +26,8 @@ export function stageVectorContributions(
   const scores = items.map(({ artworkId, museumCosine }) => {
     const vector = observations?.get(artworkId);
     if (!vector) return museumCosine;
-    const cosine = query.reduce((sum, value, index) => sum + value * vector[index]!, 0);
+    let cosine = 0;
+    for (let i = 0; i < query.length; i++) cosine += query[i]! * vector[i]!;
     return (1 - observationWeight) * museumCosine + observationWeight * cosine;
   });
   const weighted = scores.map(score => score * MUSEUM_VECTOR_WEIGHT);
