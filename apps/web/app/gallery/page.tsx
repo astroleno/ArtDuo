@@ -1,10 +1,12 @@
 import { appPath } from "@artduo/contracts";
+import { hasViewingWish } from "@artduo/ui";
 import { ArrowRight } from "lucide-react";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { enforcePublicRequest, RuntimeLimitError } from "../../lib/public-runtime";
 
 import { ArtworkImage } from "../../components/artwork-image";
+import { IncompleteWish } from "../../components/incomplete-wish";
 import { artworkImageUrl } from "../../lib/artwork-image-url";
 import { buildExperienceEntryHref, buildExperienceHref } from "../../lib/experience-navigation";
 import { curateExhibition } from "../../lib/semantic-curator";
@@ -41,6 +43,7 @@ export default async function GalleryPage({ searchParams }: GalleryPageProps) {
   if (!query) redirect(buildExperienceEntryHref());
   const routePreview = readView(params) === "route";
   const single = (key: string) => { const value = params?.[key]; return Array.isArray(value) ? value[0] : value; };
+  if (!single("curationId") && !hasViewingWish(query)) return <IncompleteWish query={query} />;
   const catalog = loadWebReleaseCatalog({ releaseVersion: single("releaseVersion") });
   let curation;
   try {
@@ -62,7 +65,8 @@ export default async function GalleryPage({ searchParams }: GalleryPageProps) {
   const phase = single("phase");
   const base = { query, releaseVersion: catalog.releaseVersion, recipeVersion: "experience-v2", curationId: curation.curationId, routeOrder };
   const immersiveHref = buildExperienceHref({ ...base, phase: phase === "preface" || phase === "closing" ? phase : "walk",
-    artworkId: requestedArtwork && byId.has(requestedArtwork) ? requestedArtwork : undefined });
+    artworkId: requestedArtwork && byId.has(requestedArtwork) ? requestedArtwork
+      : phase === "preface" || phase === "closing" ? undefined : results[0]?.artwork.id });
 
   if (hasCuratedResults && !routePreview) {
     redirect(immersiveHref);

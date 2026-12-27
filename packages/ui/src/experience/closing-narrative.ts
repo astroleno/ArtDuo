@@ -45,6 +45,7 @@ function pairText(snapshot: ExhibitionSnapshot, earlier: ExperienceUnit | undefi
   if (from && to && from !== to) {
     const both = from + to;
     const pause = /浪|波涛/u.test(both) && /月/u.test(both) ? "哪一处亮色在记忆里留得更久？"
+      : /室内|房间|屋内/u.test(both) && /月/u.test(both) ? "哪一幅的光更像是从远处照来的？"
       : /室内|屋内|房间/u.test(both) && /山/u.test(both) ? "哪一幅让你看得更远？"
       : /读书|阅读|看书/u.test(both) && /舞/u.test(both) ? "还记得两幅画里，手分别停在哪里吗？"
       : "再看这两幅画，你会先回到哪一个细节？";

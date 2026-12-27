@@ -36,6 +36,7 @@ export * from "./experience/audio-controller";
 export * from "./experience/char-reveal";
 export * from "./experience/experience-shell";
 export * from "./experience/viewing-session";
+export * from "./experience/viewing-wish";
 export { preloadFirstRoom, preloadPainting } from "./experience/room-assets";
 export * from "./experience/scene-matching";
 export type { HandwritingProvider } from "./experience/handwritten-keepsake";

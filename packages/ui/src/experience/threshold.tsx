@@ -4,6 +4,7 @@ import { appPath } from "@artduo/contracts";
 import { useEffect, useRef, useState } from "react";
 import { MemoryGallery } from "./memory-gallery";
 import { EntryQuestion } from "./entry-question";
+import { hasViewingWish } from "./viewing-wish";
 
 export function Threshold({ initialValue = "", openGallery, busy = false, onSubmit, formAction, formFields }: {
   initialValue?: string; openGallery?: boolean; busy?: boolean; onSubmit: (query: string) => void;
@@ -41,8 +42,8 @@ export function Threshold({ initialValue = "", openGallery, busy = false, onSubm
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = (inputRef.current?.value ?? initialValue).trim();
-    if (!query) {
-      setMessage("写下你想看的内容。");
+    if (!hasViewingWish(query)) {
+      setMessage(query ? "写一个心情或画面，比如「海浪」。" : "写下你想看的内容。");
       inputRef.current?.focus();
       return;
     }

@@ -33,6 +33,16 @@ test("pair captions follow the visitor's actual direction and use both bound det
   const reverse = paintingComparison(moon, wave)!;
   assert.equal(reverse.left, pair.right);
   assert.match(reverse.question, /^从月光到海浪/u);
+  const room = work("room", "室内", "房间一侧的窗户");
+  assert.match(paintingInvitation([room, moon])!, /从室内到月光.*光从哪里来/u);
+  assert.match(paintingInvitation([moon, room])!, /从月光到室内.*光从哪里来/u);
+  assert.match(paintingComparison(moon, room)!.question, /沿着光/u);
+  const crest = work("crest", "海浪", "巨浪向细长船只卷起");
+  const rows = work("rows", "海浪", "前景多层白色浪花与浅色沙滩");
+  assert.match(paintingComparison(crest, rows)!.question, /上一幅浪头卷起.*这一幅浪花分成几层/u);
+  assert.match(paintingComparison(rows, crest)!.question, /上一幅浪花分成几层.*这一幅浪头卷起/u);
+  assert.doesNotMatch(paintingComparison(rows, wave)!.question, /卷起/u);
+  assert.doesNotMatch(paintingComparison(rows, work("flat", "海浪", "浪花没有卷起"))!.question, /卷起/u);
   assert.equal(paintingComparison(wave, wave), undefined);
   assert.equal(paintingComparison(wave, { artwork: { id: "unknown" } })?.left, undefined);
   assert.equal(paintingComparison(wave, { ...wave, artwork: moon.artwork })?.left, undefined);
