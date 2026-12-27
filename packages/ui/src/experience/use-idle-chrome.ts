@@ -14,7 +14,10 @@ export function useIdleChrome(enabled: boolean, protectedState: boolean): boolea
     setVisible(true);
     if (!enabled || protectedState) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let hoveringButton = false;
+    const navButton = ".experience-walk-controls button:enabled";
+    // Moving between works can briefly protect the controls and restart
+    // this effect without generating a new pointerover.
+    let hoveringButton = window.matchMedia("(any-hover: hover)").matches && !!document.querySelector(navButton + ":hover");
     const schedule = () => {
       clearTimeout(timer);
       if (keyboard.current || hoveringButton) return;
@@ -26,11 +29,11 @@ export function useIdleChrome(enabled: boolean, protectedState: boolean): boolea
     };
     const show = () => { setVisible(true); schedule(); };
     // A visitor can pause over "next" while still looking at the work.
-    // Keep that target clickable until they move away or activate it.
+    // Keep that target clickable until they move away, even after a turn.
     const hover = (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
       const target = event.type === "pointerout" ? event.relatedTarget : event.target;
-      const next = target instanceof Element && !!target.closest(".experience-walk-controls button:enabled");
+      const next = target instanceof Element && !!target.closest(navButton);
       if (next === hoveringButton) return;
       hoveringButton = next;
       if (next) show();
@@ -42,7 +45,11 @@ export function useIdleChrome(enabled: boolean, protectedState: boolean): boolea
       if (nearGalleryControls(event.clientX, event.clientY, innerWidth, innerHeight)
         || control && !control.matches(".immersive-lightbox-trigger")) show();
     };
-    const pointerDown = () => { keyboard.current = false; hoveringButton = false; show(); };
+    const pointerDown = (event: PointerEvent) => {
+      keyboard.current = false;
+      hoveringButton = event.pointerType === "mouse" && event.target instanceof Element && !!event.target.closest(navButton);
+      show();
+    };
     const keyDown = () => { keyboard.current = true; clearTimeout(timer); setVisible(true); };
     const focusIn = () => { setVisible(true); schedule(); };
     const visibility = () => { if (document.visibilityState === "visible") show(); else clearTimeout(timer); };

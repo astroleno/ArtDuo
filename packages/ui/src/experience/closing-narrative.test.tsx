@@ -42,6 +42,13 @@ test("a literal ending stands on its own until both works and the earlier previe
   assert.equal(resolveClosingNarrative(route, mismatch).block, snapshot.closing);
   const visits = { ...createViewingSession(route), observations: [wave, moon].map(({ artwork }) =>
     ({ artworkId: artwork.id, viewingMs: 3000, readingMs: 0, zoomMs: 0, visits: 1, returns: 0, zooms: 0, completedVisits: 0 })) };
+  const cross = { ...finished, closing: { ...finished.closing, evidenceIds: ["wave", "moon"] } };
+  assert.deepEqual(resolveClosingNarrative(cross, moon), direct);
+  assert.deepEqual(resolveClosingNarrative(cross, moon, undefined, { ...visits, observations: visits.observations.slice(1) }), direct);
+  assert.deepEqual(resolveClosingNarrative(cross, moon, undefined, { ...visits, exhibitionId: "another" }), direct);
+  assert.equal(resolveClosingNarrative(cross, moon, undefined, visits).block, cross.closing);
+  const solo = { ...finished, closing: { ...finished.closing, evidenceIds: ["moon"] } };
+  assert.equal(resolveClosingNarrative(solo, moon).block, solo.closing);
   assert.equal(selectClosingLookback(route, visits, "moon", () => false), undefined);
   assert.equal(selectClosingLookback(route, { ...visits, observations: visits.observations.slice(1) }, "moon"), undefined);
   const closingLookback = selectClosingLookback(route, visits, "moon");

@@ -3,7 +3,7 @@ import type { WebArtwork } from "./release-catalog";
 // A noun alone cannot establish the scale or number the visitor specified.
 export const giantWave = /巨浪|滔天.{0,3}浪|巨大.{0,4}浪|浪[头峰].{0,5}(?:高耸|巨大|高过)/u;
 export const highMountain = /高山|高峰|(?:高耸|巍峨|高峻).{0,4}[山峰]|[山峰].{0,4}(?:高耸|巍峨|高峻)/u;
-export const mountainRange = /群山|山脉|山峦|山岭连绵|层[层叠].{0,4}山|[多几数两三]座.{0,3}山|远山.{0,5}(?:重叠|连绵|层叠|起伏)/u;
+export const mountainRange = /群山|山脉|山峦|山岭连绵|层[层叠]的?(?:山峰|远山|山岭)|[多几数两三]座.{0,3}山|远山.{0,5}(?:重叠|连绵|层叠|起伏)/u;
 
 // Broader than token equality, narrower than a semantic neighbour. Request
 // language and what a reviewer can actually see need not use the same words.

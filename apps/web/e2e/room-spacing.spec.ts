@@ -30,6 +30,12 @@ test("pausing over the next work keeps it clickable, then the controls fade over
   await page.mouse.down();
   await page.mouse.up();
   await expect(page.getByRole("button", { name: /第 2 件/ })).toBeVisible();
+  await expect(page.getByTestId("experience-room")).toHaveAttribute("data-artwork-reveal", "settled", { timeout: 30_000 });
+  await page.waitForTimeout(3_500);
+  await expect(shell).toHaveAttribute("data-chrome-visible", "true");
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page.getByRole("button", { name: /第 3 件/ })).toBeVisible();
   await page.mouse.move(720, 390);
   await expect(shell).toHaveAttribute("data-chrome-visible", "false", { timeout: 12_000 });
 });

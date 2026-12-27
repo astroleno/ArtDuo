@@ -115,7 +115,7 @@ export function ExperienceShell({ snapshot: baseSnapshot, initialPosition, memor
   const preview = closingMedia?.preview;
   const lookback = earlier && preview?.exhibitionId === snapshot.exhibitionId && preview.artworkId === earlier.artwork.id
     && preview.previewUrl === earlier.media.previewUrl ? association : undefined;
-  const ending = resolveClosingNarrative(baseSnapshot, lastUnit, lookback);
+  const ending = resolveClosingNarrative(baseSnapshot, lastUnit, lookback, viewing.hydrated ? viewing.session : undefined);
   const closingIdentity = JSON.stringify([snapshot.exhibitionId, lastUnit?.artwork.id, lookback?.earlierId]);
   const presentedClosing = useStableNarrative(ending.block, ending.pending, closingIdentity,
     isClosing && viewing.hydrated && closingMedia?.exhibitionId === snapshot.exhibitionId);

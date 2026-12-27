@@ -100,12 +100,16 @@ export function closingLookbackForExit(snapshot: ExhibitionSnapshot, session: Vi
 }
 
 export function resolveClosingNarrative(base: ExhibitionSnapshot, lastUnit: ExperienceUnit | undefined,
-  lookback?: ReturnType<typeof restoreClosingLookback>): {
+  lookback?: ReturnType<typeof restoreClosingLookback>, session?: ViewingSession): {
   block: ExhibitionSnapshot["closing"];
   pending: boolean;
 } {
   if (lookback) return { block: lookback.block, pending: false };
-  if (base.units.at(-1)?.artwork.id === lastUnit?.artwork.id) {
+  // A cached or streamed closing can cite several works. A direct link to
+  // the last one provides no evidence that the visitor saw the others.
+  const citesUnseen = base.closing.evidenceIds?.some(id => id !== lastUnit?.artwork.id
+    && (!session || session.exhibitionId !== base.exhibitionId || !session.order.includes(id) || !viewedForLookback(session, id)));
+  if (!citesUnseen && base.units.at(-1)?.artwork.id === lastUnit?.artwork.id) {
     const pause = base.closing.source === "fallback" && finalLook(lastUnit);
     if (pause) return { block: pause, pending: false };
     return { block: base.closing, pending: Boolean(base.narrativePending) };

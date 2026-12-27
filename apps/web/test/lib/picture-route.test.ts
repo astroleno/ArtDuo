@@ -75,6 +75,9 @@ test("fresh, saved and narrated routes enforce the same two stops in either orde
   assert.equal(picturePosition(pictureRoute("巨浪")!, catalog.artworkById.get("met-45434")!), 1);
   for (const label of ["高山", "群山", "山峰"]) assert.equal(picturePosition(pictureRoute(label)!, mountain), undefined);
   assert.equal(picturePosition(pictureRoute("远山")!, mountain), 1);
+  const range = pictureRoute("请给我十幅群山的画")!;
+  assert.equal(picturePosition(range, catalog.artworkById.get("smithsonian_asian-fsg_F1907.641")!), undefined, "layered ink describes the mark, not a group of mountains");
+  assert.equal(picturePosition(range, catalog.artworkById.get("rijksmuseum-200116901")!), 1, "layered peaks");
   const rootDir = mkdtempSync(path.join(os.tmpdir(), "artduo-pictures-"));
   let calls = 0;
   const encoder = { model: LOCAL_SEMANTIC_MODEL, async dispose() {}, embedDocuments: async () => [],
