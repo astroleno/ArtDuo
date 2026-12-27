@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { emptyExhibitionAlternative } from "../../lib/empty-exhibition-alternative";
+import { pictureRoute, savedPictureRoute } from "../../lib/picture-route";
+import { withCurationVisualCorrections } from "../../lib/curation-visual-corrections";
 import { loadWebReleaseCatalog } from "../../lib/release-catalog";
-import { fallbackCurationIntent, eligibleCurationArtworks, selectForCurationStages } from "../../lib/semantic-selection";
+import { fallbackCurationIntent, eligibleCurationArtworks, materializeCurationSelection, selectForCurationStages } from "../../lib/semantic-selection";
 import { matchesViewingIntent, parseViewingIntent } from "../../lib/viewing-intent";
 
 const catalog = loadWebReleaseCatalog({ releaseVersion: "2026-11-19-open-gap-739" });
 
 test("two separate scenes require an explicit choice, both endpoints and no dropped restrictions", () => {
-  for (const query of ["I want a quiet moonlit room", "我想看有月光的房间"]) {
+  for (const query of ["I want a moonlit room", "我想看有月光的房间"]) {
     assert.deepEqual(emptyExhibitionAlternative(catalog, query), {
       kind: "separate-pictures", first: "室内", last: "月光", query: "先看室内，再看月光", eligible: 6, requested: 6,
     });
@@ -21,6 +23,27 @@ test("two separate scenes require an explicit choice, both endpoints and no drop
     "我想看月光和室内，还要下雨", "给我三幅有海浪和不知名花朵的画"]) {
     assert.equal(emptyExhibitionAlternative(catalog, query), undefined, query);
   }
+});
+
+test("an opt-in split keeps a quiet request active for selection and shared links", () => {
+  const query = "安静一点，先看室内，再看月光";
+  for (const original of ["I want a quiet moonlit room", "a calm moonlit interior", "我想看安静的月光下的房间"]) {
+    assert.equal(emptyExhibitionAlternative(catalog, original)?.query, query);
+  }
+  const picture = pictureRoute(query)!;
+  assert.equal(picture.plan.wantsRelief, true);
+  assert.equal(picture.plan.pace, "slow");
+  assert.equal(parseViewingIntent(query).rest, true);
+  const visual = withCurationVisualCorrections(catalog, true);
+  const { assignments } = selectForCurationStages({ catalog: visual, query, plan: picture.plan, picture });
+  assert.equal(assignments.length, 6);
+  const replay = (order: typeof assignments) => materializeCurationSelection(visual, query, picture.plan,
+    order, "test", 1, undefined, savedPictureRoute(query, 3));
+  assert.doesNotThrow(() => replay(assignments));
+  const battle = "met-771388";
+  assert.ok(!assignments.some(item => item.artworkId === battle));
+  assert.throws(() => replay([{ ...assignments[0]!, artworkId: battle }, ...assignments.slice(1)]));
+  assert.equal(pictureRoute(query + "，不要有人"), undefined);
 });
 
 test("interior without people can explicitly switch to one supportable nearby subject", () => {

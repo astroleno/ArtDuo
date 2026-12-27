@@ -92,8 +92,8 @@ export default async function GalleryPage({ searchParams }: GalleryPageProps) {
         ) : alternative?.kind === "separate-pictures" ? (
           <>
             <p>还没找到{alternative.first}和{alternative.last}同在一幅画里的作品。可以分两段看。</p>
-            <a className="primary-button" href={appPath(buildExperienceHref({
-              query: alternative.query, releaseVersion: catalog.releaseVersion, recipeVersion: "experience-v2", phase: "preface",
+            <a className="primary-button" href={appPath("/gallery?" + new URLSearchParams({
+              query: alternative.query, releaseVersion: catalog.releaseVersion, view: "route",
             }))}>先看{alternative.first}，再看{alternative.last}</a>
             <a className="detail-return-link" href={appPath(buildExperienceEntryHref(query))}>修改原句</a>
           </>
