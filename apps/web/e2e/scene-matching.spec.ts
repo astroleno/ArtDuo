@@ -23,6 +23,11 @@ test("decoded rooms, complete paintings and compact labels remain visible across
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 568 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(viewport);
     await ready(page);
+    // ResizeObserver applies the new room geometry after the viewport changes.
+    await expect.poll(async () => {
+      const frame = await page.locator(".experience-frame-shadow").boundingBox();
+      return frame && frame.x >= 0 && frame.x + frame.width <= viewport.width && frame.y + frame.height <= viewport.height - 70;
+    }).toBe(true);
     const frame = await page.locator(".experience-frame-shadow").boundingBox();
     const plaque = await page.locator(".experience-plaque-position").boundingBox();
     expect(frame!.x).toBeGreaterThanOrEqual(0);
@@ -44,8 +49,9 @@ test("adaptive order freezes the current room and replays every new scene throug
   await ready(page);
   const firstId = new URL(page.url()).searchParams.get("artworkId");
   const firstScene = await page.getByTestId("experience-room").getAttribute("data-scene-id");
+  await page.getByRole("button", { name: "观展设置", exact: true }).click();
   await page.getByText("本次展览", { exact: true }).click();
-  await page.getByRole("button", { name: "换一种题材", exact: true }).click();
+  await page.getByRole("button", { name: "先看不同题材", exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("experience-room")).toHaveAttribute("data-scene-id", firstScene!);
   await page.getByRole("button", { name: "下一件作品" }).click();
