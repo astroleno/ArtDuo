@@ -70,6 +70,12 @@ export interface ExperienceUnit {
   spatialFraming?: SpatialFraming;
   /** Positive facts only, bound to the verified preview. */
   visibleSubjects?: VisualSubject[];
+  /** Short, affirmative clauses from the review of this exact image. */
+  comparison?: {
+    details: Partial<Record<VisualSubject, string>>;
+    firstLook?: string;
+    focus?: { label: string; detail: string };
+  };
   sculptureBridgeThemes?: SculptureBridgeTheme[];
   sceneMatch?: SceneMatchEvidence;
 }

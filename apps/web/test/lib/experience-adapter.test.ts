@@ -206,6 +206,9 @@ test("a broad catalogue flag alone cannot drive a comparison between two paintin
   };
   const snapshot = () => buildExperienceSnapshot({ query: input.search.query, ...input }).units[0]!;
   assert.deepEqual(snapshot().visibleSubjects, ["water"]);
+  assert.deepEqual(snapshot().comparison?.details, { water: "中景湖面平静" });
+  assert.ok(!JSON.stringify(snapshot().comparison).includes("花朵"));
   work.visualEvidence.imagePath = "other";
   assert.equal(snapshot().visibleSubjects, undefined);
+  assert.equal(snapshot().comparison, undefined);
 });

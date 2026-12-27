@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { paintingPair } from "./painting-pair";
+import { paintingComparison, paintingPair } from "./painting-pair";
 
 test("compare only the current neighbours, preferring a specific shared fact", () => {
   const left = { artwork: { id: "left" }, visibleSubjects: ["water", "boats"] as ("water" | "boats")[],
@@ -13,4 +13,21 @@ test("compare only the current neighbours, preferring a specific shared fact", (
   assert.equal(paintingPair({ artwork: { id: "other" } }, right), undefined);
   assert.equal(paintingPair({ ...right, artwork: left.artwork, visibleSubjects: undefined }, right), undefined);
   assert.match(paintingPair({ artwork: left.artwork, spatialFraming: "open" }, { artwork: right.artwork, spatialFraming: "enclosed" })!, /远处/u);
+});
+
+test("pair captions follow the visitor's actual direction and use both bound details", () => {
+  const work = (id: string, label: string, detail: string) => ({ artwork: { id },
+    visibleSubjects: ["water" as const], comparison: { details: { water: detail }, focus: { label, detail } } });
+  const wave = work("one", "海浪", "白色浪花沿沙滩铺开");
+  const moon = work("two", "月光", "圆月悬在蓝灰天空中");
+  const pair = paintingComparison(wave, moon)!;
+  assert.equal(pair.left, wave.comparison.focus.detail);
+  assert.equal(pair.right, moon.comparison.focus.detail);
+  assert.match(pair.question, /^从海浪到月光/u);
+  const reverse = paintingComparison(moon, wave)!;
+  assert.equal(reverse.left, pair.right);
+  assert.match(reverse.question, /^从月光到海浪/u);
+  assert.equal(paintingComparison(wave, wave), undefined);
+  assert.equal(paintingComparison(wave, { artwork: { id: "unknown" } })?.left, undefined);
+  assert.equal(paintingComparison(wave, { ...wave, artwork: moon.artwork })?.left, undefined);
 });
