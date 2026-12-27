@@ -76,6 +76,7 @@ export function ImmersiveDetailStage({
   const [motionMessage, setMotionMessage] = useState<string | undefined>();
   const [motionState, setMotionState] = useState<MotionState>("idle");
   const [motionAvailable, setMotionAvailable] = useState(false);
+  const [visible, setVisible] = useState(true);
   const [phase, setPhase] = useState<StagePhase>("entering");
   const [decodedImage, setDecodedImage] = useState<{ src: string; ratio: number }>();
   const measuredAspect = decodedImage?.src === imageSrc ? decodedImage.ratio
@@ -155,6 +156,13 @@ export function ImmersiveDetailStage({
   }, [applyParallaxVector]);
 
   useEffect(() => {
+    const sync = () => setVisible(document.visibilityState === "visible");
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, []);
+
+  useEffect(() => {
     setMotionAvailable(typeof window.DeviceOrientationEvent !== "undefined"
       && (navigator.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches)
       && motionEnabled && !prefersReducedMotion());
@@ -212,7 +220,7 @@ export function ImmersiveDetailStage({
   }, [hasNext, hasPrevious, onNext, onPrevious, pendingArtwork, phase, requestClose]);
 
   useEffect(() => {
-    if (motionState !== "calibrating" && motionState !== "enabled") {
+    if (!visible || (motionState !== "calibrating" && motionState !== "enabled")) {
       return;
     }
 
@@ -259,7 +267,7 @@ export function ImmersiveDetailStage({
         window.clearTimeout(calibrationTimeout);
       }
     };
-  }, [applyParallaxVector, motionState, resetParallax]);
+  }, [applyParallaxVector, motionState, resetParallax, visible]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -301,7 +309,7 @@ export function ImmersiveDetailStage({
       rendererRef.current?.destroy();
       rendererRef.current = null;
     };
-  }, [depthImageSrc, motionEnabled, requireDepthMap, unit.depthMapUrl, unit.id]);
+  }, [depthImageSrc, motionEnabled, requireDepthMap, unit.depthMapUrl, unit.id, visible]);
 
   useEffect(() => {
     if (motionState === "enabled") {
@@ -456,7 +464,7 @@ export function ImmersiveDetailStage({
       <div className="immersive-detail-atmosphere" aria-hidden="true">
         <img alt="" crossOrigin="anonymous" className="immersive-detail-backdrop" src={unit.backgroundSceneUrl ?? imageSrc} />
         <RoomLightingLayer className="immersive-environment-lighting" imageUrl={unit.backgroundSceneUrl}
-          profile={environmentProfile} input={environmentInput} mood={unit.lightingMood} active={motionEnabled && !prefersReducedMotion() && phase !== "closing"} />
+          profile={environmentProfile} input={environmentInput} mood={unit.lightingMood} active={visible && motionEnabled && !prefersReducedMotion() && phase !== "closing"} />
         <span className="immersive-detail-vignette" />
         <span className="immersive-detail-grain" />
       </div>
@@ -517,7 +525,7 @@ export function ImmersiveDetailStage({
             decoding="async"
             src={imageSrc}
           />
-          <canvas key={`${unit.id}|${depthImageSrc}|${unit.depthMapUrl ?? ""}`} aria-hidden="true" className="immersive-detail-canvas" ref={canvasRef} />
+          {visible ? <canvas key={`${unit.id}|${depthImageSrc}|${unit.depthMapUrl ?? ""}`} aria-hidden="true" className="immersive-detail-canvas" ref={canvasRef} /> : null}
           <span className="immersive-detail-surface-light" aria-hidden="true" />
         </div>
       </div>

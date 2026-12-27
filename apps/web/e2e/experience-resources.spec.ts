@@ -34,27 +34,40 @@ test("twenty moves, lightbox, backgrounding and three remounts release renderer 
     Object.assign(window, { experienceResources: () => ({ programs: programs.size, textures: textures.size, frames: frames.size, peakPrograms, draws }) });
   });
   const resources = () => page.evaluate(() => (window as unknown as { experienceResources: () => { programs: number; textures: number; frames: number; peakPrograms: number; draws: number } }).experienceResources());
-  await page.goto(fixtureUrl);
-  await expect(page.locator(".experience-depth-canvas")).toHaveAttribute("data-depth-state", "ready");
+  await page.goto(fixtureUrl, { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".experience-depth-canvas")).toHaveAttribute("data-depth-state", "ready", { timeout: 20_000 });
+  const hide = () => page.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" }); document.dispatchEvent(new Event("visibilitychange")); });
+  const show = () => page.evaluate(() => { Reflect.deleteProperty(document, "visibilityState"); document.dispatchEvent(new Event("visibilitychange")); });
+  const released = () => expect.poll(resources).toMatchObject({ programs: 0, textures: 0 });
   for (let move = 0; move < 20; move += 1) {
+    // Wake the lower controls. Moving across a painting intentionally
+    // leaves them hidden when the initial image takes over three seconds.
+    await page.mouse.move(800 + move, page.viewportSize()!.height - 36);
     await page.getByRole("button", { name: move % 2 === 0 ? "下一件作品" : "上一件作品" }).click();
-    await expect(page.locator(".experience-room-meta span").last()).toHaveText(move % 2 === 0 ? "02 / 12" : "01 / 12");
-    await expect(page.locator(".experience-depth-canvas")).toHaveAttribute("data-depth-state", "ready");
-    await expect.poll(async () => (await resources()).programs).toBe(1);
+    await expect(page.locator("button.artduo-route-trigger")).toContainText(move % 2 === 0 ? "02 / 12" : "01 / 12");
+    await expect(page.locator(".experience-depth-canvas")).toHaveAttribute("data-depth-state", "ready", { timeout: 15_000 });
+    // One program for the settled painting and one for its lit wall.
+    await expect(page.locator(".experience-room-lighting")).toHaveAttribute("data-lighting-state", "ready");
+    await expect.poll(async () => (await resources()).programs).toBe(2);
   }
   await page.getByRole("button", { name: /放大，进入画中：/ }).click();
   await expect(page.getByRole("dialog")).toHaveAttribute("data-depth-status", "ready");
   await expect(page.locator(".experience-depth-canvas")).toHaveCount(0);
-  await expect.poll(async () => (await resources()).programs).toBe(1);
+  await expect(page.locator(".immersive-environment-lighting")).toHaveAttribute("data-lighting-state", "ready");
+  await expect.poll(async () => (await resources()).programs).toBe(2);
+  await hide();
+  await released();
+  await show();
+  await expect(page.getByRole("dialog")).toHaveAttribute("data-depth-status", "ready");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator(".experience-depth-canvas")).toHaveAttribute("data-depth-state", "ready");
 
   // Inject the browser visibility signal; actual mobile backgrounding remains a device gate.
-  await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" }); document.dispatchEvent(new Event("visibilitychange")); });
+  await hide();
   await expect(page.locator(".experience-depth-canvas")).toHaveCount(0);
-  await expect.poll(async () => (await resources()).programs).toBe(0);
-  await page.evaluate(() => { Reflect.deleteProperty(document, "visibilityState"); document.dispatchEvent(new Event("visibilitychange")); });
+  await released();
+  await show();
   await expect(page.locator(".experience-depth-canvas")).toHaveAttribute("data-depth-state", "ready");
 
   for (let cycle = 0; cycle < 3; cycle += 1) {
@@ -67,7 +80,7 @@ test("twenty moves, lightbox, backgrounding and three remounts release renderer 
     await page.getByTestId("fixture-mount").click();
     await expect(page.locator(".experience-depth-canvas")).toHaveAttribute("data-depth-state", "ready");
   }
-  expect((await resources()).peakPrograms).toBeLessThanOrEqual(1);
+  expect((await resources()).peakPrograms).toBeLessThanOrEqual(2);
   expect(errors).toEqual([]);
 });
 
@@ -75,6 +88,28 @@ test("audio recovers from play rejection and stops on mute, hidden page and unmo
   await page.addInitScript(() => {
     const media: HTMLAudioElement[] = [];
     const failures: string[] = [];
+    // The Web Audio path leaves HTMLMediaElement.volume at 1 and adjusts
+    // the connected gain. Read that node without replacing its behaviour.
+    const levels = new WeakMap<BaseAudioContext, GainNode>();
+    const sources = new WeakMap<HTMLMediaElement, BaseAudioContext>();
+    const gain = AudioContext.prototype.createGain;
+    const source = AudioContext.prototype.createMediaElementSource;
+    AudioContext.prototype.createGain = function () {
+      const level = gain.call(this);
+      levels.set(this, level);
+      return level;
+    };
+    AudioContext.prototype.createMediaElementSource = function (element) {
+      const node = source.call(this, element);
+      sources.set(element, this);
+      return node;
+    };
+    const volume = () => {
+      const playing = media.find(audio => !audio.paused);
+      if (!playing) return;
+      const context = sources.get(playing);
+      return (context && levels.get(context)?.gain.value) ?? playing.volume;
+    };
     const OriginalAudio = window.Audio;
     window.Audio = new Proxy(OriginalAudio, { construct(Target, args) {
       const audio = new Target(args[0]);
@@ -88,12 +123,14 @@ test("audio recovers from play rejection and stops on mute, hidden page and unmo
       if (failOnce) { failOnce = false; return Promise.reject(new DOMException("Injected play denial", "NotAllowedError")); }
       return play.call(this).catch((error: Error) => { failures.push(`${error.name}: ${error.message}`); throw error; });
     };
-    Object.assign(window, { experienceAudio: () => ({ playing: media.filter((audio) => !audio.paused).length, loaded: media.filter((audio) => audio.hasAttribute("src")).length, progressed: media.some((audio) => audio.currentTime > 0), volume: media.find((audio) => !audio.paused)?.volume, rate: media.find((audio) => !audio.paused)?.playbackRate, failures }) });
+    Object.assign(window, { experienceAudio: () => ({ playing: media.filter((audio) => !audio.paused).length, loaded: media.filter((audio) => audio.hasAttribute("src")).length, progressed: media.some((audio) => audio.currentTime > 0), volume: volume(), rate: media.find((audio) => !audio.paused)?.playbackRate, failures }) });
   });
   const audio = () => page.evaluate(() => (window as unknown as { experienceAudio: () => { playing: number; loaded: number; progressed: boolean; volume?: number; rate?: number } }).experienceAudio());
   await page.request.get("/ambient-audio/Awakening.mp3");
   await page.goto(fixtureUrl.replace("&depth=valid", ""));
   expect((await audio()).loaded).toBe(0);
+  const settings = page.getByRole("button", { name: "观展设置", exact: true });
+  await settings.click();
   await page.getByRole("button", { name: "开启环境音" }).click();
   await expect(page.getByRole("button", { name: "重试环境音" })).toBeVisible();
   await page.getByRole("button", { name: "重试环境音" }).click();
@@ -101,13 +138,20 @@ test("audio recovers from play rejection and stops on mute, hidden page and unmo
   await expect(page.getByRole("button", { name: "关闭环境音" })).toBeVisible();
   await expect.poll(async () => (await audio()).progressed).toBe(true);
   expect((await audio()).playing).toBe(1);
-  await page.locator(".experience-plaque-heading").click();
-  await expect.poll(async () => (await audio()).volume).toBeCloseTo(0.064, 3);
+  await page.keyboard.press("Escape");
+  // The room mood determines the baseline. Reading must reduce it by 60%.
+  await expect.poll(async () => (await audio()).volume).toBeGreaterThan(.075);
+  await page.waitForTimeout(350);
+  const baseline = (await audio()).volume!;
+  expect(baseline).toBeLessThanOrEqual(.161);
+  await page.locator("button.experience-plaque-heading").click();
+  await expect.poll(async () => (await audio()).volume).toBeCloseTo(baseline * .4, 3);
   expect((await audio()).rate).toBe(1);
   await page.keyboard.press("Escape");
-  await expect.poll(async () => (await audio()).volume).toBeCloseTo(0.16, 3);
+  await expect.poll(async () => (await audio()).volume).toBeCloseTo(baseline, 3);
   await page.getByRole("button", { name: "下一件作品" }).click();
   expect((await audio()).playing).toBe(1);
+  await settings.click();
   await page.getByRole("button", { name: "关闭环境音" }).click();
   await expect.poll(async () => (await audio()).loaded).toBe(0);
   await page.getByRole("button", { name: "开启环境音" }).click();
@@ -118,6 +162,7 @@ test("audio recovers from play rejection and stops on mute, hidden page and unmo
   await page.evaluate(() => { Reflect.deleteProperty(document, "visibilityState"); document.dispatchEvent(new Event("visibilitychange")); });
   await page.getByRole("button", { name: "开启环境音" }).click();
   await expect(page.getByRole("button", { name: "关闭环境音" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByTestId("fixture-mount").click();
   await expect.poll(async () => (await audio()).loaded).toBe(0);
   expect((await audio()).playing).toBe(0);
