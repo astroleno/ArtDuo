@@ -544,6 +544,7 @@
 .experience-share-fallback p { overflow-wrap: anywhere; }
 .experience-keepsake-entry { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 18px; color: #b4b7a8; font-size: 12px; }
 .experience-keepsake-entry button { text-align: left; }
+.experience-preface .experience-keepsake-entry { justify-content: center; }
 .experience-keepsake-dialog { width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; border: 1px solid #6a6657; color: #e7e0d4; background: #20221e; box-shadow: 0 24px 100px #0009; }
 .experience-keepsake-dialog::backdrop { background: #0b0c0bc7; backdrop-filter: blur(8px); }
 .experience-keepsake-panel { padding: clamp(22px, 4vw, 40px); }
@@ -705,7 +706,9 @@
 .experience-preface-actions .experience-waiting-line { margin: 0; }
 .experience-waiting-line::before { content: ""; position: absolute; inset: 50% 0 auto; height: 1px; background: linear-gradient(90deg, transparent, rgba(182, 105, 79, .75), transparent); animation: experience-waiting-breathe 2.4s ease-in-out infinite alternate; }
 .experience-waiting-note { max-width: 34em; margin: 4px auto 0; color: #9d9486; font-size: 13px; line-height: 1.9; }
-.experience-waiting-note a { color: #d8cdbb; text-underline-offset: 4px; }
+.experience-waiting-note a { color: #d8cdbb; text-underline-offset: 4px; pointer-events: auto; }
+.experience-waiting-copy:has(.experience-loading-long)::after { display: none; }
+.experience-waiting-note.experience-loading-long { min-height: var(--experience-keepsake-space, 62px); margin-top: 0; }
 .experience-preface-actions button.is-waiting { position: absolute; opacity: 0; pointer-events: none; }
 .experience-preface-text,
 .experience-preface-actions > button:first-child:not(.is-waiting) { animation: experience-text-arrive .7s ease both; }

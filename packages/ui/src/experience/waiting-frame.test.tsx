@@ -14,6 +14,16 @@ test("the waiting frame keeps the visitor's own sentence where the preface will 
   assert.doesNotMatch(markup, /返回修改/u, "no exit offered during a normal wait");
 });
 
+test("a cold stream includes timed exits and preserves a wish as text before hydration", () => {
+  const markup = renderToStaticMarkup(<ExperienceWaitingFrame query="画里有 <船> & 山" tier="normal"
+    returnHref="/?query=keep" retryHref="" delays={{ edit: 10000, retry: 20000 }} />);
+  assert.match(markup, /画里有 &lt;船&gt; &amp; 山/u);
+  assert.match(markup, /experience-loading-long.*--experience-long-wait:10000ms/u);
+  assert.match(markup, /--experience-retry-wait:20000ms.*experience-loading-retry/u);
+  assert.match(markup, /href="\/\?query=keep">返回修改/u);
+  assert.match(markup, /href="">重试准备/u);
+});
+
 test("a long wait offers a quiet way back, and a stalled one a retry, without leaving the frame", () => {
   const long = renderToStaticMarkup(<ExperienceWaitingFrame query="q" tier="long-wait" returnHref="/?query=q" />);
   assert.match(long, /还在为这句话挑选作品/u);
