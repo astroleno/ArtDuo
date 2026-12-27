@@ -470,11 +470,24 @@ function catalogDependencies(loaded: ReturnType<typeof loadReleaseManifest>): st
   return files;
 }
 
-export function loadWebReleaseCatalog(options: ReleaseLoaderOptions = {}): WebReleaseCatalog {
+function readCatalog<T>(options: ReleaseLoaderOptions, select: (catalog: WebReleaseCatalog) => T): T {
   const loaded = loadReleaseManifest(options);
   const deliveryKey = `${loaded.manifestPath}\n${process.env.ARTDUO_MEDIA_MODE ?? "local"}\n${process.env.ARTDUO_MEDIA_ORIGIN ?? ""}\n${process.env.ARTDUO_MEDIA_MANIFEST ?? ""}`;
   return catalogCache.read(deliveryKey, () => [...catalogDependencies(loaded), ...(process.env.ARTDUO_MEDIA_MODE === "cdn" && process.env.ARTDUO_MEDIA_MANIFEST
-    ? [path.resolve(options.rootDir ?? projectRootFromCwd(), process.env.ARTDUO_MEDIA_MANIFEST)] : [])], () => buildWebReleaseCatalog(options, loaded));
+    ? [path.resolve(options.rootDir ?? projectRootFromCwd(), process.env.ARTDUO_MEDIA_MANIFEST)] : [])], () => buildWebReleaseCatalog(options, loaded), select);
+}
+
+export function loadWebReleaseCatalog(options: ReleaseLoaderOptions = {}): WebReleaseCatalog {
+  return readCatalog(options, catalog => catalog);
+}
+
+// Image, preview and depth requests need just one work. Keep the same
+// dependency checks and release identity as full searches and saved routes.
+export function loadArtworkMedia(id: string, options: ReleaseLoaderOptions = {}) {
+  return readCatalog(options, catalog => ({
+    releaseVersion: catalog.releaseVersion, releaseDir: catalog.releaseDir,
+    artwork: catalog.artworkById.get(id), artworkRecord: catalog.artworkRecordById.get(id),
+  }));
 }
 
 function buildWebReleaseCatalog(options: ReleaseLoaderOptions, loaded: ReturnType<typeof loadReleaseManifest>): WebReleaseCatalog {
