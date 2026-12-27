@@ -7,6 +7,7 @@ import { sameSemanticSpace, semanticArtworkText, semanticFingerprint } from "@ar
 import { loadSemanticIndex } from "@artduo/corpus/src/semantic-loader";
 import { createCurationChatStream, readCurationChatConfig, type ChatStream } from "../../api/src/services/curation/chat-provider";
 import { isLakeStop, quickRoute } from "./quick-route";
+import { pictureRoute, savedPictureRoute } from "./picture-route";
 import { simpleViewingPlan } from "../../api/src/services/curation/simple-viewing-plan";
 import { CURATION_INTENT_PLAN_VERSION, generateCurationIntent, requestedArtworkCount } from "../../api/src/services/curation/intent-planner";
 import { NARRATIVE_RECIPE_VERSION } from "../../api/src/services/curation/exhibition-narrative";
@@ -29,7 +30,7 @@ export const PEOPLE_EXCLUSION_SELECTION_VERSION = 22;
 export const PRINT_DETAIL_SELECTION_VERSION = 24;
 const SELECTION_VERSION = PRINT_DETAIL_SELECTION_VERSION;
 export const OBSERVATION_SELECTION_VERSION = 25;
-export const ACTIVE_OBSERVATION_SELECTION_VERSION = 27;
+export const ACTIVE_OBSERVATION_SELECTION_VERSION = 28;
 let reportedWordBoundaryUnavailable = false;
 
 export interface CurationRecord {
@@ -38,11 +39,11 @@ export interface CurationRecord {
   assignments: StageAssignment[]; retrievalModel: string; dimensions: number;
   intentModel: string; indexChecksum: string; degraded: string[];
   routeDesignVersion?: 2 | 3 | 4;
-  localPlanVersion?: 1 | 2;
+  localPlanVersion?: 1 | 2 | 3;
   visualTermsVersion?: 1;
   intentPlanVersion?: 2 | typeof CURATION_INTENT_PLAN_VERSION;
   closingTurnVersion?: 1;
-  selectionVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | typeof VISUAL_CORRECTION_SELECTION_VERSION | 20 | 21 | typeof PEOPLE_EXCLUSION_SELECTION_VERSION | 23 | typeof SELECTION_VERSION | typeof OBSERVATION_SELECTION_VERSION | 26 | typeof ACTIVE_OBSERVATION_SELECTION_VERSION;
+  selectionVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | typeof VISUAL_CORRECTION_SELECTION_VERSION | 20 | 21 | typeof PEOPLE_EXCLUSION_SELECTION_VERSION | 23 | typeof SELECTION_VERSION | typeof OBSERVATION_SELECTION_VERSION | 26 | 27 | typeof ACTIVE_OBSERVATION_SELECTION_VERSION;
   observationChecksum?: string;
   wordBoundarySegmentation?: string;
   unrecordedPlatePolicy?: true;
@@ -110,7 +111,7 @@ async function withinRetrievalDeadline<T>(job: Promise<T>, timeoutMs: number): P
 
 function hydrate(catalog: WebReleaseCatalog, curationId: string, value: unknown, query?: string): CuratedExhibition {
   const record = value as CurationRecord;
-  const wordBoundary = record?.selectionVersion === 26 || record?.selectionVersion === ACTIVE_OBSERVATION_SELECTION_VERSION;
+  const wordBoundary = record?.selectionVersion === 26 || record?.selectionVersion === 27 || record?.selectionVersion === ACTIVE_OBSERVATION_SELECTION_VERSION;
   if (!record || record.schemaVersion !== 1 || record.recipeVersion !== CURATION_RECIPE_VERSION
     || record.releaseVersion !== catalog.releaseVersion || typeof record.query !== "string" || !record.query.trim() || record.query.length > 1000
     || query !== undefined && record.query !== query || !Array.isArray(record.assignments) || record.assignments.length > 12
@@ -126,13 +127,15 @@ function hydrate(catalog: WebReleaseCatalog, curationId: string, value: unknown,
   const requestedCount = requestedArtworkCount(record.query, {legacySculptureCount:record.routeDesignVersion === undefined});
   if (requestedCount !== undefined && plan.artworkCount !== requestedCount) throw new TypeError("Saved curation count does not match the explicit request");
   const scopeEvidence = (record.selectionVersion ?? 0) >= VISUAL_CORRECTION_SELECTION_VERSION;
-  const selectionCatalog = scopeEvidence ? withCurationVisualCorrections(catalog) : catalog;
+  const selectionCatalog = scopeEvidence ? withCurationVisualCorrections(catalog,
+    record.visualEvidenceVersion?.includes("+preview-details-v1:")) : catalog;
   const intentOptions = { scopedRiverBank: scopeEvidence, scopedPeopleExclusions: (record.selectionVersion ?? 0) >= PEOPLE_EXCLUSION_SELECTION_VERSION,
     scopedPrintDetails: (record.selectionVersion ?? 0) >= PRINT_DETAIL_SELECTION_VERSION,
     scopedFlowerSubject: record.visualTermsVersion === 1,
     scopedMountainSubject: (record.selectionVersion ?? 0) >= PRINT_DETAIL_SELECTION_VERSION,
     scopedUnrecordedPlate: record.unrecordedPlatePolicy === true };
-  return { ...materializeCurationSelection(selectionCatalog, record.query, plan, record.assignments, record.retrievalModel, record.dimensions, intentOptions), curationId, record };
+  const picture = savedPictureRoute(record.query, record.localPlanVersion);
+  return { ...materializeCurationSelection(selectionCatalog, record.query, plan, record.assignments, record.retrievalModel, record.dimensions, intentOptions, picture), curationId, record };
 }
 export function readSavedCuration(catalog: WebReleaseCatalog, curationId: string, query?: string, rootDir = curationRoot(catalog)): CuratedExhibition {
   if (!/^[a-f0-9]{64}$/u.test(curationId)) throw new TypeError("Invalid curation identity");
@@ -164,7 +167,7 @@ export async function curateExhibition(input: {
       throw error;
     }
   }
-  const catalog = withCurationVisualCorrections(input.catalog);
+  const catalog = withCurationVisualCorrections(input.catalog, true);
   const config = input.stream ? undefined : readCurationChatConfig(rootDir);
   const stream = input.stream ?? (config && createCurationChatStream(config));
   const intentModel = input.intentModel ?? config?.model ?? "local-rules-v1";
@@ -178,9 +181,10 @@ export async function curateExhibition(input: {
     catch { /* Diagnostics must never affect selection. */ }
   }
   const unrecordedPlatePolicy = query.includes(UNRECORDED_PLATE_ETCHING) ? true : undefined;
-  const direct = quickRoute(query);
+  const picture = pictureRoute(query);
+  const direct = picture?.plan ?? quickRoute(query);
   const localPlan = direct ?? simpleViewingPlan(query);
-  const localPlanVersion: 1 | 2 = direct?.stages.some(stage => isLakeStop(stage.label)) ? 2 : 1;
+  const localPlanVersion = picture ? 3 : direct?.stages.some(stage => isLakeStop(stage.label)) ? 2 : 1;
   const key = semanticFingerprint(JSON.stringify({ routeDesignVersion: 4, visualTermsVersion: 1, ...(localPlan && { localPlanVersion }), intentPlanVersion: CURATION_INTENT_PLAN_VERSION, ...(observation && { closingTurnVersion: 1 }), recipe: CURATION_RECIPE_VERSION, selectionVersion, narrativeVersion: NARRATIVE_RECIPE_VERSION, visualEvidenceVersion: catalog.visualEvidenceVersion, appearanceVersion: catalog.appearanceVersion, release: catalog.releaseVersion, query, intentModel, indexChecksum, observationChecksum: observation?.checksum, wordBoundarySegmentation, unrecordedPlatePolicy }));
   const directory = curationDirectory(rootDir);
   const lookup = path.join(directory, `request-${key}.json`);
@@ -258,12 +262,12 @@ export async function curateExhibition(input: {
       const selected = selectForCurationStages({ catalog, query, plan, semantic: { index, queries }, recentExposure,
         rankingExperiment: observation ? { variant: "observation", observationVectors: observation.vectors } : undefined,
         visualPhraseScores: wordBoundarySegmentation ? visualPhraseRecall(query, input.catalog.artworks) : undefined,
-        directed: Boolean(direct), wordBoundaryPools: Boolean(wordBoundarySegmentation) });
+        directed: Boolean(direct), picture, wordBoundaryPools: Boolean(wordBoundarySegmentation) });
       return { selection: selected, observationApplied: Boolean(observation) };
       })(), input.retrievalTimeoutMs ?? 8_000);
       selection = result.selection;
       observationApplied = result.observationApplied;
-    } catch { selection = selectForCurationStages({ catalog, query, plan, recentExposure, directed:Boolean(direct) }); degraded.push("semantic-unavailable"); }
+    } catch { selection = selectForCurationStages({ catalog, query, plan, recentExposure, directed:Boolean(direct), picture }); degraded.push("semantic-unavailable"); }
     recordServerExperienceTiming("semantic-retrieval", performance.now() - retrievalStartedAt, catalog.releaseVersion, rootDir);
     const pools = selection.stagePools;
     const afterglowPools = selection.afterglowPools ?? pools;
@@ -286,10 +290,10 @@ export async function curateExhibition(input: {
     if (rerankStatus === "rejected") degraded.push("stage-choice-invalid");
     if (rerankStatus === "unavailable") degraded.push("stage-choice-unavailable");
     observability?.outcome(rerankStatus === "skip" ? "rerank-skipped" : `rerank-${rerankStatus}`);
-    const ending = afterglowPools && refineAfterglow({ catalog, query, plan, assignments: selection.assignments, pools: afterglowPools });
-    const closing = observationApplied && pools && refineClosingTurn({ catalog, query, plan, assignments: ending ?? selection.assignments, pools });
+    const ending = !picture && afterglowPools && refineAfterglow({ catalog, query, plan, assignments: selection.assignments, pools: afterglowPools });
+    const closing = !picture && observationApplied && pools && refineClosingTurn({ catalog, query, plan, assignments: ending || selection.assignments, pools });
     const finale = closing || ending || selection.assignments;
-    const final = observationApplied ? refineRhythm(catalog, query, plan, finale, pools) : finale;
+    const final = !picture && observationApplied ? refineRhythm(catalog, query, plan, finale, pools) : finale;
     if (final !== selection.assignments) selection = materializeCurationSelection(catalog, query, plan, final, selection.search.model, selection.search.dimensions, { scopedRiverBank: true });
     const record: CurationRecord = { schemaVersion: 1, recipeVersion: CURATION_RECIPE_VERSION, releaseVersion: catalog.releaseVersion,
       query, plan, routeDesignVersion: 4, visualTermsVersion: 1 as const, ...(localPlan && { localPlanVersion }), intentPlanVersion: CURATION_INTENT_PLAN_VERSION, ...(observationApplied && { closingTurnVersion: 1 as const }), selectionVersion: observationApplied ? selectionVersion : SELECTION_VERSION,

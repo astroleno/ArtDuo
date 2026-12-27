@@ -31,7 +31,7 @@ const cues: Cue[] = [
   ["bridge", /拱桥|石桥|木桥|桥梁|小桥|\bbridges?\b/iu, /石桥|拱桥|桥洞|桥拱|桥梁|小桥|木桥|桥面|桥身|桥横/u],
   ["tree-shadow", /树影|树木的?影子|树的?倒影/u, /树影|树[木枝干冠林群]?[^\n]{0,6}(?:影子|投影|倒影)|映[着出][^\n]{0,6}树/u],
   ["reflection", /倒影|倒映|水中映|水中.{0,5}影|水面映|\breflections?\b/iu, /倒影|倒映|映入水|水中映|映在水|水面映|映着|映出|投映|水中.{0,7}影|水面.{0,7}影/u],
-  ["tree", /树木|树干|树林|树丛|大树|树枝|枝叶|一棵树|松树|柳树|\btrees?\b/iu, /树[木枝干冠林丛群影叶梢荫]|树与|树下|树旁|树间|松林|枝干|树根|树枝|树在|树围|枯枝|树环|林木|松树|柳树|大树|小树|棵树|行树|枝叶|枯树/u],
+  ["tree", /树木|树干|树林|树丛|大树|树枝|枝叶|一棵树|松树|柳树|\btrees?\b/iu, /树[木枝干冠林丛群影叶梢荫]|树与|树下|树旁|树间|松林|枝干|树根|树枝|树在|树围|枯枝|树环|林木|[松柳大高小棵行枯裸老]树|枝叶/u],
   ["sky", /天空|夜空|云天|蓝天|天幕|\bsky\b/iu, /天空|夜空|云天|蓝天|天际|天色|天光/u],
   ["horizon", /地平线|天际线|海平线|\bhorizon\b/iu, /地平线|海平线|天际线|水天|天边|远方的?天际/u],
   ["rest", /歇息|歇着|躺卧|躺着|\b(?:resting|reclining)\b/iu, /坐[在着于姿]|端坐|坐下|席地|坐靠|坐到|围坐|倚坐|斜倚|静坐|坐像|躺|卧[于在姿]|睡眠|歇息/u],
@@ -51,6 +51,13 @@ export function reviewedObservation(art: WebArtwork) {
   if (!review || art.visualEvidenceUnavailable || review.reviewer !== "local-image-review"
     || review.artworkId !== art.id || review.imagePath !== art.imageUrl || !/^sha256:[a-f0-9]{64}$/u.test(review.imageSha256)) return "";
   return review.observation.split(/[，。！？；,;.!?\n]/u).filter(t => !negative.test(t)).join("\n");
+}
+
+// New selections and visitor-facing descriptions may rely on a clause only
+// when the reviewer affirmed it. Keep the old reader for saved lake routes.
+const uncertain = /可能|未必|仿佛|好像|如同|类似|并非|未辨|不明|不易|无法|不详|尚未|难以|难[辨认]|难确认|或许|不可见|是否|不一定|像是|近似|形如|未[能见]|没有|看似|疑[为似]|不能|看不|未发现|不像|轮廓模糊|\b(?:unclear|might|possibly|resembl\w*|unconfirmed)\b/iu;
+export function confirmedObservation(art: WebArtwork) {
+  return reviewedObservation(art).split("\n").filter(clause => !uncertain.test(clause)).join("\n");
 }
 
 const descriptions: Record<string,string> = {
@@ -74,16 +81,35 @@ export function visualMotifs(query: string) {
     [/跳舞|舞蹈|起舞|舞动|\bdancing\b/iu, /跳舞|舞蹈|起舞|舞动|舞姿|舞者/u],
     [/扭转/u, /扭转|扭身|扭动|转身/u],
   ] as const).filter(([request]) => request.test(terms));
+  const mast = /桅杆|船桅|\bmasts?\b/iu.test(terms);
+  const sail = /船帆|风帆|白帆|扬帆|\bsails?\b/iu.test(terms);
+  const flying = /飞鸟|飞雁|\bflying birds?\b/iu.test(terms);
+  const herd = /牛群|群牛|\bherd\b/iu.test(terms);
+  const folds = /衣褶|裙褶|褶纹|褶皱|褶裥|\bfolds?\b/iu.test(terms);
+  const houses = /房子|屋子|房屋|房舍|屋舍|小屋|\bhouses?\b/iu.test(terms);
   const match = (art: WebArtwork): string[] => {
     if (!asked.length) return [];
-    const text = reviewedObservation(art);
+    const text = confirmedObservation(art);
     if (!text) return [];
     return asked.flatMap(([key, request, visible]) => {
       const facts = art.visualEvidence?.facts;
       if (key === "gesture" && actions.length) {
         return facts?.people !== "absent" && actions.some(([, action]) => action.test(text)) ? [key] : [];
       }
+      if (key === "sail" && (mast || sail)) {
+        if (facts?.boats === "absent") return [];
+        const visibleMast = mast && /桅杆|桅帆|船桅|[双三]桅/u.test(text);
+        const visibleSail = sail && /船帆|白帆|扬帆|桅帆|风帆|帆影|帆面/u.test(text);
+        return visibleMast || visibleSail ? [key] : [];
+      }
+      if (key === "birds" && flying && !/飞鸟|飞雁|[鸟雁鸥鹤燕].{0,5}(?:飞翔|飞过|飞向|掠过|展翅|振翅)/u.test(text)) return [];
+      if (key === "herd" && herd && !/群牛|牛群|牧牛|放牛|[两二三四五六七八九十几数多]头[小奶黄水公母]?牛/u.test(text)) return [];
+      if (key === "folds" && folds && !/褶|皱/u.test(text)) return [];
+      if (key === "house" && houses && /宫殿|教堂|庙宇|神殿|寺院/u.test(text)
+        && !/房屋|屋舍|房舍|民居|村舍|[低农木小]屋/u.test(text)) return [];
+      if (key === "waves" && /翻卷/u.test(text) && !/浪|波涛|海水拍/u.test(text)) return [];
       if (key === "arrangement" && facts?.stillLife !== "present") return [];
+      if (key === "arrangement" && /盘[内中]|盛在|分布于桌|[杯盘壶].{0,12}桌布/u.test(text)) return [key];
       if (key === "still-life" && facts?.stillLife === "present") return [key];
       if (key === "inside" && facts?.interior === "present") return [key];
       return (visible ?? request).test(text) ? [key] : [];
@@ -95,7 +121,7 @@ export function visualMotifs(query: string) {
   const prominent = /占据|占满|大半|大片|大面积|宽阔|广阔|开阔|铺满|横贯|笼罩|覆盖|密布/u;
   const strength = (art: WebArtwork, details: string[]) => {
     if (!details.length) return 0;
-    const text = reviewedObservation(art);
+    const text = confirmedObservation(art);
     if (!text) return 0;
     const facts = art.visualEvidence?.facts;
     const matched = asked.filter(([key]) => details.includes(key));
@@ -107,10 +133,16 @@ export function visualMotifs(query: string) {
     // objects placed on a surface to a lone item in a portrait.
     if (details.includes("arrangement") && details.includes("still-life") && facts?.stillLife === "present") {
       if (/果[盘篮]|[杯碗盘瓶篮壶罐碟]|水果|苹果|桃子|梨子|面包|器皿|食物|器物|物件/u.test(text)) score += .17;
+      if (/木桌|桌[面前上布]|台面|白布|盘[内中]/u.test(text) && facts.people !== "present") score += .16;
+      // A composition of several distinct objects carries more evidence of
+      // placement than a single vessel filled with flowers.
+      if (new Set(text.match(/杯|碗|盘|壶|罐|瓶|篮|小刀|器皿|食物|面包|苹果|桃子|葡萄|梨/g)).size >= 2) score += .13;
     }
     if (details.includes("gesture") && facts?.people === "present"
       && /[人男女童农民].{0,12}(?:跳舞|起舞|奔跑|扭转|舞动|跳跃|高举|挥动)|(?:起舞|奔跑|跳舞|扭转|舞动)的?[人男女童]/u.test(text)) score += .13;
     if (details.includes("sail") && facts?.boats === "present") score += .075;
+    if (details.includes("folds") && /衣褶|[衣裙袖袍布].{0,6}褶|裙褶|袍褶/u.test(text)) score += .08;
+    if (details.includes("house") && houses && /屋舍|民居|房舍|村舍|[农木小低]屋|房屋/u.test(text)) score += .09;
     if (details.includes("reflection") && details.includes("tree") &&
       /映[出着现有]?[^\n]{0,9}树|树[^\n]{0,9}倒[影映]|水[中面][^\n]{0,7}树影/u.test(text)) score += .16;
     if (details.includes("table") && details.includes("sitting") &&

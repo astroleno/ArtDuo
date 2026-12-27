@@ -105,4 +105,10 @@ test("distinguish leading, pulling and riding and avoid reading arrangements int
   assert.deepEqual(find(query, "骑马的人身旁疑似马车。"), []);
   assert.deepEqual(find("摆放的物件", "人物手持小物件，背景树木排列整齐。"), ["still-life"]);
   assert.ok(find("摆放的物件", "苹果散落在盘子旁。", "present").includes("arrangement"));
+  assert.deepEqual(find("只看桅杆", "右方帆船在远处。"), []);
+  assert.deepEqual(find("几幅能看见船帆或桅杆的画", "船桅和绳索交错。"), ["sail"]);
+  assert.deepEqual(find("想看牛群", "小路旁一头牛在吃草。"), []);
+  assert.deepEqual(find("要有飞鸟", "岩石上站着两只水鸟。"), []);
+  assert.deepEqual(find("想看浪花", "金色衣袍向上翻卷。"), []);
+  assert.deepEqual(find("想看衣褶", "衣袖没有可辨的衣褶。"), []);
 });

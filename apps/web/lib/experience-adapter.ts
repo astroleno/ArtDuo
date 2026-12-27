@@ -1,4 +1,5 @@
 import { partialMatchNotice, reviewedObservation } from "./visual-motifs";
+import { pictureNotice, savedPictureRoute } from "./picture-route";
 import type { ExhibitionUnit, TransitionFamily, TransitionIntent } from "@artduo/contracts";
 import { VISUAL_SUBJECTS, appPath, presentConfirmedEtching } from "@artduo/contracts";
 import type { ExhibitionSnapshot, ExperienceStage, ExperienceUnit, NarrativeBlock } from "@artduo/ui";
@@ -123,6 +124,7 @@ export function buildExperienceSnapshot(input: {
   curationId?: string;
   unrecordedPlatePolicy?: true;
   selectionVersion?: number;
+  localPlanVersion?: number;
   narrativePieces?: Array<{ kind: "preface" | "note" | "closing"; artworkId?: string; text: string; source: "grounded" | "fallback" }>;
   closingObservations?: Array<{ artworkId: string; text: string }>;
   narrativeComplete?: boolean;
@@ -265,13 +267,13 @@ export function buildExperienceSnapshot(input: {
     ? { text: `${units.length} 件作品，看到这里。`, source: "grounded" }
     : { text: "这次没有可回看的作品。调整观看方向后，可以从新的展览重新开始。", source: "fallback" };
   const requestedCount = requestedArtworkCount(query);
-  const selectionNotice = !units.length
+  const shown = search.results.filter(result => artworkIds.has(result.artwork.id)).map(result => result.artwork);
+  const picture = savedPictureRoute(query, input.localPlanVersion);
+  const selectionNotice = (picture && !omittedUnitCount && pictureNotice(picture, shown, requestedCount)) || (!units.length
     ? viewingIntentConflictMessage(parseViewingIntent(query, catalog.artworks.flatMap(artwork => artwork.artistDisplayName ? [artwork.artistDisplayName] : [])))
     : input.curationId && requestedCount && units.length < requestedCount
       ? `你想看 ${requestedCount} 件，本次找到 ${units.length} 件；${omittedUnitCount ? "部分作品资料暂不可用。" : "其余作品暂未确认同时符合条件。"}`
-      : input.curationId ? partialMatchNotice(query, search.results
-        .filter(result => artworkIds.has(result.artwork.id))
-        .map(result => result.artwork)) : undefined;
+      : input.curationId ? partialMatchNotice(query, shown) : undefined);
 
   return {
     schemaVersion: 1,

@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { parseCurationIntentPlan } from "@artduo/contracts";
 import { LOCAL_SEMANTIC_MODEL, semanticFingerprint } from "@artduo/corpus/src/semantic-index";
 import { withCurationVisualCorrections } from "../../lib/curation-visual-corrections";
+import { PREVIEW_DETAILS } from "../../lib/preview-details";
 import { exhibitionNarrativeInput } from "../../lib/exhibition-narrative-server";
 import { createPublicMediaManifest, mediaSha256, parsePublicMediaManifest, publicMediaId } from "../../lib/public-media-manifest";
 import { loadWebReleaseCatalog } from "../../lib/release-catalog";
@@ -18,6 +19,31 @@ const catalog = loadWebReleaseCatalog({ rootDir, releaseVersion: "2026-11-19-ope
 const plans = Object.entries(JSON.parse(readFileSync(path.join(__dirname, "../fixtures/stage-fit-plans.json"), "utf8")))
   .map(([query, plan]) => [query, parseCurationIntentPlan(plan)] as const);
 const reviewedIds = ["smk-KKS21313", "smk-KKS21148", "smk-KKS13637"];
+
+test("supplemental observations are bound to both images and leave archival evidence alone", () => {
+  const scoped = withCurationVisualCorrections(catalog, true);
+  const archive = withCurationVisualCorrections(catalog);
+  assert.equal(withCurationVisualCorrections(scoped, true), scoped);
+  assert.notEqual(scoped.visualEvidenceVersion, archive.visualEvidenceVersion);
+  for (const [id, hash, , note] of PREVIEW_DETAILS) {
+    const before = catalog.artworkById.get(id)!.visualEvidence!;
+    assert.equal(before.imageSha256, hash);
+    assert.deepEqual(archive.artworkById.get(id)!.visualEvidence, before);
+    assert.deepEqual(scoped.artworkById.get(id)!.visualEvidence, { ...before, observation: before.observation + note });
+  }
+  const temporary = mkdtempSync(path.join(os.tmpdir(), "artduo-extra-review-"));
+  try {
+    const [id] = PREVIEW_DETAILS[0]!;
+    const original = parsePublicMediaManifest(JSON.parse(readFileSync(path.join(catalog.releaseDir, "public-media-manifest.json"), "utf8")));
+    const sha256 = mediaSha256("different");
+    const assets = original.assets.map(asset => asset.id === publicMediaId("preview", id)
+      ? { ...asset, sha256, objectKey: asset.objectKey.replace(asset.sha256.slice(7), sha256.slice(7)) } : asset);
+    writeFileSync(path.join(temporary, "public-media-manifest.json"), JSON.stringify(createPublicMediaManifest({ ...original, assets })));
+    const mismatched = withCurationVisualCorrections({ ...catalog, releaseDir: temporary }, true);
+    assert.equal(mismatched.artworkById.get(id), catalog.artworkById.get(id));
+    assert.ok(mismatched.artworkById.get(PREVIEW_DETAILS[1]![0])?.visualEvidence?.observation.includes(PREVIEW_DETAILS[1]![3]));
+  } finally { rmSync(temporary, { recursive: true, force: true }); }
+});
 
 test("only the three verified full previews change two previously unknown facts", () => {
   const scoped = withCurationVisualCorrections(catalog);
@@ -167,7 +193,7 @@ test("v19 and newer restore the scoped forest evidence into narration while v18 
         yield "{}";
       } });
     assert.equal(reranks, 1);
-    assert.equal(result.record.selectionVersion, result.record.observationChecksum ? 27 : 24);
+    assert.equal(result.record.selectionVersion, result.record.observationChecksum ? 28 : 24);
     const saved = readSavedCuration(catalog, result.curationId, undefined, temporary);
     assert.deepEqual(saved.assignments, result.assignments);
     const input = exhibitionNarrativeInput(catalog, saved);
