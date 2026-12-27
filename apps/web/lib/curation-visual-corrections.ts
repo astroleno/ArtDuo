@@ -4,6 +4,7 @@ import { FileRevisionCache } from "./file-revision-cache";
 import { readPublicMediaConfiguration } from "./public-media";
 import { mediaSha256, parsePublicMediaManifest, publicMediaId } from "./public-media-manifest";
 import type { WebReleaseCatalog } from "./release-catalog";
+import { PREVIEW_DETAILS } from "./preview-details";
 
 const RELEASE = "2026-11-19-open-gap-739";
 const CORRECTION_VERSION = "forest-review-2026-11-25";
@@ -18,22 +19,29 @@ const REVIEWS = [
   ["smk-KKS13637", "sha256:667ea44b797751cc40ab20d1ce560e8dc7653a7624a05260a9c8718edadee3bb", "sha256:9b6d6d42b458e1f526803cd529d7017fe1bc30062ab4f481c5eb359f0c1bd4fc"],
 ] as const;
 
-const previewIds = new Set(REVIEWS.map(([id]) => publicMediaId("preview", id)));
+const previewIds = new Set([...REVIEWS, ...PREVIEW_DETAILS].map(([id]) => publicMediaId("preview", id)));
 const previewCache = new FileRevisionCache<Array<{ id: string; sha256: string; sourceFingerprint?: string }>>();
 
 /** A versioned view for curation only. Missing or conflicting evidence leaves the source unchanged. */
-export function withCurationVisualCorrections(catalog: WebReleaseCatalog): WebReleaseCatalog {
+export function withCurationVisualCorrections(catalog: WebReleaseCatalog, includeDetails = false): WebReleaseCatalog {
   if (catalog.releaseVersion !== RELEASE) return catalog;
-  const pending = REVIEWS.filter(([id, source]) => {
+  const matchesSource = (id: string, source: string, allowLocal = false) => {
     const artwork = catalog.artworkById.get(id);
     const media = catalog.artworkRecordById.get(id)?.media;
     const review = artwork?.visualEvidence;
     return review?.reviewer === "local-image-review" && review.artworkId === id && !artwork?.visualEvidenceUnavailable
       && review.imagePath === artwork?.imageUrl && review.imageSha256 === source && media?.sourceAssetFingerprint === source
-      && media.verifiedRemoteImage?.sha256 === source && media.verifiedRemoteImage.url === review.imagePath
-      && review.facts.war === "unknown" && review.facts.death === "unknown";
+      // The catalog verifies local image bytes before it attaches a review.
+      && (media.verifiedRemoteImage ? media.verifiedRemoteImage.sha256 === source && media.verifiedRemoteImage.url === review.imagePath
+        : allowLocal && media.imageUrlPreview === review.imagePath);
+  };
+  const pending = REVIEWS.filter(([id, source]) => {
+    const facts = catalog.artworkById.get(id)?.visualEvidence?.facts;
+    return matchesSource(id, source) && facts?.war === "unknown" && facts.death === "unknown";
   });
-  if (!pending.length) return catalog;
+  const extra = includeDetails ? PREVIEW_DETAILS.filter(([id, source, , note]) => matchesSource(id, source, true)
+    && !catalog.artworkById.get(id)?.visualEvidence?.observation.includes(note)) : [];
+  if (!pending.length && !extra.length) return catalog;
 
   let previews: Array<{ id: string; sha256: string; sourceFingerprint?: string }>;
   try {
@@ -52,13 +60,22 @@ export function withCurationVisualCorrections(catalog: WebReleaseCatalog): WebRe
   } catch {
     return catalog;
   }
-  const approved = new Set(pending.filter(([id, source, preview]) => previews.some(asset =>
-    asset.id === publicMediaId("preview", id) && asset.sourceFingerprint === source && asset.sha256 === preview)).map(([id]) => id as string));
-  if (!approved.size) return catalog;
+  const matchesPreview = ([id, source, preview]: readonly string[]) => previews.some(asset =>
+    asset.id === publicMediaId("preview", id!) && asset.sourceFingerprint === source && asset.sha256 === preview);
+  const approved = new Set(pending.filter(matchesPreview).map(([id]) => id as string));
+  const notes = new Map<string, string>(extra.filter(matchesPreview).map(([id, , , text]) => [id, text]));
+  if (!approved.size && !notes.size) return catalog;
   const artworks = catalog.artworks.map(artwork => {
-    if (!approved.has(artwork.id) || !artwork.visualEvidence) return artwork;
-    return { ...artwork, visualEvidence: { ...artwork.visualEvidence, facts: { ...artwork.visualEvidence.facts, war: "absent" as const, death: "absent" as const } } };
+    const review = artwork.visualEvidence;
+    const note = notes.get(artwork.id);
+    if (!review || (!approved.has(artwork.id) && !note)) return artwork;
+    return { ...artwork, visualEvidence: { ...review,
+      ...(approved.has(artwork.id) && { facts: { ...review.facts, war: "absent" as const, death: "absent" as const } }),
+      ...(note && { observation: review.observation + note }),
+    } };
   });
+  const original = approved.size ? "+" + CORRECTION_VERSION + ":" + [...approved].sort().join(",") : "";
+  const details = notes.size ? "+preview-details-v1:" + mediaSha256(JSON.stringify([...notes])).slice(7, 23) : "";
   return { ...catalog, artworks, artworkById: new Map(artworks.map(artwork => [artwork.id, artwork])),
-    visualEvidenceVersion: `${catalog.visualEvidenceVersion}+${CORRECTION_VERSION}:${[...approved].sort().join(",")}` };
+    visualEvidenceVersion: catalog.visualEvidenceVersion + original + details };
 }

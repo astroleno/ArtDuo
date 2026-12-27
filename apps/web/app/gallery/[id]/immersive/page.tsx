@@ -85,7 +85,7 @@ export default async function ImmersivePage({ searchParams }: ImmersivePageProps
   recordServerExperienceTiming("scene-match", performance.now() - sceneMatchStartedAt, catalog.releaseVersion);
   const adapterStartedAt = performance.now();
   const snapshot = buildExperienceSnapshot({ query, catalog, search, narrative, route,
-    curationId: curation?.curationId, selectionVersion: curation?.record.selectionVersion,
+    curationId: curation?.curationId, selectionVersion: curation?.record.selectionVersion, localPlanVersion: curation?.record.localPlanVersion,
     unrecordedPlatePolicy: curation?.record.unrecordedPlatePolicy,
     narrativePieces: preparedNarrative?.pieces, closingObservations: preparedNarrative?.closingObservations,
     narrativeComplete: preparedNarrative?.complete });

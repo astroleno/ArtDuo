@@ -13,6 +13,7 @@ import { depictsEvening, hasIntenseContent, matchesViewingIntent, mentionsMornin
 import { MUSEUM_VECTOR_WEIGHT, stageVectorContributions, type StageVectorExperiment } from "./stage-vector-experiment";
 import { directedObservation, isLakeStop, lakeObservation, quickRoute } from "./quick-route";
 import { reviewedObservation, visualMotifs } from "./visual-motifs";
+import { belongsToStage, picturePosition, type PictureRoute } from "./picture-route";
 import { requestedArtworkCount } from "../../api/src/services/curation/intent-planner";
 
 export interface StageAssignment { artworkId: string; stageIndex: number; vectorScore: number; score: number; evidence: string[] }
@@ -34,7 +35,7 @@ export function fallbackCurationIntent(catalog: WebReleaseCatalog, query: string
 }
 // Resolve names against the whole catalog even when validating a saved route.
 // Only the works on that route need the expensive per-image checks.
-function admission(catalog: WebReleaseCatalog, query: string, plan: CurationIntentPlan, options?: ViewingIntentOptions) {
+function admission(catalog: WebReleaseCatalog, query: string, plan: CurationIntentPlan, options?: ViewingIntentOptions, picture?: PictureRoute) {
   const normalizedName = query.trim().toLocaleLowerCase();
   const titled: WebArtwork[] = [], authored: WebArtwork[] = [], names: string[] = [];
   const exact = new Set<string>();
@@ -54,10 +55,19 @@ function admission(catalog: WebReleaseCatalog, query: string, plan: CurationInte
   const effective = { ...intent, rest: intent.rest || (plan.wantsRelief && !intent.allowIntense && !exact.size) };
   const affect = buildUserAffectAgent(query);
   const hardSignals = [...affect.resistances.map((signal) => signal.value), ...affect.visualConstraints.filter((item) => item.severity === "hard" && item.polarity === "avoid").map((item) => item.value)];
-  const { forArtwork } = routeRequirements(query, effective);
-  const accepts = (artwork: WebArtwork) => isGalleryArtwork(artwork) && matchesViewingIntent(artwork, forArtwork(artwork))
-    && !artworkHardConflict(artwork, hardSignals);
-  return { intent, pool, accepts, exact };
+  const { forArtwork } = routeRequirements(query, effective, picture);
+  const positions = new Map<string, number>();
+  const accepts = (artwork: WebArtwork) => {
+    if (!isGalleryArtwork(artwork) || !matchesViewingIntent(artwork, forArtwork(artwork))
+      || artworkHardConflict(artwork, hardSignals)) return false;
+    if (picture) {
+      const position = picturePosition(picture, artwork);
+      if (position === undefined) return false;
+      positions.set(artwork.id, position);
+    }
+    return true;
+  };
+  return { intent, pool, accepts, exact, positions };
 }
 
 export function eligibleCurationArtworks(catalog: WebReleaseCatalog, query: string, plan: CurationIntentPlan, options?: ViewingIntentOptions): WebArtwork[] {
@@ -67,7 +77,14 @@ export function eligibleCurationArtworks(catalog: WebReleaseCatalog, query: stri
 
 // Selection, replay and narrative validation must agree about which
 // requirements apply throughout the route and which belong to one stop.
-export function routeRequirements(query: string, intent: ReturnType<typeof parseViewingIntent>) {
+export function routeRequirements(query: string, intent: ReturnType<typeof parseViewingIntent>, picture?: PictureRoute) {
+  if (picture?.last) {
+    // Only the subjects explicitly bound to different stops change scope.
+    // Media, exclusions, names and other constraints remain route-wide.
+    const shared = { ...intent, subjects: intent.subjects.filter(subject =>
+      subject !== picture.first[4] && subject !== picture.last![4]) };
+    return { shared, forArtwork: (_artwork: WebArtwork) => shared };
+  }
   const crossing = intent.subjects.includes("sea") && /湖面|湖水/u.test(query)
     && quickRoute(query)?.stages.some(stage => isLakeStop(stage.label));
   const shared = crossing ? { ...intent, subjects: intent.subjects.filter(subject => subject !== "sea") } : intent;
@@ -140,12 +157,14 @@ export function selectForCurationStages(input: {
   visualPhraseScores?: ReadonlyMap<string, number>;
   wordBoundaryPools?: boolean;
   directed?: boolean;
+  picture?: PictureRoute;
   onRankedStages?: (stages: RankedStages) => void;
 }): SemanticSelection {
   const { query, plan } = input;
-  const catalog = withCurationVisualCorrections(input.catalog);
+  const catalog = withCurationVisualCorrections(input.catalog, Boolean(input.wordBoundaryPools || input.picture));
   const options = { scopedRiverBank: true };
-  const { pool, accepts, intent, exact } = admission(catalog, query, plan, options);
+  const { picture } = input;
+  const { pool, accepts, intent, exact, positions } = admission(catalog, query, plan, options, picture);
   const eligible = preferLighterSubjects(pool.filter(accepts), query, plan, intent);
   const vectors = input.semantic
     ? new Map(input.semantic.index.records.map(record => [record.artworkId, record.vector]))
@@ -243,7 +262,7 @@ export function selectForCurationStages(input: {
     const detailEvidence = (details.length ? .24 + support + .14 * Math.min(2, details.length - 1) : 0)
       + (complete ? .28 : 0) + (objects ? .21 : 0);
     const detailFit = missingSetting ? Math.min(.12, detailEvidence) : detailEvidence;
-    const stageDetail = visible && visible.test(reviewedObservation(artwork));
+    const stageDetail = picture ? belongsToStage(positions.get(artwork.id), stageIndex) : visible && visible.test(reviewedObservation(artwork));
     const score = (stageDetail ? .5 : 0) + detailFit - (humanAction && visual?.facts.people === "absent" ? .5 : 0) + (input.wordBoundaryPools ? 0 : phraseScores?.get(artwork.id) ?? 0) + vectorContribution + affectFit * AFFECT_WEIGHT + Math.min(2, matched.length) * 0.04 + architectureFocus - (enclosedConflict ? 0.12 : 0)
       + Math.min(0.16, detailedFocus.length * 0.1) + subjectFit * 0.12 + (openFit ? 0.12 : 0) + (warmFit ? .24 : 0)
       + brightFit + (forestFit ? .10 : 0) + (evening ? -.12 : riverFit ? .24 : 0) - nightPenalty - heavyPenalty - exposurePenalty + (exactIds.has(artwork.id) ? 2 : 0);
@@ -252,7 +271,8 @@ export function selectForCurationStages(input: {
     // When the visitor asked for a mood, a work that contradicts its stage is
     // left out; a shorter exhibition beats a festival in a still closing. Subject
     // requests without a stated mood still fill their count. Named works stay.
-    }).filter((row) => !moodRequested || row.affectFit >= MIN_STAGE_FIT || exactIds.has(row.artwork.id) || intent.artworkTitles?.includes(row.artwork.title))
+    }).filter((row) => (!picture || belongsToStage(positions.get(row.artwork.id), stageIndex))
+      && (!moodRequested || row.affectFit >= MIN_STAGE_FIT || exactIds.has(row.artwork.id) || intent.artworkTitles?.includes(row.artwork.title)))
       .sort((a, b) => b.score - a.score || a.artwork.id.localeCompare(b.artwork.id));
   });
   const poolBoosted = Boolean(input.wordBoundaryPools && phraseScores?.size);
@@ -261,16 +281,27 @@ export function selectForCurationStages(input: {
     poolScore(b) - poolScore(a) || a.artwork.id.localeCompare(b.artwork.id);
   input.onRankedStages?.(ranked.map(rows => (poolBoosted ? [...rows].sort(comparePool) : rows).map(row =>
     ({ artworkId: row.artwork.id, score: poolBoosted ? poolScore(row) : row.score }))));
-  const quotas = quotasFor(Math.min(plan.artworkCount, eligible.length), plan.stages.length);
+  const count = Math.min(plan.artworkCount, eligible.length);
+  const quotas = quotasFor(count, plan.stages.length);
   const selected = new Set<string>();
   const assignments: StageAssignment[] = [];
   const perStage: StageAssignment[][] = plan.stages.map(() => []);
   const authors = new Map<string, number>();
   const subjects = new Map<string, number>();
-  // Every stage receives its anchor before any stage takes a second work.
+  // A narrowly supported stop gets first choice of an overlapping work.
+  // Fill the turn last, including any places an endpoint couldn't fill.
+  const order: number[] = [];
+  const stages = picture?.last ? [0, 2].sort((a, b) => ranked[a]!.length - ranked[b]!.length)
+    : plan.stages.map((_, index) => index);
   for (let pass = 0; pass < Math.max(...quotas, 0); pass++) {
-    for (let stageIndex = 0; stageIndex < plan.stages.length; stageIndex++) {
-      if (pass >= quotas[stageIndex]) continue;
+    for (const stage of stages) if (pass < quotas[stage]!) order.push(stage);
+  }
+  if (picture?.last) {
+    if (count === 1 && !ranked[0]!.length) order[0] = 2;
+    for (let i = 0; i < count; i++) order.push(1);
+  }
+  for (const stageIndex of order) {
+      if (selected.size >= count) break;
       // A single pass over the ranked list preserves the department cap
       // and id tie-break. Compute each diversity penalty once per pass.
       let winner: (typeof ranked)[number][number] | undefined;
@@ -302,9 +333,9 @@ export function selectForCurationStages(input: {
       const subject = winner.artwork.subjectTags[0];
       if (subject) subjects.set(subject, (subjects.get(subject) ?? 0) + 1);
       perStage[stageIndex].push({ artworkId: winner.artwork.id, stageIndex, vectorScore: winner.vectorScore, score: winner.score, evidence: winner.evidence });
-    }
   }
   improveStageAssignment(perStage, ranked);
+  if (picture?.last) perStage[1]!.sort((a, b) => positions.get(a.artworkId)! - positions.get(b.artworkId)!);
   assignments.push(...perStage.flat());
   const buildPools = (boost: boolean) => ranked.map((rows, stageIndex) => {
     const chosen = new Set(perStage[stageIndex]!.map((item) => item.artworkId));
@@ -332,10 +363,19 @@ export function selectForCurationStages(input: {
 }
 
 export function materializeCurationSelection(catalog: WebReleaseCatalog, query: string, plan: CurationIntentPlan, assignments: StageAssignment[], model: string, dimensions: number,
-  options?: ViewingIntentOptions): SemanticSelection {
-  const { pool, accepts } = admission(catalog, query, plan, options);
+  options?: ViewingIntentOptions, picture?: PictureRoute): SemanticSelection {
+  const { pool, accepts, positions } = admission(catalog, query, plan, options, picture);
   const requested = new Set(assignments.map(item => item.artworkId));
   const allowed = new Set(pool.filter(work => requested.has(work.id) && accepts(work)).map(work => work.id));
+  if (picture) {
+    let previous = 0;
+    for (const item of assignments) {
+      const position = positions.get(item.artworkId);
+      if (!belongsToStage(position, item.stageIndex) || (item.stageIndex === 1 && position! < previous))
+        throw new TypeError("Saved work does not match its requested picture stop");
+      if (item.stageIndex === 1) previous = position!;
+    }
+  }
   return buildSelection(catalog, query, plan, assignments, model, dimensions, allowed);
 }
 

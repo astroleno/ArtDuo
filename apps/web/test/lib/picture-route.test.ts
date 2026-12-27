@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { picturePosition, pictureRoute, savedPictureRoute } from "../../lib/picture-route";
+import { confirmedObservation } from "../../lib/visual-motifs";
+import { loadWebReleaseCatalog, type WebArtwork } from "../../lib/release-catalog";
+import { materializeCurationSelection, routeRequirements } from "../../lib/semantic-selection";
+import { parseViewingIntent } from "../../lib/viewing-intent";
+import { curateExhibition } from "../../lib/semantic-curator";
+import { exhibitionNarrativeInput } from "../../lib/exhibition-narrative-server";
+import { LOCAL_SEMANTIC_MODEL } from "@artduo/corpus/src/semantic-index";
+
+test("literal stops cover the full sentence and leave other requests to the planner", () => {
+  const journey = pictureRoute("给我十一幅画，从海浪出发，慢慢走到月光。")!;
+  assert.equal(journey.plan.artworkCount, 11);
+  assert.equal(journey.plan.stages.at(-1)?.label, "月光");
+  assert.equal(pictureRoute("我想看两件作品，先看雪景，再看静物")!.plan.artworkCount, 2);
+  assert.equal(pictureRoute("给我一幅窗边读书的人")!.plan.artworkCount, 1);
+  for (const wish of ["给我一幅，先看海浪再看月光", "先看海浪和月亮再看湖面", "先看月光再看月亮", "莫奈的湖面",
+    "先看两件树林，再看海浪", "给我海浪，不要人物", "来幅静物，但只看版画", "先看海浪再看静物，最后看花朵",
+    "先看海浪再看《月亮》", "不想看海浪", "先看海浪再看它", "我想看十三幅室内", "给我一幅中有海浪和月光的画"]) {
+    assert.equal(pictureRoute(wish), undefined, wish);
+  }
+  assert.equal(savedPictureRoute("先看月光再看海浪", 2), undefined);
+  assert.throws(() => savedPictureRoute("先看月光再看它", 3));
+  const intent = parseViewingIntent("海浪和月光，每一幅都要有花朵，不要有船");
+  const shared = routeRequirements("先看海浪，再看月光", intent, journey).shared;
+  assert.deepEqual(shared.subjects, ["flowers"]);
+  assert.deepEqual(shared.excludedSubjects, ["boats"]);
+});
+
+test("a broad neighbour, uncertain detail or review of another file cannot satisfy a literal request", () => {
+  const work = (observation: string, imagePath = "a") => ({ id: "a", imageUrl: "a", visualEvidence: {
+    reviewer: "local-image-review", artworkId: "a", imagePath, imageSha256: "sha256:" + "a".repeat(64),
+    observation, facts: { boats: "present", people: "present", sea: "absent" },
+  } }) as unknown as WebArtwork;
+  const mast = pictureRoute("我想看桅杆")!;
+  for (const observation of ["帆船在河面上。", "那可能是桅杆。", "桅杆未必可见。", "帆船，远处没有桅杆。", "看似桅杆。"]) {
+    assert.equal(picturePosition(mast, work(observation)), undefined, observation);
+  }
+  assert.equal(picturePosition(mast, work("帆船上竖着桅杆。", "b")), undefined);
+  assert.equal(picturePosition(pictureRoute("想看海浪")!, work("海浪")), undefined);
+  assert.equal(picturePosition(pictureRoute("想看飞鸟")!, work("小天使飞翔，树梢停着鸟。")), undefined);
+  assert.equal(picturePosition(pictureRoute("想看飞鸟")!, work("上方有公鸡与蓝鸟装饰。")), undefined);
+  assert.equal(picturePosition(pictureRoute("想看一幅窗边读书的人")!, work("人坐在窗边，右侧书架。")), undefined);
+  assert.equal(picturePosition(mast, work("背景不能确认，船上的桅杆向右倾斜。")), 1);
+});
+
+test("fresh, saved and narrated routes enforce the same two stops in either order", async () => {
+  const catalog = loadWebReleaseCatalog({ releaseVersion: "2026-11-19-open-gap-739" });
+  const rootDir = mkdtempSync(path.join(os.tmpdir(), "artduo-pictures-"));
+  let calls = 0;
+  const encoder = { model: LOCAL_SEMANTIC_MODEL, async dispose() {}, embedDocuments: async () => [],
+    embedQueries: async (texts: string[]) => texts.map(() => [1, ...Array(383).fill(0)]) };
+  try {
+    for (const [a, b] of [["海浪", "月光"], ["树林", "海浪"], ["花朵", "雪景"], ["室内", "远山"], ["帆船", "静物"]]) {
+      for (const [from, to] of [[a, b], [b, a]]) {
+        const query = "给我五幅，先看" + from + "，再看" + to + "。";
+        const input = { query, catalog, rootDir, encoder, stream: async function* () { calls++; yield ""; } };
+        const trip = await curateExhibition(input);
+        assert.equal(trip.record.localPlanVersion, 3, query);
+        assert.equal(trip.assignments.length, 5, query);
+        assert.equal(new Set(trip.assignments.map(row => row.artworkId)).size, 5);
+        const route = pictureRoute(query)!;
+        const positions = trip.search.results.map(({ artwork }) => picturePosition(route, artwork));
+        assert.equal(positions[0], 0, query);
+        assert.equal(positions.at(-1), 2, query);
+        assert.deepEqual(positions, positions.slice().sort(), query);
+        const saved = await curateExhibition({ ...input, curationId: trip.curationId });
+        assert.deepEqual(saved.assignments, trip.assignments);
+        assert.equal(exhibitionNarrativeInput(catalog, saved).artworks.length, 5);
+        const swapped = trip.assignments.map((item, index) => ({ ...item, artworkId: trip.assignments.at(-1 - index)!.artworkId }));
+        assert.throws(() => materializeCurationSelection(catalog, query, trip.record.plan, swapped, trip.search.model, trip.search.dimensions, {}, route));
+        assert.throws(() => exhibitionNarrativeInput(catalog, { ...saved, assignments: swapped }));
+      }
+    }
+    const query = "我想看十二幅有桅杆的画";
+    const birds = await curateExhibition({ query: "给我三幅有飞鸟的画", rootDir, catalog, encoder });
+    assert.equal(birds.assignments.length, 3);
+    const savedBirds = await curateExhibition({ query: birds.record.query, rootDir, catalog, curationId: birds.curationId });
+    assert.deepEqual(savedBirds.assignments, birds.assignments);
+    for (const work of exhibitionNarrativeInput(catalog, savedBirds).artworks) {
+      assert.match(work.visualObservation!.text, /飞鸟|飞雁/u);
+    }
+    const fallback = await curateExhibition({ query, rootDir, catalog,
+      encoder: { ...encoder, embedQueries: async () => { throw new Error("encoder offline"); } } });
+    assert.ok(fallback.record.degraded.includes("semantic-unavailable"));
+    assert.ok(fallback.assignments.length > 0);
+    for (const result of fallback.search.results) assert.match(confirmedObservation(result.artwork), /桅杆|船桅|[双三]桅|桅帆/u);
+    assert.equal(calls, 0);
+  } finally {
+    rmSync(rootDir, { recursive: true, force: true });
+  }
+});
