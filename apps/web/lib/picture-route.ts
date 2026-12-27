@@ -12,7 +12,7 @@ const stops: Stop[] = [
   [/^(?:海岸|海岸线)$/, /海岸|海边|海滩|海滨|沿海|海湾.{0,8}岸|岸.{0,8}海湾/u, "coastline seashore coastal rocks beach", .45, "sea"],
   [/^(?:河流|河水|河面)$/, /河流|河面|河水|河岸|河道|河滩|河谷.{0,5}水|江面|江水/u, "river water riverbank", .27, "water"],
   [/^(?:湖面|湖水)$/, /湖面|湖水|湖泊|湖畔|湖岸/u, "calm lake water lakeshore", .16, "water"],
-  [/^(?:月光|月亮|月夜)$/, /月光|月亮|明月|满月|弯月|圆月|月点|月与|月色|月牙/u, "moonlit night moon in the sky", .19, "moon"],
+  [/^(?:月光|月亮|月夜|月色)$/, /月光|月亮|明月|满月|弯月|圆月|月点|月与|月色|月牙/u, "moonlit night moon in the sky", .19, "moon"],
   [/^(?:树林|森林|林间)$/, /树林|林间|林中|密林|树木|林地|林木|森林|松林|树丛|树干/u, "woodland trees trunks forest", .34, "forest"],
   [/^远山$/, /远山|远[方处景端].{0,8}山|山.{0,6}远处/u, "distant mountains landscape", .28, "mountain"],
   [/^山峰$/, /山峰|高峰|峰顶|山顶|岩峰|雪峰|尖峰/u, "mountain peaks", .4, "mountain"],
@@ -37,7 +37,7 @@ const stops: Stop[] = [
   [/^(?:窗边|窗前|窗旁)(?:读书|阅读)的人$/, /窗[边旁前下].{0,12}(?:阅读|读书)|(?:读书|阅读).{0,12}窗[边前旁下]/u, "person reading by a window", .19, "people"],
   [/^(?:坐在窗[边前旁]|窗[边前旁]坐着)的人$/, /坐[在于靠]?[^坐\n]{0,6}窗[边前旁下]|窗[边前旁下].{0,6}坐/u, "seated person by window", .2, "people"],
   [/^(?:读书|阅读|看书)的人$/, /阅读|读书|看书|读着书|翻阅/u, "person reading book", .19, "people"],
-  [/^(?:跳舞|起舞|舞蹈)的人$/, /跳舞|舞蹈|起舞|舞姿|舞者|舞女|舞动|芭蕾/u, "people dancing dancers", .78, "people"],
+  [/^(?:(?:跳舞|起舞|舞蹈)的人|舞者)$/, /跳舞|舞蹈|起舞|舞姿|舞者|舞女|舞动|芭蕾/u, "people dancing dancers", .78, "people"],
   [/^(?:骑马的人|骑手)$/, /骑马(?!雕|像|塑)|骑[在着于乘].{0,9}马|马背上的?|马上的?[人男妇女君]|骑手/u, "horseback rider", .61, "people"],
   [/^白马$/, /白马|白色的?马/u, "white horse", .46],
   [/^小狗$/, /小狗|小犬|幼犬/u, "small dog", .44],
@@ -57,31 +57,53 @@ const stops: Stop[] = [
 ];
 const stopFor = (label: string) => stops.find(([pattern]) => pattern.test(label));
 
+// Parse the whole utterance. Only wrappers that do not change the visual
+// constraint may be removed. Counts attached to individual stops stay intact.
+const countAtStart = /^(?:十二|十一|[一二两三四五六七八九十几]|1[012]|[1-9])(?:幅|件|张)(?:画作|画(?![里中面了着有])|作品)?,?/u;
+const countAtEnd = /,(?:一共|共|给我|选|来)?(?:十二|十一|[一二两三四五六七八九十]|1[012]|[1-9])(?:幅|件|张)(?:画作?|作品)?(?:就好|即可)?$/u;
+
+function pictureLabel(raw: string) {
+  const noun = raw.replace(/^(?:画里|画中|画面中)?(?:有|画着|画了|画有|关于|能看到|描绘)/u, "")
+    .replace(/的(?:画作?|作品)$/u, "");
+  const action = noun.match(/^人(?:正在|在)(读书|看书|阅读|跳舞|起舞)$/u);
+  if (action) return action[1] + "的人";
+  if (/^水面上?的倒影$/u.test(noun)) return "倒影";
+  return noun;
+}
+
 export interface PictureRoute {
   plan: CurationIntentPlan;
   first: Stop;
   last?: Stop;
 }
 
+// “有没有月亮的画？” asks for a moon. Outside the full literal grammar,
+// “没有” must keep its usual exclusion semantics, including in old links.
+export function pictureIntentText(query: string, picture?: PictureRoute) {
+  return picture ? query.replace(/有\s*没\s*有/u, "想看") : query;
+}
+
 /** Recognise only the entire wish. An extra clause, title, modifier,
  * exclusion, third stop or unrecognised detail needs the full planner. */
 export function pictureRoute(query: string): PictureRoute | undefined {
   if (query.length > 80) return;
-  const normalized = query.normalize("NFKC").replace(/\s+/gu, "").replace(/[。!]+$/u, "");
+  const normalized = query.normalize("NFKC").replace(/\s+/gu, "").replace(/(?:吗|呢|吧)?[。!?]*$/u, "");
   const quiet = normalized.startsWith("安静一点,");
   const text = quiet ? normalized.slice("安静一点,".length) : normalized;
-  const prefix = text.match(/^(?:请)?(?:我)?(?:想要?看看?|看看|给我|让我看看?|带我看看?|帮我选|选|来)?(?:(?:十二|十一|[一二两三四五六七八九十]|1[012]|[1-9])(?:幅|件|张)(?:画作?|作品)?,?)?/u)![0];
-  const body = text.slice(prefix.length);
-  const pair = body.match(/^(?:我想|想要?|希望)?先看看?(.{1,12}?),?(?:然后|再|最后)看看?(.{1,12})$/u)
-    ?? body.match(/^(?:我想|想要?|希望)?先?从(.{1,12}?)(?:开始|出发)?,?(?:慢慢|渐渐|逐渐|再|然后)?(?:走向|转向|走到|过渡到|到)(.{1,12})$/u);
-  // Bare Chinese subjects are allowed, but never strip modifiers from an
-  // unrecognised sentence, an exclusion or a request for an exact title.
-  const label = pair?.[1] ?? body.replace(/^(?:有|关于|能看到|描绘)/u, "").replace(/的(?:画作?|作品)$/u, "");
-  const first = stopFor(label), last = pair && stopFor(pair[2]!);
+  const request = text.replace(/^(?:请问?|能不能|能否|能(?=给我|带我|先|从|选)|可不可以|可以)?(?:我)?(?:想要?看看?|看看|给我(?:看看?)?|让我看看?|带我(?:看看?)?|帮我选|有没有|选|来)?/u, "");
+  if (countAtStart.test(request) && countAtEnd.test(request)) return;
+  const body = request.replace(countAtStart, "").replace(countAtEnd, "");
+  const pair = body.match(/^(?:我想|想要?|希望)?先看看?(.{1,12}?),?(?:然后再?|再|最后)看看?(.{1,12})$/u)
+    ?? body.match(/^(?:我想|想要?|希望)?先?从(.{1,12}?)(?:开始|出发)?,?(?:慢慢|渐渐|逐渐|再|然后)?(?:走向|转向|走到|过渡到|到)(.{1,12})$/u)
+    ?? body.match(/^(.{1,12}?)看完,?再(?:去)?看看?(.{1,12})$/u)
+    ?? body.match(/^(?:先是)?(.{1,12}?),然后是(.{1,12})$/u);
+  const label = pictureLabel(pair?.[1] ?? body);
+  const destination = pair && pictureLabel(pair[2]!);
+  const first = stopFor(label), last = destination && stopFor(destination);
   const artworkCount = requestedArtworkCount(text) ?? 6;
   if (!first || (quiet && !pair) || (pair && (!last || last === first || artworkCount < 2))) return;
   const end = last || first;
-  const labels = last ? [label, "目光的转折", pair![2]!] : [label, "靠近细节", "再看一眼"];
+  const labels = last ? [label, "目光的转折", destination!] : [label, "靠近细节", "再看一眼"];
   const searches = [first[2], last ? first[2] + " " + last[2] : first[2] + " close details", end[2] + " composition"];
   const plan = parseCurationIntentPlan({
     schemaVersion: 1, artworkCount, wantsRelief: quiet, pace: quiet ? "slow" : end[3] > .6 ? "active" : "medium",

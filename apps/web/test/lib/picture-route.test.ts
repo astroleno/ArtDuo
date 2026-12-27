@@ -3,7 +3,7 @@ import test from "node:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { picturePosition, pictureRoute, savedPictureRoute } from "../../lib/picture-route";
+import { pictureIntentText, picturePosition, pictureRoute, savedPictureRoute } from "../../lib/picture-route";
 import { confirmedObservation } from "../../lib/visual-motifs";
 import { loadWebReleaseCatalog, type WebArtwork } from "../../lib/release-catalog";
 import { materializeCurationSelection, routeRequirements } from "../../lib/semantic-selection";
@@ -23,13 +23,25 @@ test("literal stops cover the full sentence and leave other requests to the plan
   assert.equal(pictureRoute("从城市开始，逐渐走向田野。")!.plan.stages[2]!.label, "田野");
   assert.equal(pictureRoute("请选两幅能看到树影的作品")!.plan.artworkCount, 2);
   assert.equal(pictureRoute("石桥")!.plan.stages[0]!.label, "石桥");
+  assert.equal(pictureRoute("给我三幅，画里有人在看书。")!.plan.stages[0]!.label, "看书的人");
+  assert.equal(pictureRoute("来几幅画着飞鸟的作品吧。")!.plan.stages[0]!.label, "飞鸟");
+  assert.equal(pictureRoute("能给我看看画里有船帆的作品吗？")!.plan.stages[0]!.label, "船帆");
+  assert.equal(pictureRoute("小狗的画，三幅就好。")!.plan.artworkCount, 3);
+  assert.equal(pictureRoute("先看月光，再看海浪，一共五幅")!.plan.artworkCount, 5);
+  for (const q of ["能不能带我从海浪慢慢走到月光？", "能先看海浪，然后再看月光吗？", "海浪，然后是月光", "海浪看完再去看月光"]) {
+    const stops = pictureRoute(q)!.plan.stages;
+    assert.deepEqual([stops[0]!.label, stops[2]!.label], ["海浪", "月光"], q);
+  }
   for (const wish of ["给我一幅，先看海浪再看月光", "先看海浪和月亮再看湖面", "先看月光再看月亮", "莫奈的湖面",
+    "有没有月亮的画，不要人物？", "没有月亮的画", "请问有没有莫奈的画？", "三幅室内，两幅就好",
+    "从安静读书的人，到跳舞的人", "先来几幅帆船，再看两幅街道", "能不能不看月亮？", "请给我四幅没有船的海浪",
     "先看两件树林，再看海浪", "给我海浪，不要人物", "来幅静物，但只看版画", "先看海浪再看静物，最后看花朵",
     "先看海浪再看《月亮》", "不想看海浪", "先看海浪再看它", "我想看十三幅室内", "给我一幅中有海浪和月光的画",
     "请选有睡莲但没有桥的画", "带我看看宁静的城市", "三幅版画，先看花瓶再看日落", "《石桥》", "我要莫奈的睡莲"]) {
     assert.equal(pictureRoute(wish), undefined, wish);
   }
   assert.equal(savedPictureRoute("先看月光再看海浪", 2), undefined);
+  assert.equal(pictureIntentText("有没有月亮的画"), "有没有月亮的画");
   assert.throws(() => savedPictureRoute("先看月光再看它", 3));
   const intent = parseViewingIntent("海浪和月光，每一幅都要有花朵，不要有船");
   const shared = routeRequirements("先看海浪，再看月光", intent, journey).shared;
@@ -104,6 +116,15 @@ test("fresh, saved and narrated routes enforce the same two stops in either orde
         assert.throws(() => exhibitionNarrativeInput(catalog, { ...saved, assignments: swapped }));
       }
     }
+    const moonRequest = "请问有没有三幅有月亮的画？";
+    const moon = await curateExhibition({ query: moonRequest, rootDir, catalog, encoder });
+    assert.equal(moon.assignments.length, 3);
+    const replay = await curateExhibition({ query: moon.record.query, rootDir, catalog, curationId: moon.curationId });
+    assert.deepEqual(replay.assignments, moon.assignments);
+    const moonGuide = exhibitionNarrativeInput(catalog, replay);
+    assert.ok(moonGuide.requirements?.subjects.includes("moon"));
+    assert.ok(!moonGuide.requirements?.excludedSubjects.includes("moon"));
+    assert.ok(moonGuide.query.includes("有没有三幅有月亮的画"));
     const query = "我想看十二幅有桅杆的画";
     const birds = await curateExhibition({ query: "给我三幅有飞鸟的画", rootDir, catalog, encoder });
     assert.equal(birds.assignments.length, 3);

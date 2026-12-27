@@ -13,7 +13,7 @@ import { depictsEvening, hasIntenseContent, matchesViewingIntent, mentionsMornin
 import { MUSEUM_VECTOR_WEIGHT, stageVectorContributions, type StageVectorExperiment } from "./stage-vector-experiment";
 import { directedObservation, isLakeStop, lakeObservation, quickRoute } from "./quick-route";
 import { reviewedObservation, visualMotifs } from "./visual-motifs";
-import { belongsToStage, picturePosition, type PictureRoute } from "./picture-route";
+import { belongsToStage, pictureIntentText, picturePosition, type PictureRoute } from "./picture-route";
 import { requestedArtworkCount } from "../../api/src/services/curation/intent-planner";
 
 export interface StageAssignment { artworkId: string; stageIndex: number; vectorScore: number; score: number; evidence: string[] }
@@ -49,11 +49,12 @@ function admission(catalog: WebReleaseCatalog, query: string, plan: CurationInte
       exact.add(artwork.id);
     }
   }
-  const intent = parseViewingIntent(query, names, options);
+  const intentQuery = pictureIntentText(query, picture);
+  const intent = parseViewingIntent(intentQuery, names, options);
   const pool = titled.length ? titled : authored.length ? authored : catalog.artworks;
   // Exact catalog requests and explicit difficult subjects take precedence over inferred relief.
   const effective = { ...intent, rest: intent.rest || (plan.wantsRelief && !intent.allowIntense && !exact.size) };
-  const affect = buildUserAffectAgent(query);
+  const affect = buildUserAffectAgent(intentQuery);
   const hardSignals = [...affect.resistances.map((signal) => signal.value), ...affect.visualConstraints.filter((item) => item.severity === "hard" && item.polarity === "avoid").map((item) => item.value)];
   const { forArtwork } = routeRequirements(query, effective, picture);
   const positions = new Map<string, number>();
