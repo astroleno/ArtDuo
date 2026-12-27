@@ -33,14 +33,34 @@ function loadImage(url: string): Promise<HTMLImageElement> {
 
 export interface ShareCardOptions {
   imageUrl: string; artworkTitle: string; artistLine: string; sourceLabel: string; closingLine: string;
+  displayedImage?: HTMLImageElement | null;
+  fallbackImageUrl?: string;
   creditLines?: string[];
   handwritingLayer?: import("@artduo/contracts").HandwritingLayer;
   provenance?: { exhibitionId: string; artworkId: string; releaseVersion: string };
 }
 
+// The closing preview already fills the 904 × 690 card. Never reuse a
+// previous selection or draw a cross-origin image without a CORS grant.
+function displayedArtwork({ displayedImage: image, imageUrl }: ShareCardOptions) {
+  if (!image?.complete || !image.naturalWidth || !image.naturalHeight || typeof location === "undefined") return;
+  const expected = new URL(imageUrl, location.href);
+  if (image.currentSrc !== expected.href || image.src !== expected.href) return;
+  if (expected.origin !== location.origin && image.crossOrigin !== "anonymous") return;
+  return image;
+}
+
+async function fetchArtwork({ imageUrl, fallbackImageUrl }: ShareCardOptions) {
+  try { return await loadImage(imageUrl); }
+  catch (error) {
+    if (!fallbackImageUrl || fallbackImageUrl === imageUrl) throw error;
+    return loadImage(fallbackImageUrl);
+  }
+}
+
 export async function createShareCard(options: ShareCardOptions): Promise<Blob> {
   await document.fonts?.ready;
-  const image = await loadImage(options.imageUrl);
+  const image = displayedArtwork(options) ?? await fetchArtwork(options);
   const handwriting = options.handwritingLayer ? await loadImage(options.handwritingLayer.url) : undefined;
   const canvas = document.createElement("canvas");
   canvas.width = 1080;

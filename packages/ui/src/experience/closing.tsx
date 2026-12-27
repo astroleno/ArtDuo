@@ -90,7 +90,9 @@ export function Closing({ closing, omittedUnitCount, lastUnit, units, originalNo
     setShareState("generating");
     try {
       const blob = await createShareCard({
-        imageUrl: selected.media.fullUrl,
+        imageUrl: selected.media.previewUrl || selected.media.fullUrl,
+        displayedImage: imageRef.current,
+        fallbackImageUrl: selected.media.fullUrl,
         artworkTitle: selected.artwork.metadata.title,
         artistLine: credits?.artistLine ?? "",
         creditLines: credits?.details,
@@ -117,7 +119,7 @@ export function Closing({ closing, omittedUnitCount, lastUnit, units, originalNo
   return <section className="experience-closing" aria-labelledby="experience-closing-title" style={imageRatio ? { "--closing-aspect": imageRatio } as CSSProperties : undefined}>
     {selected ? <figure className="experience-closing-artwork">
       <div className="experience-closing-image" data-image-state={imageState}>
-        {previewUrl ? <img ref={imageRef} alt={selected.artwork.metadata.title} src={previewUrl} /> : null}
+        {previewUrl ? <img ref={imageRef} alt={selected.artwork.metadata.title} crossOrigin="anonymous" src={previewUrl} /> : null}
         {imageState === "failed" ? <p role="status">作品图片暂时无法显示</p> : null}
       </div>
       <figcaption>{selected.artwork.metadata.title}
