@@ -7,6 +7,22 @@ import { matchesViewingIntent, parseViewingIntent } from "../../lib/viewing-inte
 
 const catalog = loadWebReleaseCatalog({ releaseVersion: "2026-11-19-open-gap-739" });
 
+test("two separate scenes require an explicit choice, both endpoints and no dropped restrictions", () => {
+  for (const query of ["I want a quiet moonlit room", "我想看有月光的房间"]) {
+    assert.deepEqual(emptyExhibitionAlternative(catalog, query), {
+      kind: "separate-pictures", first: "室内", last: "月光", query: "先看室内，再看月光", eligible: 6, requested: 6,
+    });
+  }
+  assert.deepEqual(emptyExhibitionAlternative(catalog, "我想看四幅同时有月亮和室内的画"), {
+    kind: "separate-pictures", first: "月亮", last: "室内", query: "给我4幅，先看月亮，再看室内", eligible: 4, requested: 4,
+  });
+  for (const query of ["给我一幅有海浪和室内的画", "月亮和树林", "月亮和室内，不要有人", "不要月亮和室内",
+    "只看莫奈的月亮和室内", "室内和月光的水彩画", "a moonlit room without people", "想看有月光的客厅和飞鸟",
+    "我想看月光和室内，还要下雨", "给我三幅有海浪和不知名花朵的画"]) {
+    assert.equal(emptyExhibitionAlternative(catalog, query), undefined, query);
+  }
+});
+
 test("interior without people can explicitly switch to one supportable nearby subject", () => {
   assert.deepEqual(emptyExhibitionAlternative(catalog, "我想看画里的室内陈设，六件；不要有人。"),
     { kind: "unoccupied-still-life", query: "我想看画里的静物，六件；不要有人。", eligible: 9, requested: 6 });

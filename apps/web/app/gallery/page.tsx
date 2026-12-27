@@ -11,6 +11,7 @@ import { curateExhibition } from "../../lib/semantic-curator";
 import { getExhibitionNarrative } from "../../lib/exhibition-narrative-server";
 import { readGalleryRouteOrder } from "../../lib/gallery-route";
 import { loadWebReleaseCatalog } from "../../lib/release-catalog";
+import { emptyExhibitionAlternative } from "../../lib/empty-exhibition-alternative";
 
 interface GalleryPageProps {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -56,6 +57,7 @@ export default async function GalleryPage({ searchParams }: GalleryPageProps) {
   const routeOrder = readGalleryRouteOrder(single("route"), [...byId.keys()]);
   const results = routeOrder ? routeOrder.map(id => byId.get(id)!) : curation.search.results;
   const hasCuratedResults = results.length > 0;
+  const alternative = hasCuratedResults ? undefined : emptyExhibitionAlternative(catalog, query);
   const requestedArtwork = single("artworkId") ?? single("unit");
   const phase = single("phase");
   const base = { query, releaseVersion: catalog.releaseVersion, recipeVersion: "experience-v2", curationId: curation.curationId, routeOrder };
@@ -83,6 +85,14 @@ export default async function GalleryPage({ searchParams }: GalleryPageProps) {
         <p className="experience-route-query">{query}</p>
         {hasCuratedResults ? (
           <a className="primary-button gallery-immersive-link" href={appPath(immersiveHref)}>进入展览 <ArrowRight aria-hidden="true" size={18} /></a>
+        ) : alternative?.kind === "separate-pictures" ? (
+          <>
+            <p>还没找到{alternative.first}和{alternative.last}同在一幅画里的作品。可以分两段看。</p>
+            <a className="primary-button" href={appPath(buildExperienceHref({
+              query: alternative.query, releaseVersion: catalog.releaseVersion, recipeVersion: "experience-v2", phase: "preface",
+            }))}>先看{alternative.first}，再看{alternative.last}</a>
+            <a className="detail-return-link" href={appPath(buildExperienceEntryHref(query))}>修改原句</a>
+          </>
         ) : (
           <a className="primary-button" href={appPath(buildExperienceEntryHref(query))}>重新写一句</a>
         )}
