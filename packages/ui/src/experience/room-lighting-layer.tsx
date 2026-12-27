@@ -32,7 +32,10 @@ export function RoomLightingLayer({ imageUrl, profile, input, mood = NEUTRAL_ROO
     update("loading");
     canvas.addEventListener("webglcontextlost", lost);
     window.addEventListener("resize", resize, { passive: true });
-    void import("./room-lighting-renderer").then(({ createRoomLightingRenderer }) => createRoomLightingRenderer({ canvas, imageUrl, profile, signal: controller.signal, imageAlignment, sculptureInteraction })).then((value) => {
+    void import("./room-lighting-renderer").then(({ createRoomLightingRenderer }) => createRoomLightingRenderer({
+      canvas, imageUrl, profile, signal: controller.signal, imageAlignment, sculptureInteraction,
+      initialMood: latestMood.current, initialInput: latestInput.current,
+    })).then((value) => {
       if (disposed) { value.destroy(); return; }
       renderer.current = value; value.setInput(latestInput.current); value.setMood(latestMood.current); update("ready");
     }).catch(() => { if (!controller.signal.aborted) update("fallback"); });

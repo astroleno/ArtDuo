@@ -132,13 +132,16 @@ function loadImage(url: string, signal?: AbortSignal, noReferrer = false): Promi
   });
 }
 
-export async function createRoomLightingRenderer({ canvas, imageUrl, profile, signal, imageAlignment = "center", sculptureInteraction = false }: {
+export async function createRoomLightingRenderer({ canvas, imageUrl, profile, signal, imageAlignment = "center", sculptureInteraction = false,
+  initialMood = NEUTRAL_ROOM_MOOD, initialInput = { x: 0, y: 0 } }: {
   canvas: HTMLCanvasElement;
   imageUrl: string;
   profile: RoomLightProfile;
   signal?: AbortSignal;
   imageAlignment?: "center" | "bottom";
   sculptureInteraction?: boolean;
+  initialMood?: RoomLightMood;
+  initialInput?: RoomLightInput;
 }): Promise<RoomLightingController> {
   const images = await Promise.all([imageUrl, profile.depthUrl, profile.normalUrl].map((url) => loadImage(url, signal, sculptureInteraction)));
   if (signal?.aborted) throw new DOMException("Room lighting cancelled", "AbortError");
@@ -153,10 +156,13 @@ export async function createRoomLightingRenderer({ canvas, imageUrl, profile, si
   let lastPaint = -Infinity;
   let lastStep = 0;
   let destroyed = false;
-  let current: RoomLightInput = { x: 0, y: 0 };
+  let current = boundedRoomLightInput(initialInput);
   let target: RoomLightInput = current;
-  let mood = { ...NEUTRAL_ROOM_MOOD };
-  let targetMood = mood;
+  // Match the static wall on the first draw. A stationary visitor shouldn't
+  // pay for a full-screen interpolation from the neutral profile on each wall.
+  const mood = boundedRoomLightMood(initialMood);
+  let targetMood = { ...mood };
+  const visualKeys = ["exposure", "warmth", "softness", "motionScale"] as const;
   const destroy = () => {
     if (destroyed) return;
     destroyed = true;
@@ -206,13 +212,21 @@ export async function createRoomLightingRenderer({ canvas, imageUrl, profile, si
     if (destroyed || document.visibilityState !== "visible") return;
     if (now - lastPaint < 32) { requestPaint(); return; }
     lastPaint = now;
-    const blend = sculptureInteraction ? sculptureInputBlend(lastStep ? (now - lastStep) / 1000 : 1 / 30) : .22;
+    // Advance by elapsed time, including a missed frame on a busy device.
+    const elapsed = lastStep ? Math.min(250, now - lastStep) : 1000 / 30;
+    const blend = sculptureInteraction ? sculptureInputBlend(elapsed / 1000) : 1 - Math.pow(.78, elapsed * .03);
+    const moodBlend = 1 - Math.exp(-elapsed / 155);
     lastStep = now;
     current = { x: current.x + (target.x - current.x) * blend, y: current.y + (target.y - current.y) * blend };
     let moodDelta = 0;
-    for (const key of Object.keys(mood) as Array<keyof RoomLightMood>) { mood[key] += (targetMood[key] - mood[key]) * .09; moodDelta += Math.abs(targetMood[key] - mood[key]); }
+    for (const key of visualKeys) {
+      mood[key] += (targetMood[key] - mood[key]) * moodBlend;
+      if (Math.abs(targetMood[key] - mood[key]) < .001) mood[key] = targetMood[key];
+      moodDelta += Math.abs(targetMood[key] - mood[key]);
+    }
     draw();
     if (Math.abs(target.x - current.x) + Math.abs(target.y - current.y) + moodDelta > .001) requestPaint();
+    else lastStep = 0;
   }
   function requestPaint() {
     if (!frame && !destroyed && document.visibilityState === "visible") frame = requestAnimationFrame(paint);
@@ -257,5 +271,19 @@ export async function createRoomLightingRenderer({ canvas, imageUrl, profile, si
     pointerLocation = gl.getUniformLocation(program, "u_pointer_position");
     draw(); document.addEventListener("visibilitychange", visibility);
   } catch (error) { destroy(); throw error; }
-  return { setInput(value) { target = boundedRoomLightInput(value); requestPaint(); }, setMood(value) { targetMood = boundedRoomLightMood(value); requestPaint(); }, resize() { draw(); }, destroy };
+  return {
+    setInput(value) {
+      const next = boundedRoomLightInput(value);
+      if (next.x === target.x && next.y === target.y) return;
+      target = next;
+      requestPaint();
+    },
+    setMood(value) {
+      const next = boundedRoomLightMood(value);
+      if (visualKeys.every(key => next[key] === targetMood[key])) return;
+      targetMood = next;
+      requestPaint();
+    },
+    resize() { draw(); }, destroy,
+  };
 }
